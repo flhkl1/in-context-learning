@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "icl-retrieval"
+version = "0.0.1"
+description = "Learning what to retrieve for a frozen in-context learner (LLM -> VLM -> VLA)"
+requires-python = ">=3.10"
+# torch is preinstalled on Colab; listed so a local install also works
+dependencies = ["torch", "transformers>=4.45", "numpy"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
