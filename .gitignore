@@ -1,11 +1,7 @@
 __pycache__/
 *.egg-info/
-.venv/
 .ipynb_checkpoints/
-.DS_Store
-# large artifacts live on Drive / Hugging Face Hub, not in git
-checkpoints/
-results/
-wandb/
+.pytest_cache/
+data/
+runs/
 *.pt
-*.safetensors
