@@ -1,17 +1,15 @@
 """Measured utility: how much each memory lowers the learner's loss.
 
-Subset utility (the retriever's training label), following ContextCite:
-insert R random subsets S_r of `size` memories, record L(y | S_r, q), and fit
+Subset utility (the retriever's training label), following ContextCite: build R random
+contexts that keep each memory independently with probability p (default 1/2), record
+L(y | S_r, q), and fit
 
     L(y | S_r, q) ~= b0 - sum_{m in S_r} u_m
 
-by least squares. Averaging over subsets credits memories that help only together
-with a partner, which single-memory scoring misses.
-
-Every subset has the same size, so a constant added to all u_m (and `size` times it
-to b0) leaves the fit unchanged. We fix this by centering u to mean zero over the
-pool: u_m is the loss reduction of memory m relative to the average candidate.
-The softmax target p*(m | q) is invariant to this shift.
+by least squares. With p = 1/2, any three memories appear together in about R/8 subsets,
+so memories that help only in combination still get credit. Subset sizes vary, so b0
+and every u_m are identified (no free shift). The raw subsets and losses are returned
+too, so labels can be refit without the GPU.
 """
 from __future__ import annotations
 
@@ -21,30 +19,32 @@ from .learner import Learner
 from .tasks import build_prompt, target_text
 
 
-def sample_masks(n: int, size: int, R: int, rng: np.random.Generator) -> np.ndarray:
-    masks = np.zeros((R, n), dtype=bool)
-    for r in range(R):
-        masks[r, rng.choice(n, size, replace=False)] = True
-    return masks
+def sample_masks(n: int, R: int, rng: np.random.Generator, p: float = 0.5) -> np.ndarray:
+    return rng.random((R, n)) < p
+
+
+def masks_to_ints(masks: np.ndarray) -> list[int]:
+    return [int(sum(1 << i for i in np.flatnonzero(row))) for row in masks]
+
+
+def ints_to_masks(ints: list[int], n: int) -> np.ndarray:
+    return np.array([[(v >> i) & 1 for i in range(n)] for v in ints], dtype=bool)
 
 
 def fit_utility(masks: np.ndarray, losses: np.ndarray):
-    """Returns (u, b0, r2) with u centered to mean zero."""
-    X = masks.astype(float)
-    A = np.hstack([np.ones((len(X), 1)), -X])
+    """Returns (u, b0, r2)."""
+    A = np.hstack([np.ones((len(masks), 1)), -masks.astype(float)])
     coef, *_ = np.linalg.lstsq(A, losses, rcond=None)
-    pred = A @ coef
-    r2 = 1 - ((losses - pred) ** 2).sum() / max(((losses - losses.mean()) ** 2).sum(), 1e-12)
-    u = coef[1:] - coef[1:].mean()
-    b0 = coef[0] - X.sum(1).mean() * coef[1:].mean()
-    return u, b0, r2
+    resid = losses - A @ coef
+    r2 = 1 - (resid ** 2).sum() / max(((losses - losses.mean()) ** 2).sum(), 1e-12)
+    return coef[1:], coef[0], r2
 
 
-def subset_utility(learner: Learner, q: dict, R: int = 64, size: int = 5,
+def subset_utility(learner: Learner, q: dict, R: int = 64, p: float = 0.5,
                    rng: np.random.Generator | None = None) -> dict:
     rng = rng or np.random.default_rng()
     mems = q["memories"]
-    masks = sample_masks(len(mems), size, R, rng)
+    masks = sample_masks(len(mems), R, rng, p)
     prompts = []
     for mask in masks:
         idx = np.flatnonzero(mask)
@@ -52,7 +52,8 @@ def subset_utility(learner: Learner, q: dict, R: int = 64, size: int = 5,
         prompts.append(build_prompt(q, [mems[i] for i in idx]))
     losses = learner.batch_loss(prompts, [target_text(q)] * R).numpy()
     u, b0, r2 = fit_utility(masks, losses)
-    return {"u": u.tolist(), "b0": float(b0), "r2": float(r2)}
+    return {"u": u.tolist(), "b0": float(b0), "r2": float(r2),
+            "masks": masks_to_ints(masks), "losses": losses.tolist()}
 
 
 def single_gain(learner: Learner, q: dict) -> list[float]:
