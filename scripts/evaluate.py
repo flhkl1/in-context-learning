@@ -1,92 +1,126 @@
 """Compare retrievers on held-out skill combinations (H2, H3, H4).
 
-Each retriever picks the top-k memories from each query's pool; the learner then
-answers. "none" gives the learner only the query's own demonstration (H4).
-For H3, run this on a run whose learner was trained with --adherence 0.
+Each retriever picks the top-k memories from each query's pool; the selected memories
+are shuffled (as in training and labeling) and the learner answers.
+  none        demonstration / task only (H4); its accuracy is compared with the
+              no-memory ceiling 1 / n_answers.
+  random, bm25, similarity, alignment (demo mode), oracle
+  learned     the utility-trained retriever ({run}/retriever_utility.pt)
+  gt          the same architecture trained on relevance ({run}/retriever_relevant.pt)
 
-Use --split val for tuning and keep test for final results.
-Writes {out}/per_query.jsonl and {out}/summary.json.
+--k takes several values; "n" means each query's number of needed skills.
+Results are grouped by surface-overlap tertile, task length and number of needed
+skills, with cluster-bootstrap intervals over skill combinations.
+Use --split val for tuning, test for final results, stress for the forced
+high / low similarity stress test.
 """
 import argparse
 import json
 from pathlib import Path
 
 import numpy as np
-import torch
 
 from icl_retrieval import baselines
 from icl_retrieval.learner import HFLearner
-from icl_retrieval.metrics import skill_hit_rate, summarize, top_k
-from icl_retrieval.retriever import embed_queries, load_retriever
-from icl_retrieval.tasks import build_prompt, read_jsonl, spaced, target_text, write_jsonl
+from icl_retrieval.metrics import overlap, skill_hit_rate, summarize, top_k
+from icl_retrieval.retriever import cached_features, load_retriever
+from icl_retrieval.tasks import build_prompt, combo, read_jsonl, spaced, target_text, write_jsonl
 
-ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned"]
+ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt"]
 
 p = argparse.ArgumentParser()
 p.add_argument("--data_dir", default="data")
 p.add_argument("--run", default="runs/seed0")
-p.add_argument("--split", default="test", choices=["val", "test"])
+p.add_argument("--split", default="test", choices=["val", "test", "stress"])
 p.add_argument("--retrievers", nargs="+", default=None, choices=ALL,
-               help="default: all ('learned' only if a checkpoint exists)")
-p.add_argument("--retriever", default=None, help="checkpoint; default: {run}/retriever.pt")
+               help="default: all that apply (learned / gt only if their checkpoints exist)")
+p.add_argument("--learned", default=None, help="default: {run}/retriever_utility.pt")
+p.add_argument("--gt", default=None, help="default: {run}/retriever_relevant.pt")
 p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
 p.add_argument("--adapter", default=None, help="default: {run}/learner; pass 'none' for the base model")
-p.add_argument("--k", type=int, default=5)
+p.add_argument("--k", nargs="+", default=["n", "3", "5"])
 p.add_argument("--limit", type=int, default=None)
 p.add_argument("--batch_size", type=int, default=32)
 p.add_argument("--seed", type=int, default=0)
-p.add_argument("--out", default=None, help="default: {run}/results (test) or {run}/results_val")
+p.add_argument("--out", default=None, help="default: {run}/results_{split}")
 args = p.parse_args()
 
 run = Path(args.run)
-out = Path(args.out or run / ("results" if args.split == "test" else f"results_{args.split}"))
-ckpt = Path(args.retriever or run / "retriever.pt")
-names = args.retrievers or [n for n in ALL if n != "learned" or ckpt.exists()]
+out = Path(args.out or run / f"results_{args.split}")
+ckpts = {"learned": Path(args.learned or run / "retriever_utility.pt"),
+         "gt": Path(args.gt or run / "retriever_relevant.pt")}
+data = Path(args.data_dir) / f"{args.split}.jsonl"
+queries = read_jsonl(data)
+mode = queries[0]["mode"]
+names = args.retrievers or [n for n in ALL if (n not in ckpts or ckpts[n].exists())
+                            and (n != "alignment" or mode == "demo")]
 
 adapter = None if args.adapter == "none" else (args.adapter or str(run / "learner"))
 learner = HFLearner.load(args.model, adapter=adapter, batch_size=args.batch_size)
-queries = read_jsonl(Path(args.data_dir) / f"{args.split}.jsonl")
 
-if {"similarity", "learned"} & set(names):
-    emb_path = run / f"emb_{args.split}.pt"
-    if not emb_path.exists():
-        torch.save(embed_queries(learner, queries), emb_path)
-    q_emb, m_emb = (e[:args.limit] for e in torch.load(emb_path))
+
+def features(kind, layer, feat_adapter):
+    q, m = cached_features(run, data, kind, layer, args.model, feat_adapter, lambda: learner)
+    return q[:args.limit], m[:args.limit]
+
+
 queries = queries[:args.limit]
-
 rng = np.random.default_rng(args.seed)
 scorers = {
     "random": lambda: [baselines.random_scores(q, rng) for q in queries],
     "bm25": lambda: [baselines.bm25_scores(q) for q in queries],
-    "similarity": lambda: [baselines.similarity_scores(q_emb[i], m_emb[i]) for i in range(len(queries))],
+    "similarity": lambda: [baselines.similarity_scores(qe, me) for qe, me in zip(*features("base", -1, None))],
     "alignment": lambda: [baselines.alignment_scores(q) for q in queries],
     "oracle": lambda: [baselines.oracle_scores(q) for q in queries],
-    "learned": lambda: load_retriever(ckpt)(q_emb, m_emb).detach().numpy(),
 }
+for name, path in ckpts.items():
+    def score(path=path):
+        model, meta = load_retriever(path)
+        q, m = features(meta["features"], meta["layer"], meta["adapter"])
+        return model(q, m).detach().numpy()
+    scorers[name] = score
 
+ov = np.array([overlap(q) for q in queries])
+cuts = np.quantile(ov, [1 / 3, 2 / 3])
+level = ["low" if o <= cuts[0] else "mid" if o <= cuts[1] else "high" for o in ov]
 targets = [target_text(q) for q in queries]
 loss_none = learner.batch_loss([build_prompt(q, []) for q in queries], targets).numpy()
+
 rows = []
 for name in names:
-    sel = [[] for _ in queries] if name == "none" else [top_k(s, args.k) for s in scorers[name]()]
-    prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]
-    loss = loss_none if name == "none" else learner.batch_loss(prompts, targets).numpy()
-    preds = learner.generate(prompts)
-    for q, idx, l, l0, pred in zip(queries, sel, loss, loss_none, preds):
-        rows.append({"retriever": name, "id": q["id"], "sim": q["sim"], "n_skills": len(q["task"]),
-                     "acc": float(pred == spaced(q["target"])), "loss": float(l),
-                     "sensitivity": float(l0 - l), "hit": skill_hit_rate(q, idx), "pred": pred,
-                     "selected": idx})
-    print(f"{name:>10}  acc {np.mean([r['acc'] for r in rows[-len(queries):]]):.3f}", flush=True)
+    scores = None if name == "none" else scorers[name]()
+    for k in (["0"] if name == "none" else args.k):
+        sel = []
+        for i, q in enumerate(queries):
+            kk = len(q["needed"]) if k == "n" else int(k)
+            idx = [] if scores is None else top_k(scores[i], kk)
+            rng.shuffle(idx)  # same order statistics as training and labeling
+            sel.append(idx)
+        prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]
+        loss = loss_none if name == "none" else learner.batch_loss(prompts, targets).numpy()
+        preds = learner.generate(prompts)
+        for i, (q, idx, pred) in enumerate(zip(queries, sel, preds)):
+            rows.append({"retriever": name, "k": k, "id": q["id"], "combo": combo(q), "sim": q["sim"],
+                         "overlap": level[i], "n_skills": len(q["task"]), "n_needed": len(q["needed"]),
+                         "acc": float(pred == spaced(q["target"])), "loss": float(loss[i]),
+                         "sensitivity": float(loss_none[i] - loss[i]),
+                         "hit": skill_hit_rate(q, idx) if idx else 0.0,
+                         "ceiling": 1 / q["n_answers"], "pred": pred, "selected": idx})
+        print(f"{name:>10}  k={k:<2} acc {np.mean([r['acc'] for r in rows[-len(queries):]]):.3f}", flush=True)
 
-metrics = ["acc", "loss", "sensitivity", "hit"]
-summary = {name: summarize([r for r in rows if r["retriever"] == name], metrics, ["sim", "n_skills"])
-           for name in names}
+metrics = ["acc", "loss", "sensitivity", "hit", "ceiling"]
+by = ["sim", "n_skills", "n_needed"] if args.split == "stress" else ["overlap", "n_skills", "n_needed"]
+summary = {f"{name}@k={k}": summarize([r for r in rows if r["retriever"] == name and r["k"] == k], metrics, by)
+           for name, k in dict.fromkeys((r["retriever"], r["k"]) for r in rows)}
 out.mkdir(parents=True, exist_ok=True)
 write_jsonl(out / "per_query.jsonl", rows)
 (out / "summary.json").write_text(json.dumps({"args": vars(args), "summary": summary}, indent=2))
 
-groups = ["all", "sim=high", "sim=low", "n_skills=2", "n_skills=3"]
-print(f"\n{args.split} accuracy (k={args.k})\n{'':>10}" + "".join(f"{g:>12}" for g in groups))
-for name, s in summary.items():
-    print(f"{name:>10}" + "".join(f"{s[g]['acc']:>12.3f}" for g in groups))
+groups = ["all"] + [g for g in next(iter(summary.values())) if g.split("=")[0] == by[0]]
+print(f"\n{args.split} accuracy (95% cluster-bootstrap interval)   "
+      f"no-memory ceiling {np.mean([1 / q['n_answers'] for q in queries]):.3f}")
+print(f"{'':>16}{'all':>22}" + "".join(f"{g:>14}" for g in groups[1:]) + f"{'hit':>8}")
+for key, s in summary.items():
+    lo, hi = s["all"]["acc_ci"]
+    print(f"{key:>16}{s['all']['acc']:>9.3f} [{lo:.3f}, {hi:.3f}]"
+          + "".join(f"{s[g]['acc']:>14.3f}" for g in groups[1:]) + f"{s['all']['hit']:>8.3f}")

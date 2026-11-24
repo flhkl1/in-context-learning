@@ -10,13 +10,21 @@ def top_k(scores, k: int) -> list[int]:
 
 
 def skill_hit_rate(q: dict, selected: list[int]) -> float:
-    """Fraction of the task's skills covered by relevant memories among the selected."""
-    covered = {s for i in selected if q["memories"][i]["relevant"] for s in q["memories"][i]["skills"]}
-    return len(covered & set(q["task"])) / len(q["task"])
+    """Fraction of the query's needed skills shown by at least one selected memory."""
+    covered = {s for i in selected for s in q["memories"][i]["skills"]}
+    return len(covered & set(q["needed"])) / len(q["needed"])
+
+
+def overlap(q: dict) -> float:
+    """Surface overlap: Jaccard similarity between the letters of the query's input
+    and the letters in its needed memories."""
+    a = set(q["input"])
+    b = {c for m in q["memories"] if m["needed"] for pair in m["pairs"] for c in "".join(pair)}
+    return len(a & b) / len(a | b)
 
 
 def auroc(scores, labels) -> float:
-    """Probability that a random relevant memory outscores a random irrelevant one."""
+    """Probability that a random positive outscores a random negative."""
     s, y = np.asarray(scores, float), np.asarray(labels, bool)
     pos, neg = s[y], s[~y]
     if len(pos) == 0 or len(neg) == 0:
@@ -24,12 +32,29 @@ def auroc(scores, labels) -> float:
     return float(((pos[:, None] > neg[None]).mean() + 0.5 * (pos[:, None] == neg[None]).mean()))
 
 
+def bootstrap_ci(rows: list[dict], metric: str, cluster: str = "combo", n: int = 1000,
+                 seed: int = 0, level: float = 0.95) -> tuple[float, float]:
+    """Cluster bootstrap: resample clusters (skill combinations) with replacement and
+    keep all their rows, so queries sharing a combination are not counted as independent."""
+    groups = defaultdict(list)
+    for r in rows:
+        groups[r[cluster]].append(r[metric])
+    sums = np.array([np.sum(v) for v in groups.values()])
+    counts = np.array([len(v) for v in groups.values()])
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, len(sums), size=(n, len(sums)))
+    means = sums[idx].sum(1) / counts[idx].sum(1)
+    a = (1 - level) / 2
+    return float(np.quantile(means, a)), float(np.quantile(means, 1 - a))
+
+
 def summarize(rows: list[dict], metrics: list[str], by: list[str]) -> dict:
-    """Means of `metrics` overall and within each value of each key in `by`."""
+    """Means of `metrics` overall and within each value of each key in `by`,
+    plus a cluster-bootstrap interval for the first metric overall."""
     def mean(rs):
         return {m: float(np.nanmean([r[m] for r in rs])) for m in metrics} | {"n": len(rs)}
 
-    out = {"all": mean(rows)}
+    out = {"all": mean(rows) | {f"{metrics[0]}_ci": bootstrap_ci(rows, metrics[0])}}
     for key in by:
         groups = defaultdict(list)
         for r in rows:

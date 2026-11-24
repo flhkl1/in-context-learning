@@ -101,16 +101,23 @@ class HFLearner(Learner):
         return out
 
     @torch.no_grad()
-    def embed(self, texts: list[str]) -> torch.Tensor:
-        """Mean-pooled last hidden state of the base model (adapter off), shape (N, H)."""
-        off = self.model.disable_adapter() if isinstance(self.model, PeftModel) else nullcontext()
+    def embed(self, texts: list[str], layer: int = -1, use_adapter: bool = False,
+              pool: str = "mean") -> torch.Tensor:
+        """Hidden states at `layer`, mean-pooled over tokens or taken at the last token.
+        With use_adapter=False the LoRA adapter is switched off (base-model features).
+        Shape (N, H)."""
+        off = (self.model.disable_adapter() if isinstance(self.model, PeftModel) and not use_adapter
+               else nullcontext())
         out = []
         with off:
             for i in range(0, len(texts), self.batch_size):
                 enc = self.tok(texts[i:i + self.batch_size], add_special_tokens=False,
                                padding=True, return_tensors="pt").to(self.device)
                 h = self._forward(enc["input_ids"], enc["attention_mask"],
-                                  output_hidden_states=True, logits_to_keep=1).hidden_states[-1].float()
-                m = enc["attention_mask"].unsqueeze(-1).float()
-                out.append(((h * m).sum(1) / m.sum(1)).cpu())
+                                  output_hidden_states=True, logits_to_keep=1).hidden_states[layer].float()
+                if pool == "last":  # left padding: the last position is always a real token
+                    out.append(h[:, -1].cpu())
+                else:
+                    m = enc["attention_mask"].unsqueeze(-1).float()
+                    out.append(((h * m).sum(1) / m.sum(1)).cpu())
         return torch.cat(out)

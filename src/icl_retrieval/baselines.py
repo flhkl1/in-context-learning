@@ -1,4 +1,5 @@
-"""Baseline retrieval scores. Each returns one score per candidate; higher is better."""
+"""Baseline retrieval scores. Each returns one score per candidate; higher is better.
+Every baseline sees only what the learner sees: the query text and the memory text."""
 from __future__ import annotations
 
 import math
@@ -16,21 +17,23 @@ def random_scores(q: dict, rng: np.random.Generator) -> np.ndarray:
 
 
 def oracle_scores(q: dict) -> np.ndarray:
-    """Ground truth: 1 for step memories of a required skill, else 0."""
-    return np.array([float(m["relevant"]) for m in q["memories"]])
+    """Ground truth: the step memory of each needed skill first (so top-k with k = the
+    number of needed skills covers all of them), then needed composites, then other
+    relevant memories."""
+    return np.array([2.0 * m["needed"] + (m["needed"] and m["kind"] == "step") + m["relevant"]
+                     for m in q["memories"]])
 
 
 def _tokens(text: str) -> list[str]:
     toks = text.split()
-    return toks + [a + b for a, b in zip(toks, toks[1:])]  # letters plus letter bigrams
+    return toks + [a + b for a, b in zip(toks, toks[1:])]  # symbols plus adjacent pairs
 
 
 def bm25_scores(q: dict, k1: float = 1.5, b: float = 0.75) -> np.ndarray:
     """BM25 of the query text against each memory, with IDF over the candidate pool."""
     docs = [Counter(_tokens(memory_text(m))) for m in q["memories"]]
     lens = np.array([sum(d.values()) for d in docs])
-    avg = lens.mean()
-    N = len(docs)
+    avg, N = lens.mean(), len(docs)
     scores = np.zeros(N)
     for t in set(_tokens(query_text(q))):
         df = sum(t in d for d in docs)
@@ -42,33 +45,29 @@ def bm25_scores(q: dict, k1: float = 1.5, b: float = 0.75) -> np.ndarray:
 
 
 def similarity_scores(q_emb: torch.Tensor, m_emb: torch.Tensor) -> np.ndarray:
-    """Cosine similarity of LM embeddings. q_emb (E,), m_emb (M, E)."""
+    """Cosine similarity of base-model embeddings. q_emb (E,), m_emb (M, E)."""
     return F.cosine_similarity(q_emb.unsqueeze(0), m_emb, dim=-1).numpy()
 
 
-def _edit_distance(a: str, b: str) -> float:
-    """Levenshtein distance normalized to [0, 1]."""
-    prev = list(range(len(b) + 1))
-    for i, ca in enumerate(a, 1):
-        cur = [i]
-        for j, cb in enumerate(b, 1):
-            cur.append(min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (ca != cb)))
-        prev = cur
-    return prev[-1] / max(len(a), len(b), 1)
-
-
-def _dtw(xs: list[str], ys: list[str]) -> float:
-    n, m = len(xs), len(ys)
-    D = np.full((n + 1, m + 1), np.inf)
-    D[0, 0] = 0.0
-    for i in range(1, n + 1):
-        for j in range(1, m + 1):
-            D[i, j] = _edit_distance(xs[i - 1], ys[j - 1]) + min(D[i - 1, j], D[i, j - 1], D[i - 1, j - 1])
-    return D[n, m] / (n + m)
+def behavior(x: str, y: str) -> np.ndarray:
+    """What a transformation does, independent of the letters involved:
+    the length change, how far letters moved in the alphabet at each position,
+    and how far each surviving letter moved in position."""
+    f = np.zeros(1 + 26 + 17)
+    f[0] = len(y) - len(x)
+    for a, b in zip(x, y):
+        f[1 + (ord(b) - ord(a)) % 26] += 1 / len(x)
+    pos = {c: i for i, c in enumerate(x)}
+    for j, c in enumerate(y):
+        if c in pos:
+            f[27 + 8 + min(max(j - pos[c], -8), 8)] += 1 / len(y)
+    return f
 
 
 def alignment_scores(q: dict) -> np.ndarray:
-    """RA-VLA-style alignment: DTW between the query's demo trajectory [x, y] and each
-    memory's trajectory of strings (input, intermediates, output). Edit distance plays
-    the role of the action distance."""
-    return np.array([-_dtw(q["demo"], m["trace"]) for m in q["memories"]])
+    """Behavior-based alignment (demo mode only): how closely each memory's pairs
+    transform strings the way the query's demonstration does. The analog of RA-VLA
+    aligning actions rather than observations."""
+    d = behavior(*q["demo"])
+    return np.array([-min(np.abs(behavior(x, y) - d).sum() for x, y in m["pairs"])
+                     for m in q["memories"]])
