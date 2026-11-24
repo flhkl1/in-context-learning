@@ -23,6 +23,8 @@ class Learner(ABC):
 def default_dtype() -> torch.dtype:
     if torch.cuda.is_available() and torch.cuda.is_bf16_supported():
         return torch.bfloat16
+    if torch.backends.mps.is_available():
+        return torch.bfloat16  # Apple GPU: bf16 forward passes are ~2x faster than fp32
     return torch.float32  # fp16 can overflow in Qwen2.5, so T4/CPU use fp32
 
 
@@ -39,7 +41,8 @@ class HFLearner(Learner):
     def load(cls, name: str = "Qwen/Qwen2.5-0.5B", adapter: str | None = None,
              lora_config=None, dtype=None, batch_size: int = 16) -> "HFLearner":
         """adapter: path of a trained LoRA adapter. lora_config: a fresh adapter to train."""
-        device = "cuda" if torch.cuda.is_available() else "cpu"
+        device = ("cuda" if torch.cuda.is_available()
+                  else "mps" if torch.backends.mps.is_available() else "cpu")
         tok = AutoTokenizer.from_pretrained(name)
         model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype or default_dtype()).to(device)
         if adapter:

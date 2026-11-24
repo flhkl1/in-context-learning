@@ -1,0 +1,353 @@
+\begin{thebibliography}{47}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[Aky{\"u}rek et~al.(2023)Aky{\"u}rek, Schuurmans, Andreas, Ma, and
+  Zhou]{akyurek2023}
+Ekin Aky{\"u}rek, Dale Schuurmans, Jacob Andreas, Tengyu Ma, and Denny Zhou.
+\newblock What learning algorithm is in-context learning? {I}nvestigations with
+  linear models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Black et~al.(2025)Black, Brown, Driess, Esmail, Equi, Finn, Fusai,
+  Groom, Hausman, et~al.]{black2024pi0}
+Kevin Black, Noah Brown, Danny Driess, Adnan Esmail, Michael Equi, Chelsea
+  Finn, Niccolo Fusai, Lachy Groom, Karol Hausman, et~al.
+\newblock $\pi_0$: A vision-language-action flow model for general robot
+  control.
+\newblock In \emph{Robotics: Science and Systems (RSS)}, 2025.
+\newblock arXiv preprint released 2024.
+
+\bibitem[Borgeaud et~al.(2022)Borgeaud, Mensch, Hoffmann, Cai, Rutherford,
+  Millican, et~al.]{borgeaud2022retro}
+Sebastian Borgeaud, Arthur Mensch, Jordan Hoffmann, Trevor Cai, Eliza
+  Rutherford, Katie Millican, et~al.
+\newblock Improving language models by retrieving from trillions of tokens.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2022.
+
+\bibitem[Brohan et~al.(2023)Brohan, Brown, Carbajal, Chebotar, Chen,
+  Choromanski, et~al.]{brohan2023rt2}
+Anthony Brohan, Noah Brown, Justice Carbajal, Yevgen Chebotar, Xi~Chen,
+  Krzysztof Choromanski, et~al.
+\newblock {RT-2}: Vision-language-action models transfer web knowledge to
+  robotic control.
+\newblock In \emph{Conference on Robot Learning (CoRL)}, 2023.
+
+\bibitem[Brown et~al.(2020)Brown, Mann, Ryder, Subbiah, Kaplan, Dhariwal,
+  et~al.]{brown2020}
+Tom~B. Brown, Benjamin Mann, Nick Ryder, Melanie Subbiah, Jared Kaplan,
+  Prafulla Dhariwal, et~al.
+\newblock Language models are few-shot learners.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Cameron et~al.(2008)Cameron, Gelbach, and Miller]{cameron2008}
+A.~Colin Cameron, Jonah~B. Gelbach, and Douglas~L. Miller.
+\newblock Bootstrap-based improvements for inference with clustered errors.
+\newblock \emph{The Review of Economics and Statistics}, 90\penalty0
+  (3):\penalty0 414--427, 2008.
+\newblock \doi{10.1162/rest.90.3.414}.
+
+\bibitem[Chan et~al.(2022)Chan, Santoro, Lampinen, Wang, Singh, Richemond,
+  McClelland, and Hill]{chan2022}
+Stephanie C.~Y. Chan, Adam Santoro, Andrew~K. Lampinen, Jane~X. Wang, Aaditya
+  Singh, Pierre~H. Richemond, Jay McClelland, and Felix Hill.
+\newblock Data distributional properties drive emergent in-context learning in
+  transformers.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2022.
+
+\bibitem[Cohen-Wang et~al.(2024)Cohen-Wang, Shah, Georgiev, and
+  Madry]{contextcite}
+Benjamin Cohen-Wang, Harshay Shah, Kristian Georgiev, and Aleksander Madry.
+\newblock {ContextCite}: Attributing model generation to context.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2024.
+
+\bibitem[Du et~al.(2023)Du, Nair, Sadigh, and Finn]{du2023behavior}
+Maximilian Du, Suraj Nair, Dorsa Sadigh, and Chelsea Finn.
+\newblock Behavior retrieval: Few-shot imitation learning by querying unlabeled
+  datasets.
+\newblock In \emph{Robotics: Science and Systems (RSS)}, 2023.
+
+\bibitem[Duan et~al.(2017)Duan, Andrychowicz, Stadie, Ho, Schneider, Sutskever,
+  Abbeel, and Zaremba]{duan2017}
+Yan Duan, Marcin Andrychowicz, Bradly~C. Stadie, Jonathan Ho, Jonas Schneider,
+  Ilya Sutskever, Pieter Abbeel, and Wojciech Zaremba.
+\newblock One-shot imitation learning.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, pages 1087--1098, 2017.
+
+\bibitem[Efron and Tibshirani(1993)]{efron1993}
+Bradley Efron and Robert~J. Tibshirani.
+\newblock \emph{An Introduction to the Bootstrap}.
+\newblock Chapman and Hall/CRC, 1993.
+\newblock \doi{10.1201/9780429246593}.
+
+\bibitem[Fu et~al.(2025)Fu, Huang, Datta, Chen, Panitch, Liu, Li, and
+  Goldberg]{fu2024icrt}
+Letian Fu, Huang Huang, Gaurav Datta, Lawrence~Yunliang Chen, William Chung-Ho
+  Panitch, Fangchen Liu, Hui Li, and Ken Goldberg.
+\newblock In-context imitation learning via next-token prediction.
+\newblock In \emph{IEEE International Conference on Robotics and Automation
+  (ICRA)}, pages 5937--5944, 2025.
+
+\bibitem[Garg et~al.(2022)Garg, Tsipras, Liang, and Valiant]{garg2022}
+Shivam Garg, Dimitris Tsipras, Percy Liang, and Gregory Valiant.
+\newblock What can transformers learn in-context? {A} case study of simple
+  function classes.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2022.
+
+\bibitem[Ghorbani and Zou(2019)]{datashapley}
+Amirata Ghorbani and James Zou.
+\newblock Data {Shapley}: Equitable valuation of data for machine learning.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2019.
+
+\bibitem[Guu et~al.(2020)Guu, Lee, Tung, Pasupat, and Chang]{guu2020realm}
+Kelvin Guu, Kenton Lee, Zora Tung, Panupong Pasupat, and Ming-Wei Chang.
+\newblock {REALM}: Retrieval-augmented language model pre-training.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2020.
+
+\bibitem[Hammer and Holzman(1992)]{hammer1992}
+Peter~L. Hammer and Ron Holzman.
+\newblock Approximations of pseudo-{B}oolean functions; applications to game
+  theory.
+\newblock \emph{Zeitschrift f{\"u}r Operations Research}, 36\penalty0
+  (1):\penalty0 3--21, 1992.
+
+\bibitem[Hu et~al.(2022)Hu, Shen, Wallis, Allen-Zhu, Li, Wang, Wang, and
+  Chen]{hu2022lora}
+Edward~J. Hu, Yelong Shen, Phillip Wallis, Zeyuan Allen-Zhu, Yuanzhi Li, Shean
+  Wang, Lu~Wang, and Weizhu Chen.
+\newblock {LoRA}: Low-rank adaptation of large language models.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Ilyas et~al.(2022)Ilyas, Park, Engstrom, Leclerc, and
+  Madry]{datamodels}
+Andrew Ilyas, Sung~Min Park, Logan Engstrom, Guillaume Leclerc, and Aleksander
+  Madry.
+\newblock Datamodels: Predicting predictions from training data.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2022.
+
+\bibitem[Izacard et~al.(2023)Izacard, Lewis, Lomeli, Hosseini, Petroni, Schick,
+  Dwivedi-Yu, Joulin, Riedel, and Grave]{izacard2023atlas}
+Gautier Izacard, Patrick Lewis, Maria Lomeli, Lucas Hosseini, Fabio Petroni,
+  Timo Schick, Jane Dwivedi-Yu, Armand Joulin, Sebastian Riedel, and Edouard
+  Grave.
+\newblock Atlas: Few-shot learning with retrieval augmented language models.
+\newblock \emph{Journal of Machine Learning Research}, 24\penalty0
+  (251):\penalty0 1--43, 2023.
+
+\bibitem[Jang et~al.(2026)Jang, Jeon, Kim, Choi, Kim, and Yu]{raVLA}
+Sanghwan Jang, Minjin Jeon, Minsoo Kim, Seongjin Choi, Dongha Kim, and Hwanjo
+  Yu.
+\newblock {RA-VLA}: Retrieval-augmented {VLA} for test-time adaptation.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2026.
+\newblock URL \url{https://arxiv.org/abs/2608.25585}.
+
+\bibitem[Karpukhin et~al.(2020)Karpukhin, O{\u{g}}uz, Min, Lewis, Wu, Edunov,
+  Chen, and Yih]{karpukhin2020dpr}
+Vladimir Karpukhin, Barlas O{\u{g}}uz, Sewon Min, Patrick Lewis, Ledell Wu,
+  Sergey Edunov, Danqi Chen, and Wen-tau Yih.
+\newblock Dense passage retrieval for open-domain question answering.
+\newblock In \emph{Proceedings of the 2020 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, pages 6769--6781, 2020.
+
+\bibitem[Kim et~al.(2024)Kim, Pertsch, Karamcheti, Xiao, Balakrishna, Nair,
+  Rafailov, Foster, Lam, et~al.]{kim2024openvla}
+Moo~Jin Kim, Karl Pertsch, Siddharth Karamcheti, Ted Xiao, Ashwin Balakrishna,
+  Suraj Nair, Rafael Rafailov, Ethan Foster, Grace Lam, et~al.
+\newblock {OpenVLA}: An open-source vision-language-action model.
+\newblock In \emph{Conference on Robot Learning (CoRL)}, 2024.
+
+\bibitem[Koh and Liang(2017)]{koh2017}
+Pang~Wei Koh and Percy Liang.
+\newblock Understanding black-box predictions via influence functions.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  1885--1894, 2017.
+
+\bibitem[Lake and Baroni(2018)]{lake2018scan}
+Brenden~M. Lake and Marco Baroni.
+\newblock Generalization without systematicity: On the compositional skills of
+  sequence-to-sequence recurrent networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2018.
+
+\bibitem[Lee et~al.(2019)Lee, Lee, Kim, Kosiorek, Choi, and Teh]{lee2019set}
+Juho Lee, Yoonho Lee, Jungtaek Kim, Adam~R. Kosiorek, Seungjin Choi, and
+  Yee~Whye Teh.
+\newblock Set transformer: A framework for attention-based
+  permutation-invariant neural networks.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, 2019.
+
+\bibitem[Lewis et~al.(2020)Lewis, Perez, Piktus, Petroni, Karpukhin, Goyal,
+  K{\"u}ttler, Lewis, Yih, et~al.]{lewis2020rag}
+Patrick Lewis, Ethan Perez, Aleksandra Piktus, Fabio Petroni, Vladimir
+  Karpukhin, Naman Goyal, Heinrich K{\"u}ttler, Mike Lewis, Wen-tau Yih, et~al.
+\newblock Retrieval-augmented generation for knowledge-intensive {NLP} tasks.
+\newblock In \emph{Advances in Neural Information Processing Systems
+  (NeurIPS)}, 2020.
+
+\bibitem[Li et~al.(2023)Li, Lv, Yan, Lin, Zhu, Ni, Xie, Wang, and
+  Qiu]{li2023udr}
+Xiaonan Li, Kai Lv, Hang Yan, Tianyang Lin, Wei Zhu, Yuan Ni, Guotong Xie,
+  Xiaoling Wang, and Xipeng Qiu.
+\newblock Unified demonstration retriever for in-context learning.
+\newblock In \emph{Proceedings of the 61st Annual Meeting of the Association
+  for Computational Linguistics (ACL)}, pages 4644--4668, 2023.
+
+\bibitem[Lipman et~al.(2023)Lipman, Chen, Ben-Hamu, Nickel, and Le]{lipman2023}
+Yaron Lipman, Ricky T.~Q. Chen, Heli Ben-Hamu, Maximilian Nickel, and Matt Le.
+\newblock Flow matching for generative modeling.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2023.
+
+\bibitem[Liu et~al.(2022)Liu, Shen, Zhang, Dolan, Carin, and Chen]{liu2022}
+Jiachang Liu, Dinghan Shen, Yizhe Zhang, Bill Dolan, Lawrence Carin, and Weizhu
+  Chen.
+\newblock What makes good in-context examples for {GPT}-3?
+\newblock In \emph{Proceedings of Deep Learning Inside Out (DeeLIO 2022): The
+  3rd Workshop on Knowledge Extraction and Integration for Deep Learning
+  Architectures}, 2022.
+
+\bibitem[Liu et~al.(2024)Liu, Lin, Hewitt, Paranjape, Bevilacqua, Petroni, and
+  Liang]{liu2024lost}
+Nelson~F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua,
+  Fabio Petroni, and Percy Liang.
+\newblock Lost in the middle: How language models use long contexts.
+\newblock \emph{Transactions of the Association for Computational Linguistics},
+  12:\penalty0 157--173, 2024.
+
+\bibitem[Lu et~al.(2022)Lu, Bartolo, Moore, Riedel, and Stenetorp]{lu2022order}
+Yao Lu, Max Bartolo, Alastair Moore, Sebastian Riedel, and Pontus Stenetorp.
+\newblock Fantastically ordered prompts and where to find them: Overcoming
+  few-shot prompt order sensitivity.
+\newblock In \emph{Proceedings of the 60th Annual Meeting of the Association
+  for Computational Linguistics (ACL)}, 2022.
+
+\bibitem[Memmel et~al.(2025)Memmel, Berg, Chen, Gupta, and Francis]{strap}
+Marius Memmel, Jacob Berg, Bingqing Chen, Abhishek Gupta, and Jonathan Francis.
+\newblock {STRAP}: Robot sub-trajectory retrieval for augmented policy
+  learning.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2025.
+
+\bibitem[Min et~al.(2022{\natexlab{a}})Min, Lewis, Zettlemoyer, and
+  Hajishirzi]{min2022metaicl}
+Sewon Min, Mike Lewis, Luke Zettlemoyer, and Hannaneh Hajishirzi.
+\newblock {MetaICL}: Learning to learn in context.
+\newblock In \emph{Proceedings of the 2022 Conference of the North American
+  Chapter of the Association for Computational Linguistics (NAACL)}, pages
+  2791--2809, 2022{\natexlab{a}}.
+
+\bibitem[Min et~al.(2022{\natexlab{b}})Min, Lyu, Holtzman, Artetxe, Lewis,
+  Hajishirzi, and Zettlemoyer]{min2022rethinking}
+Sewon Min, Xinxi Lyu, Ari Holtzman, Mikel Artetxe, Mike Lewis, Hannaneh
+  Hajishirzi, and Luke Zettlemoyer.
+\newblock Rethinking the role of demonstrations: What makes in-context learning
+  work?
+\newblock In \emph{Proceedings of the 2022 Conference on Empirical Methods in
+  Natural Language Processing (EMNLP)}, 2022{\natexlab{b}}.
+
+\bibitem[Olsson et~al.(2022)Olsson, Elhage, Nanda, Joseph, DasSarma, Henighan,
+  Mann, Askell, Bai, et~al.]{olsson2022}
+Catherine Olsson, Nelson Elhage, Neel Nanda, Nicholas Joseph, Nova DasSarma,
+  Tom Henighan, Ben Mann, Amanda Askell, Yuntao Bai, et~al.
+\newblock In-context learning and induction heads.
+\newblock \emph{Transformer Circuits Thread}, 2022.
+
+\bibitem[Park et~al.(2023)Park, Georgiev, Ilyas, Leclerc, and
+  M{\k{a}}dry]{park2023trak}
+Sung~Min Park, Kristian Georgiev, Andrew Ilyas, Guillaume Leclerc, and
+  Aleksander M{\k{a}}dry.
+\newblock {TRAK}: Attributing model behavior at scale.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, volume
+  202 of \emph{PMLR}, pages 27074--27113, 2023.
+
+\bibitem[{Physical Intelligence} et~al.(2025){Physical Intelligence}, Black,
+  Brown, Darpinian, Dhabalia, Driess, Esmail, Equi, Finn, et~al.]{pi05}
+{Physical Intelligence}, Kevin Black, Noah Brown, James Darpinian, Karan
+  Dhabalia, Danny Driess, Adnan Esmail, Michael Equi, Chelsea Finn, et~al.
+\newblock $\pi_{0.5}$: a vision-language-action model with open-world
+  generalization.
+\newblock \emph{arXiv preprint arXiv:2504.16054}, 2025.
+
+\bibitem[{Qwen Team} et~al.(2024){Qwen Team}, Yang, Yang, Zhang, Hui, Zheng,
+  Yu, et~al.]{qwen2025}
+{Qwen Team}, An~Yang, Baosong Yang, Beichen Zhang, Binyuan Hui, Bo~Zheng, Bowen
+  Yu, et~al.
+\newblock {Qwen2.5} technical report.
+\newblock \emph{arXiv preprint arXiv:2412.15115}, 2024.
+
+\bibitem[Robertson and Zaragoza(2009)]{robertson2009bm25}
+Stephen Robertson and Hugo Zaragoza.
+\newblock The probabilistic relevance framework: {BM25} and beyond.
+\newblock \emph{Foundations and Trends in Information Retrieval}, 3\penalty0
+  (4):\penalty0 333--389, 2009.
+\newblock \doi{10.1561/1500000019}.
+
+\bibitem[Rubin et~al.(2022)Rubin, Herzig, and Berant]{rubin2022}
+Ohad Rubin, Jonathan Herzig, and Jonathan Berant.
+\newblock Learning to retrieve prompts for in-context learning.
+\newblock In \emph{Proceedings of the 2022 Conference of the North American
+  Chapter of the Association for Computational Linguistics (NAACL-HLT)}, pages
+  2655--2671, 2022.
+
+\bibitem[Sakoe and Chiba(1978)]{sakoe1978dtw}
+Hiroaki Sakoe and Seibi Chiba.
+\newblock Dynamic programming algorithm optimization for spoken word
+  recognition.
+\newblock \emph{IEEE Transactions on Acoustics, Speech, and Signal Processing},
+  26\penalty0 (1):\penalty0 43--49, 1978.
+\newblock \doi{10.1109/TASSP.1978.1163055}.
+
+\bibitem[Shi et~al.(2024)Shi, Min, Yasunaga, Seo, James, Lewis, Zettlemoyer,
+  and Yih]{shi2024replug}
+Weijia Shi, Sewon Min, Michihiro Yasunaga, Minjoon Seo, Rich James, Mike Lewis,
+  Luke Zettlemoyer, and Wen-tau Yih.
+\newblock {REPLUG}: Retrieval-augmented black-box language models.
+\newblock In \emph{Proceedings of the 2024 Conference of the North American
+  Chapter of the Association for Computational Linguistics (NAACL)}, pages
+  8371--8384, 2024.
+
+\bibitem[von Oswald et~al.(2023)von Oswald, Niklasson, Randazzo, Sacramento,
+  Mordvintsev, Zhmoginov, and Vladymyrov]{vonoswald2023}
+Johannes von Oswald, Eyvind Niklasson, Ettore Randazzo, Jo{\~a}o Sacramento,
+  Alexander Mordvintsev, Andrey Zhmoginov, and Max Vladymyrov.
+\newblock Transformers learn in-context by gradient descent.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  35151--35174, 2023.
+
+\bibitem[Wang and Jia(2023)]{wang2023banzhaf}
+Jiachen~T. Wang and Ruoxi Jia.
+\newblock Data {Banzhaf}: A robust data valuation framework for machine
+  learning.
+\newblock In \emph{International Conference on Artificial Intelligence and
+  Statistics (AISTATS)}, volume 206 of \emph{PMLR}, pages 6388--6421, 2023.
+
+\bibitem[Wang et~al.(2024)Wang, Yang, and Wei]{wang2024llmr}
+Liang Wang, Nan Yang, and Furu Wei.
+\newblock Learning to retrieve in-context examples for large language models.
+\newblock In \emph{Proceedings of the 18th Conference of the European Chapter
+  of the Association for Computational Linguistics (EACL)}, pages 1752--1767,
+  2024.
+
+\bibitem[Xie et~al.(2022)Xie, Raghunathan, Liang, and Ma]{xie2022}
+Sang~Michael Xie, Aditi Raghunathan, Percy Liang, and Tengyu Ma.
+\newblock An explanation of in-context learning as implicit {B}ayesian
+  inference.
+\newblock In \emph{International Conference on Learning Representations
+  (ICLR)}, 2022.
+
+\bibitem[Ye et~al.(2023)Ye, Wu, Feng, Yu, and Kong]{ye2023ceil}
+Jiacheng Ye, Zhiyong Wu, Jiangtao Feng, Tao Yu, and Lingpeng Kong.
+\newblock Compositional exemplars for in-context learning.
+\newblock In \emph{International Conference on Machine Learning (ICML)}, pages
+  39818--39833, 2023.
+
+\end{thebibliography}

@@ -1,0 +1,758 @@
+\documentclass{article}
+\usepackage{nips15submit_e,times}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}\renewcommand{\sfdefault}{lmss}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{graphicx,xcolor,booktabs,enumitem,caption,subcaption,fancyvrb}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,calc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\nipsfinalcopy
+
+\definecolor{prog}{HTML}{B0471E}
+\newcommand{\inprogress}[1]{{\color{prog}[\textbf{In progress:} #1]}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\need}{\mathcal{N}}
+\newcommand{\pool}{\mathcal{M}}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{Beyond Similarity: Learning Which Memories\\Help In-Context Learners \\ {\large First draft}}
+
+\author{
+Manni Cui \And Dianyuan Zou \And Jack Yang \And Arda Tuncturk \\
+University of California, Berkeley \\
+\texttt{https://github.com/flhkl1/in-context-learning}
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Retrievers that fill an in-context learner's context usually rank candidate memories by surface
+similarity to the query. We study a different supervision signal, \emph{measured utility}: how
+much each memory lowers the learner's loss on the query, estimated by regressing the learner's
+losses on random subsets of the candidate pool. To test it we built a compositional
+string-transformation testbed. Relevance is known, and every query has hidden skill parameters
+that only its memories reveal, so without memories the best possible guess is right about 20\% of
+the time. (A first version of the testbed failed this test; we report the lessons.) On naturally
+generated pools, BM25 finds the needed memories no better than random selection, and a
+behavior-alignment retriever does only slightly better (needed-skill hit rate 0.35 vs.\ 0.26).
+Forcing surface overlap swings BM25 from 0.74 to 0.005. In simulations with known memory
+interactions, subsets that keep each memory with probability $1/2$ are the only estimator we
+tested that credits both memories that help only together and memories that substitute for each
+other, given about 128 loss evaluations per query. A pilot with the frozen base model (no fine-tuning) shows that measured utility already separates
+needed memories better than similarity or BM25 (AUROC 0.63 vs.\ 0.52 and 0.53). However, a retriever
+trained on these noisy labels with base-model features does not yet use the query. Results with the
+fine-tuned learner are in progress.
+\end{abstract}
+
+% ===================================================================================
+\section{Introduction}
+
+In-context learning (ICL) lets a pretrained model adapt from examples placed in its prompt
+\citep{brown2020}. When the examples come from a large store of past experience, a retriever must
+choose which few to show. The default is similarity: embed the query and every candidate, and keep
+the nearest \citep{liu2022}. Robot-learning systems follow the same pattern, retrieving
+demonstrations by visual or trajectory similarity \citep{du2023behavior,strap,raVLA}. But
+similarity is only a proxy. A memory is worth its context slots if it makes the right answer more
+likely. Similar-looking memories can be useless, useful ones can look unrelated, and some help only
+in combination.
+
+We ask whether a retriever can be supervised directly by \emph{utility}, the drop in the learner's
+loss attributable to each memory. Following data-attribution work \citep{datamodels,contextcite},
+we evaluate the learner on random subsets of a query's candidate pool and fit a linear model to the
+losses. A set-based retriever is then trained to match the softmax of the fitted utilities. The
+recipe needs only a loss, so it applies to any learner. Our stretch goal is a vision-language-action
+(VLA) policy, whose loss is a flow-matching objective \citep{lipman2023,black2024pi0,pi05}.
+
+Testing this needs a setting where (i) ground-truth relevance is known, (ii) relevance is decoupled
+from surface similarity, and (iii) the learner \emph{needs} the memories. Our first testbed met (i)
+and (ii) but not (iii). A team design review found that it also gave some baselines information
+unrelated to relevance (Section~\ref{sec:lessons}). This draft reports the redesigned testbed and
+the analyses that validate it.
+
+\paragraph{Contributions so far.}
+\begin{itemize}
+\item \textbf{A testbed with per-query hidden parameters} (Section~\ref{sec:testbed}). Its
+  no-memory accuracy is measurable, its labels separate \emph{needed} from \emph{redundant}
+  relevant memories, and surface overlap varies naturally.
+\item \textbf{A utility-supervised retrieval pipeline} (Section~\ref{sec:method}). It has
+  Bernoulli subset labels, a check that retriever features can read the query, and
+  cluster-bootstrap intervals over skill combinations.
+\item \textbf{Evidence about the testbed and the estimator} (Section~\ref{sec:results}).
+  Non-learned retrievers are at or near chance on natural pools. The subset design determines
+  which memory interactions the labels can see. A frozen-base-model pilot runs the pipeline end to
+  end and locates its current bottlenecks: label noise and query features.
+\end{itemize}
+Results that need the fine-tuned learner are {\color{prog}marked in orange}.
+
+\paragraph{Hypotheses.}
+\textbf{H1}: utility labels recover the memories a query needs, including ones that help only
+together, better than similarity does. \textbf{H2}: a retriever trained on utility beats
+similarity-based retrieval. It matches the same architecture trained on ground-truth relevance,
+and beats it when $k$ is smaller than the number of relevant memories, because utility can tell
+needed memories from redundant ones. \textbf{H3}: RA-VLA's adherence loss \citep{raVLA} changes
+how strongly the learner relies on context, and therefore how retrievers compare. \textbf{H4}:
+retrieved memories lift accuracy above the no-memory level.
+
+% ===================================================================================
+\section{Related work}
+\label{sec:related}
+
+\paragraph{How in-context learning works.}
+GPT-3 showed that large language models (LLMs) adapt to a task from a few examples in the prompt
+without gradient updates \citep{brown2020}. Bayesian accounts treat the prompt as evidence about a
+latent concept that pretraining taught the model to infer \citep{xie2022}. Mechanistic work points
+to induction heads, attention circuits that copy the continuation of an earlier matching pattern,
+as a source of much in-context behavior \citep{olsson2022}. Toy-model studies train transformers on
+prompts from simple function classes. For linear regression, the trained models implement
+something close to least squares or gradient descent in context
+\citep{garg2022,akyurek2023,vonoswald2023}. ICL emerges when training data is bursty and has many
+rare classes \citep{chan2022}, and meta-training on many tasks strengthens it \citep{min2022metaicl}.
+Like the toy-model studies, our tasks are synthetic functions with known structure. The question
+differs: we ask which examples should be in the prompt, not how a model learns from a fixed prompt.
+
+What a model takes from its prompt is not always what the prompt's author intends. Min et al.\ found
+that randomizing demonstration labels often barely hurts, so demonstrations may convey format and
+label space more than input--label mappings \citep{min2022rethinking}. Accuracy can swing widely
+with example order \citep{lu2022order}. Information in the middle of a long context is used less
+reliably than at its ends \citep{liu2024lost}. These findings shape our design in two ways. We
+shuffle memory order everywhere (training, labeling and evaluation), so position does not
+confound utility. And we make memories carry information the model cannot get from format: a hidden
+parameter that changes the answer.
+
+\paragraph{Choosing demonstrations for ICL.}
+Liu et al.\ retrieved the training examples nearest to the test input in a sentence-embedding space
+and found they beat random demonstrations for GPT-3 \citep{liu2022}. Nearest-neighbor similarity
+remains the standard baseline, and it is the one we argue against. A second line of work uses the
+LM's own likelihood as supervision. EPR scores each candidate demonstration by the probability the
+LM assigns to the correct output when that single demonstration is in the prompt. It takes the
+highest- and lowest-scoring candidates as positives and negatives for training a dense retriever
+contrastively \citep{rubin2022}. UDR trains one retriever for many tasks with a list-wise ranking
+loss over such LM scores and refreshes the candidates iteratively \citep{li2023udr}. LLM-R first
+trains a reward model on LLM feedback, then distills it into a bi-encoder retriever, again
+iteratively \citep{wang2024llmr}. We share their premise that the learner's likelihood should
+supervise retrieval. The difference is the unit of scoring. These methods score one candidate at a
+time, alone or added to a fixed prompt. Our simulation shows that per-candidate scores give no
+credit to memories that only help together (Section~\ref{sec:sim}). CEIL does select \emph{sets},
+using a determinantal point process (DPP), a probabilistic model whose kernel trades each
+candidate's relevance off against its similarity to the others \citep{ye2023ceil}. A DPP encodes
+diversity as a prior; it does not measure how memories interact in the learner. Our set-Transformer
+retriever lets each candidate's score depend on the rest of the pool, but we still take an
+independent top-$k$. All of these methods are evaluated on natural-language benchmarks, where it is
+unknown which demonstrations a query truly needs. Our testbed supplies that ground truth, so we can
+measure separately whether a signal finds the needed memories (H1) and whether a retriever trained
+on it helps (H2).
+
+\paragraph{Retrieval-augmented LMs trained with LM feedback.}
+RAG and REALM train a retriever jointly with a generator for knowledge-intensive tasks. They treat
+retrieved passages as latent variables and marginalize over them \citep{lewis2020rag,guu2020realm}.
+Both build on dense passage retrieval, a bi-encoder trained contrastively on question--passage pairs
+\citep{karpukhin2020dpr}. Atlas extends this to few-shot learning and compares several ways to train
+the retriever from the LM's signal, including matching the retriever's distribution over passages to
+one derived from the LM \citep{izacard2023atlas}. RETRO retrieves from trillions of tokens during
+pretraining \citep{borgeaud2022retro}. REPLUG is closest to our labels. It keeps the LM frozen,
+computes the LM's likelihood of the gold continuation given each retrieved document, and trains the
+retriever to minimize the KL divergence between its distribution over documents and the softmax of
+these likelihoods \citep{shi2024replug}. We use the same frozen-learner, KL-to-softmax objective. Our
+target comes from a regression over subsets rather than from scoring each document alone. And what we
+retrieve carries task-specific information (a parameter), not facts. Lexical retrieval with BM25
+\citep{robertson2009bm25} remains a strong baseline in this literature and is one of ours.
+
+\paragraph{Data attribution.}
+Influence functions estimate the effect of up-weighting one training point through a second-order
+approximation around the trained model \citep{koh2017}. TRAK makes gradient-based attribution
+tractable at scale with random projections \citep{park2023trak}. Game-theoretic methods value a data
+point by its marginal contribution $v(S\cup\{j\})-v(S)$ to a utility $v$, averaged over subsets $S$.
+Data Shapley weights subsets so that every subset size counts equally \citep{datashapley}. The
+Banzhaf value averages uniformly over all subsets; among such semivalues it is the most robust to
+noise in $v$ \citep{wang2023banzhaf}. Datamodels instead fit a linear model, over many random training subsets,
+from which subset was used to the trained model's output \citep{datamodels}. ContextCite applies the
+datamodels idea to an LM's context. It ablates random subsets of context sources, keeping each with
+probability $1/2$. It then fits a sparse (Lasso) linear surrogate to the log-probability of a
+generated response and reads attributions off the weights \citep{contextcite}.
+
+Our utility label is ContextCite-style: Bernoulli$(1/2)$ masks with an ordinary least-squares fit to
+the mean-token NLL of the target. These two choices connect the label to the Banzhaf value. For any
+set function, the best linear least-squares approximation under the uniform distribution over
+subsets has the Banzhaf values as its coefficients \citep{hammer1992}. Our $u_j$ is therefore an
+estimate of memory $j$'s Banzhaf value in the game $v(S)=-L(y\mid S,q)$: its average marginal effect
+over all contexts. We use attributions differently from prior work. They become \emph{training
+targets} for a retriever that must predict them without seeing the target answer. We also test the
+estimator on known interactions before trusting it.
+
+\paragraph{Retrieval for robot policies and in-context imitation.}
+One-shot imitation learning trains a policy that conditions on one demonstration of a new task
+\citep{duan2017}, a robotics analog of ICL. Vision-language-action (VLA) models map images and
+language instructions to actions. RT-2 and OpenVLA fine-tune vision-language models to output
+action tokens \citep{brohan2023rt2,kim2024openvla}. $\pi_0$ and $\pi_{0.5}$ instead generate
+continuous actions with \emph{flow matching}, which trains a network to predict the velocity field
+that carries noise to data \citep{lipman2023,black2024pi0,pi05}. Their training loss is a regression
+loss on that velocity, which is the quantity our utility labels would use for a VLA. Several works
+retrieve experience to help such policies:
+\begin{itemize}
+\item \textbf{Behavior Retrieval} pulls data similar to a few target demonstrations out of a large
+  unlabeled dataset and fine-tunes on it \citep{du2023behavior}.
+\item \textbf{STRAP} retrieves sub-trajectories by matching foundation-model features with
+  subsequence dynamic time warping (DTW) \citep{sakoe1978dtw,strap}.
+\item \textbf{ICRT} imitates in context by next-token prediction over prompt trajectories
+  \citep{fu2024icrt}.
+\item \textbf{RA-VLA} \citep{raVLA}, the inspiration for this project, adapts a VLA at test time by
+  retrieving short demonstration segments. It trains a small Transformer retriever contrastively,
+  using as positives segment pairs whose action sequences DTW aligns. It fine-tunes the policy with
+  an \emph{adherence} hinge: the flow-matching loss with retrieved segments must be lower, by a
+  margin, than with randomly sampled ones.
+\end{itemize}
+We keep RA-VLA's trained retriever and its adherence loss (as the H3 ablation), but supervise the
+retriever with the learner's measured utility instead of behavioral alignment. Our string testbed
+stands in for trajectories. A skill's hidden parameter plays the role of an embodiment- or
+scene-specific detail that only retrieved experience reveals.
+
+\paragraph{Compositional generalization.}
+SCAN showed that sequence models fail to recombine known primitives in new ways
+\citep{lake2018scan}. We hold out whole skill combinations from both learner and retriever, so test
+results measure whether retrieval and use of memories generalize to new combinations.
+
+% ===================================================================================
+\section{Testbed}
+\label{sec:testbed}
+
+\paragraph{Skills, worlds and tasks.}
+A skill $s$ is a string function $f_s(\,\cdot\,;\theta_s)$ with parameter $\theta_s\in\Theta_s$.
+Seven of our eleven skills are parametric: shift letters by $k$, rotate by $r$, drop the first $n$
+letters, repeat the last letter $n$ times, cycle vowels by $k$, interleave with stride $k$, and
+reverse blocks of size $k$. Four are parameter-free: reverse, sort, atbash and swap-ends
+(Table~\ref{tab:skills}, Appendix~\ref{app:testbed}). A \emph{world} $w=(\theta_s)_s$ draws every
+parameter uniformly. Each query has its own world, and every memory in its pool is generated in that
+world. A task is an ordered composition $t=(s_1,\dots,s_L)$, $L\in\{2,3\}$, with at least one
+parametric skill:
+$f_t(x;w)=f_{s_L}(\cdots f_{s_1}(x;\theta_{s_1})\cdots;\theta_{s_L})$. We enumerate all
+compositions and drop those that, under default parameters, compute the same function as a shorter
+composition (sort after reverse is sort) or as a same-length task with a different skill set. This
+leaves 951 tasks over 210 unordered skill combinations.
+
+\paragraph{Queries.}
+A query $q$ shows a task description and a new input $x$ of 6--8 distinct letters. Every step of $t$
+must change the string under $w$. The target is $y=f_t(x;w)$. In \emph{named} mode, used throughout
+this draft, the description lists the skills in order. In \emph{demo} mode it is one demonstration
+under default parameters, which identifies the skills but not the query's parameters. A skill is
+\emph{needed} if changing its parameter alone changes the answer:
+\begin{equation}
+  \need(q)=\{\,s\in t:\ \exists\,\theta'\in\Theta_s,\ f_t(x;w[s\!\leftarrow\!\theta'])\neq y\,\}.
+\end{equation}
+Queries are resampled until $\need(q)\neq\emptyset$. Let $n_{\text{ans}}(q)$ count the distinct
+answers over all parameter values of $t$'s skills. A learner with no information about $w$ is right
+with probability $1/n_{\text{ans}}$ if it guesses uniformly. Its best strategy is to output the most
+probable answer under the uniform prior over parameters, the \emph{Bayes guess}. Both are reported.
+They are approximate bounds, because inputs are sampled conditional on $w$ and leak a little
+information about it.
+
+\paragraph{Pools and labels.}
+Each pool $\pool(q)$ has 16 memories: one \emph{step} memory per skill (11) and 5 \emph{composite}
+memories of other tasks, all in world $w$. Every memory shows two input--output pairs in one text
+format (Figure~\ref{fig:example}), so its kind is visible only through its behavior.
+\begin{itemize}
+\item A memory is \emph{relevant} if it shows a skill in $t$.
+\item It is \emph{needed} if it shows a skill in $\need(q)$.
+\item A relevant step memory of a parameter-free skill carries no information about $w$. We expect
+  it to be redundant once the learner has been fine-tuned on that skill; this is not yet tested.
+\end{itemize}
+A composite that contains a needed skill counts as needed, although its parameter is entangled with
+the composite's other skills. In 200 test pools, each of the 2{,}200 step memories is consistent
+with exactly one (skill, parameter) pair. So each step memory identifies its skill and parameter.
+
+\paragraph{Splits and overlap.}
+Tasks are split by unordered skill combination: learner 35\%, retriever 35\%, validation 10\%,
+test 20\%, which is 74/73/21/42 combinations. The learner and the retriever never train on the same
+combinations, and validation and test combinations appear in neither. Surface overlap between a
+query and its needed memories is measured as letter Jaccard similarity. It varies naturally and is
+reported by tertile. A separate \emph{stress} set forces it. In \emph{high} pools, every relevant
+step memory shows its skill on the query's own input. In \emph{low} pools, composites are restricted
+to tasks that share no skill with the query and are shown on the query's input. Low pools therefore
+change two things at once: overlap, and the composite distribution, since no composite contains a
+needed skill.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\begin{Verbatim}[fontsize=\scriptsize,frame=single,commandchars=\\\{\}]
+\textcolor{blue}{Example: l n x s k u -> l n x s k o}
+\textcolor{blue}{Example: g k d b h i s v -> g k d b h e s v}
+
+\textcolor{blue}{Example: k v m q h f y p -> v m q h f y p k}
+\textcolor{blue}{Example: c r j a x s v -> r j a x s v c}
+
+Example: t l c g n x v b -> l n t v x
+Example: g v z f x c u -> u v x z
+
+Task: vowel_cycle, rotate
+Input: h q r l i f -> \textbf{q r l e f h}
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\caption{A test query (named mode) with three of its 16 memories. Its world has vowel-cycle step
+$k{=}4$ ($i\!\to\!e$, $u\!\to\!o$; the default is $k{=}1$) and rotation $r{=}1$. Without memories,
+16 answers are possible. The two blue step memories reveal both parameters and are needed. The
+third is an irrelevant composite (sort, then drop-front). The learner is scored on the bold
+continuation. Letters are space-separated so that each letter is one token.}
+\label{fig:example}
+\end{minipage}
+\vspace{-2mm}
+\end{figure}
+
+\subsection{Lessons from the first testbed}
+\label{sec:lessons}
+Our first testbed (commit \texttt{d5d4e2e}) used the same skills without parameters. A query showed
+one demonstration, and in ``high-similarity'' pools the relevant step memories reused the
+demonstration's input. A team design review of that pipeline, before any full training run, found
+four problems. Its numbers come from one-off analyses that are not in the repository.
+\begin{enumerate}
+\item \textbf{Memories were unnecessary.} For 85\% of test queries, the demonstration alone
+  determined the answer. Fine-tuning covered every skill, so memories at most re-signaled what the
+  demonstration showed.
+\item \textbf{The comparison was decided by construction.} An untrained DTW alignment baseline was
+  nearly perfect on high-similarity pools and worse than random on low-similarity ones. Step and
+  composite memories had different format tags, and DTW read hidden intermediate strings. Both gave
+  baselines information unrelated to relevance.
+\item \textbf{The adherence loss rewarded a surface cue.} The ``retrieved'' and ``random'' contexts
+  came from the query's own and another query's pool. They differed systematically only in whether
+  memories reused the query's input.
+\item \textbf{Labels and features could not support learning.} Fixed-size subsets rarely contained
+  every member of a complementary set (Section~\ref{sec:sim}). Even a retriever trained on
+  ground-truth relevance with frozen base-model embeddings barely beat a rule that scored memories by
+  their format tag, and swapping in another query's features hardly changed its choices.
+\end{enumerate}
+Each issue maps to one fix: (1) hidden parameters; (2) one memory format and visible-only baselines;
+(3) same-pool hinge contexts, and plain NLL as the main objective; (4) Bernoulli subsets and a feature
+gate.
+
+% ===================================================================================
+\section{Method}
+\label{sec:method}
+
+\begin{figure}[t]
+\centering
+\resizebox{\linewidth}{!}{\begin{tikzpicture}[font=\scriptsize,
+  box/.style={draw, rounded corners=2pt, align=center, text width=#1, minimum height=10mm, inner sep=2pt},
+  arr/.style={-{Stealth[length=1.8mm]}, thick}]
+\node[box=2.1cm, fill=blue!6] (data) at (0,0) {\textbf{Testbed}\\ learner / retriever /\\ val / test combos};
+\node[box=2.5cm, fill=blue!6] (learn) at (3.15,0) {\textbf{1. Learner}\\ Qwen2.5-0.5B + LoRA\\ NLL on random contexts\\ (+ hinge for H3)};
+\node[box=2.6cm, fill=orange!10] (label) at (6.45,0) {\textbf{2. Utility labels}\\ frozen learner, $R$ random\\ Bernoulli$(\frac12)$ subsets,\\ least-squares fit $\to u$};
+\node[box=2.6cm, fill=orange!10] (ret) at (9.85,0) {\textbf{3. Set retriever} $g_\phi$\\ trained to match\\ $\mathrm{softmax}(u/\tau)$ (KL)};
+\node[box=4.3cm, fill=green!8] (gate) at (6.45,-1.7) {\textbf{Feature gate} (uses labels): same $g_\phi$ trained\\ on needed memories; hit@3 with real vs.\ swapped query};
+\node[box=2.6cm, fill=green!8] (eval) at (9.85,-1.7) {\textbf{4. Test:} top-$k$ $\to$\\ learner $\to$ accuracy};
+\draw[arr] (data) -- (learn);
+\draw[arr] (learn) -- (label);
+\draw[arr] (label) -- (ret);
+\draw[arr] (ret) -- (eval);
+\draw[arr, dashed] (learn.south) |- (gate.west);
+\draw[arr, dashed] (gate.north east) -- node[right, pos=0.4, font=\tiny]{chooses features} (ret.south west);
+\end{tikzpicture}}
+\caption{Pipeline. The learner is trained once and then frozen; utility labels come only from its
+losses. Ground-truth labels enter in three places: the feature gate, which chooses the retriever's
+features; the ground-truth retriever baseline; and evaluation. Learner tuning with \texttt{sweep.py}
+also uses oracle accuracy on validation.}
+\label{fig:pipeline}
+\vspace{-2mm}
+\end{figure}
+
+\paragraph{Learner.}
+The learner is Qwen2.5-0.5B \citep{qwen2025} with LoRA adapters \citep{hu2022lora} on all attention
+and MLP projections. LoRA freezes the pretrained weights and learns a low-rank update $BA$ for each
+adapted matrix. For a context $S\subseteq\pool(q)$, the prompt is the memories in random order
+followed by the query (Figure~\ref{fig:example}). The learner's loss is the mean token negative
+log-likelihood (NLL) of the target,
+\begin{equation}
+  L(y\mid S,q) = -\frac{1}{|y|}\sum_{i=1}^{|y|}\log p_\psi\big(y_i \mid \mathrm{prompt}(S,q),\,y_{<i}\big).
+\end{equation}
+The main objective is plain NLL on random contexts. Each memory is kept independently with
+probability $p_{\text{keep}}=1/2$, and 10\% of examples get no memories. Training contexts therefore
+look like the contexts used for labeling, and the no-memory condition (H4) is in-distribution. For
+H3 we add RA-VLA's adherence hinge \citep{raVLA},
+\begin{equation}
+  \mathcal{L} = L(y\mid S,q) + \lambda\,\max\!\big(0,\ L(y\mid S^+,q)-L(y\mid S^-,q)+\delta\big),
+\end{equation}
+with $S^+$ and $S^-$ drawn from the \emph{same} pool at the same size, so that they differ only in
+which memories they hold. In the \texttt{oracle} variant, $S^+$ is the needed memories plus random
+fill and $S^-$ holds only non-needed memories; this puts ground truth into the learner. In the
+\texttt{best\_of\_m} variant, $S^+$ is the lowest-loss of $M{=}4$ random subsets and $S^-$ is another
+random subset; this needs no labels.
+
+\paragraph{Utility labels (H1).}
+For each query we draw $R$ masks $z_r\in\{0,1\}^{16}$ with $z_{rj}\sim\mathrm{Bernoulli}(1/2)$. We
+record $\ell_r=L(y\mid S(z_r),q)$ under the frozen learner and fit, by least squares,
+\begin{equation}
+  \ell_r \approx b_0-\sum_{j=1}^{16} z_{rj}\,u_j .
+  \label{eq:fit}
+\end{equation}
+Here $u_j$ estimates memory $j$'s average loss reduction over random contexts, its Banzhaf value
+(Section~\ref{sec:related}). Any three memories appear together in about $R/8$ subsets, so
+complementary memories receive credit. Subset sizes vary, so $b_0$ and every $u_j$ are identified.
+With fixed-size subsets, a constant shift of all $u_j$ cannot be identified. The fit's $R^2$
+measures how additive the learner's loss is. We save the masks and losses, so labels can be refit
+without a GPU. Figure~\ref{fig:pseudo} summarizes the procedure.
+
+\begin{figure}[t]
+\begin{Verbatim}[fontsize=\scriptsize,frame=single,numbers=left,numbersep=3pt,commandchars=\\\{\}]
+\textbf{for} q \textbf{in} retriever-split queries:                    \textit{# labeling: frozen learner, no ground truth}
+    Z = Bernoulli(1/2, shape=(R, 16))                    \textit{# which memories each context keeps}
+    l[r] = L(y | shuffle(memories[Z[r]]), q)  for r = 1..R  \textit{# batched forward passes}
+    (b0, u) = least_squares(l ~ b0 - Z @ u);  save(Z, l, u)
+    p*[q] = softmax(u / tau)
+\textbf{for} epoch = 1..100:                                    \textit{# retriever training}
+    logits = g_phi(feat(task_text(q)), feat(memories(q)))   \textit{# set Transformer, no positions}
+    minimize KL(p*[q] || softmax(logits));  keep the epoch with best val KL
+\textbf{test:} S = top_k(g_phi(q));  answer = learner.generate(shuffle(S), q)
+\end{Verbatim}
+\vspace{-3mm}
+\caption{Utility labeling and retriever training (\texttt{label\_utility.py},
+\texttt{train\_retriever.py}).}
+\label{fig:pseudo}
+\vspace{-2mm}
+\end{figure}
+
+\paragraph{Retriever (H2).}
+The retriever never sees the query's new input $x$; it reads only the task description and the 16
+memory texts. Features are hidden states of the base model or of the fine-tuned learner,
+mean-pooled over tokens. A third option, \emph{cross} features, runs the learner on each (task,
+memory) pair and takes the last token. A 2-layer Transformer encoder reads the query feature and all
+memory features as one unordered set. There are no positional encodings, only a learned query/memory
+role embedding, so the output does not depend on candidate order and each candidate's score can
+depend on the others \citep{lee2019set}. It outputs one logit per memory and is trained to match
+$p^*(m_j\mid q)=\mathrm{softmax}(u/\tau)_j$:
+\begin{equation}
+  \min_\phi\ \E_q\ \mathrm{KL}\big(p^*(\cdot\mid q)\,\|\,\mathrm{softmax}(g_\phi(q,\pool(q)))\big).
+\end{equation}
+Model selection uses validation KL on utility labels, so the retriever's weights never see
+ground truth. Its features do: they are chosen by the gate below. The \emph{ground-truth retriever}
+baseline has the same architecture and features with $p^*$ uniform over relevant memories. A second
+version uses only needed memories, as an upper reference. At test time each retriever returns its
+top $k$.
+
+\paragraph{Feature gate.}
+The first version's retriever ignored its query (Section~\ref{sec:lessons}), so we test features
+first. We train the same retriever on the easiest target, uniform over needed memories, and report
+its validation needed-skill hit rate at $k{=}3$ twice: with each query's own features, and with
+another query's. Usable features give a high hit rate that collapses under the swap.
+
+\paragraph{Baselines and metrics.}
+Baselines see only text the learner sees:
+\begin{itemize}
+\item \textbf{random}.
+\item \textbf{BM25} \citep{robertson2009bm25}, whose tokens are letters and letter bigrams. It scores
+  memory $m$ as $\sum_{t\in q}\mathrm{idf}(t)\,\frac{f_{t,m}(k_1+1)}{f_{t,m}+k_1(1-b+b|m|/\bar{|m|})}$,
+  where $f_{t,m}$ counts token $t$ in $m$, $k_1{=}1.5$ and $b{=}0.75$ are the usual defaults, and
+  idf is computed over the pool.
+\item \textbf{similarity}: cosine similarity of base-model embeddings.
+\item \textbf{alignment} (demo mode only): the analog of RA-VLA's behavioral alignment. It compares
+  each memory's pairs with the demonstration on length change, per-position letter offsets and
+  position moves.
+\item \textbf{oracle}: needed step memories first.
+\item \textbf{none}: no memories.
+\end{itemize}
+Metrics:
+\begin{itemize}
+\item Exact-match accuracy of greedy decoding.
+\item The \emph{needed-skill hit rate}: the fraction of $\need(q)$ shown by at least one selected
+  memory. A composite containing a needed skill counts.
+\item \emph{Sensitivity} $L(y\mid\emptyset,q)-L(y\mid S,q)$.
+\item For H1, AUROC: the probability that a randomly chosen needed (or relevant) memory outscores a
+  randomly chosen other memory of the same pool. 0.5 is chance.
+\end{itemize}
+We report $k\in\{|\need(q)|,3,5\}$. Queries that share a skill combination are not independent, and
+there are only 42 test combinations. Intervals are therefore 95\% \emph{cluster} bootstrap intervals
+\citep{efron1993,cameron2008}. We resample combinations with replacement 1{,}000 times, keep all
+their queries, and take the 2.5 and 97.5 percentiles of the mean. Across seeds, rows are pooled
+inside the same bootstrap.
+
+\paragraph{Hyperparameters.}
+Appendix Table~\ref{tab:hparams} lists every setting and why it was chosen. Learning rate, steps
+and $\tau$ are tuned on validation only (\texttt{sweep.py}).
+
+
+
+% ===================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Memories are necessary in the redesigned testbed}
+Over 1{,}000 test queries, the Bayes guess is right with probability \textbf{0.197} (95\% cluster
+interval [0.15, 0.24]). Uniform guessing, $\E[1/n_{\text{ans}}]$, gives 0.194
+(Figure~\ref{fig:nans}). In the first testbed the demonstration fixed the answer for 85\% of
+queries. Among test queries, 37\% need one skill, 51\% two and 12\% three. A pool holds on average
+5.4 relevant memories, 4.0 of them needed (counting composites that contain a needed skill).
+Accuracy well above 0.2 must come from memories.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.33\linewidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{figures/n_answers.pdf}
+\captionof{figure}{Number of answers a test query allows when its parameters are unknown. The bins
+widen because $n_{\text{ans}}$ is a product of parameter-set sizes and spans 2--80.}
+\label{fig:nans}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.63\linewidth}\vspace{0pt}
+\includegraphics[width=\linewidth]{figures/coverage.pdf}
+\captionof{figure}{Needed-skill hit rate at $k{=}|\need(q)|$ for retrievers that need no model.
+Natural pools: 600 test queries per mode. Stress: 300 per condition. Error bars: 95\% cluster
+bootstrap over skill combinations, which accounts for queries of the same combination being
+correlated. Alignment needs a demonstration, so it appears only in demo mode.}
+\label{fig:coverage}
+\end{minipage}
+\vspace{-2mm}
+\end{figure}
+
+\subsection{Non-learned retrievers do not find needed memories on natural pools}
+\label{sec:coverage}
+Figure~\ref{fig:coverage} shows how often model-free retrievers place each needed skill in the top
+$k{=}|\need(q)|$.
+\begin{itemize}
+\item \textbf{BM25 on natural pools} matches random: 0.27 vs.\ 0.27 in named mode, and 0.25 vs.\
+  0.26 in demo mode. Letter overlap carries no information about which memory shows which skill.
+\item \textbf{Behavior alignment} reads the demonstration's transformation and is above chance
+  (0.35, interval [0.30, 0.41], vs.\ 0.26), but far from the oracle's 1.0. It cannot recover
+  parameters it has never seen.
+\item \textbf{The stress set moves BM25 in both directions.} When relevant step memories show the
+  query's input (high), BM25 reaches 0.74 and puts every needed skill in its top 3 for 98\% of
+  queries. When only skill-disjoint composites do (low), BM25 drops to 0.005. Random falls too, from
+  0.24 to 0.12, because low pools contain no composites with needed skills (Section~\ref{sec:testbed}).
+\end{itemize}
+The first testbed's similarity comparison behaved like these stress conditions, so its results
+reflected the generator rather than the retrievers. We now treat forced overlap only as a stress
+test and report natural overlap by tertile.
+
+\subsection{The subset design decides which interactions the labels can see}
+\label{sec:sim}
+Before spending GPU time on labels, we tested estimators on simulated learners with known
+interactions. Each has 16 memories, small additive effects on all of them
+($\mathcal{N}(0,0.03^2)$ nats), Gaussian loss noise $\sigma{=}0.1$, and one of three structures:
+\begin{itemize}
+\item \emph{additive}: three memories each lower the loss by 0.4;
+\item \emph{complements}: three memories lower it by 1.2 only when all are present, like the needed
+  memories of a 3-needed query;
+\item \emph{substitutes}: either of two memories lowers it by 1.0, like a step memory and a composite
+  that reveal the same parameter.
+\end{itemize}
+An estimator succeeds if the helpful memories are exactly its top $c$. All estimators get the same
+budget of $R$ loss evaluations. Single gain $L(\emptyset)-L(\{m\})$ and leave-one-out
+$L(\pool\setminus m)-L(\pool)$ need 17 distinct contexts, so each context is evaluated $\lfloor
+R/17\rfloor$ times and averaged. Figure~\ref{fig:estimators} reports 400 simulated learners per
+point, with Wilson 95\% binomial intervals.
+\begin{itemize}
+\item \textbf{Single gain}, the per-candidate scoring of EPR-style methods, never credits
+  complements, at any budget.
+\item \textbf{Leave-one-out} handles complements perfectly but almost never recovers substitutes
+  (${\le}1\%$), because removing one substitute changes nothing.
+\item \textbf{Fixed-size subsets}, our first version's labeler, rarely contain all three complements
+  (about 1.8\% of size-5 subsets do). They reach only 38\% even at $R{=}256$.
+\item \textbf{Bernoulli$(1/2)$ subsets} recover complements 79\% of the time at $R{=}64$ and 99\% at
+  $R{=}128$, and recover substitutes from $R{=}64$.
+\end{itemize}
+Real pools contain both structures: multi-needed queries are complements, and a composite plus a step
+memory showing the same parameter are substitutes. So we use Bernoulli subsets and will raise $R$ to
+128. Leave-one-out also evaluates the full 16-memory context, about twice as long as the contexts the
+learner is trained on. These conclusions hold at this signal-to-noise ratio. The pilot below measures
+the real learner's noise.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/estimators.pdf}
+\caption{Utility estimators on simulated learners with known interactions. Left: the probability
+that the helpful memories are exactly the top-$c$ at a budget of 64 loss evaluations. Middle and
+right: recovery as the budget grows, on a log axis because cost is linear in $R$. Each point uses 400
+learners. Bars and bands are Wilson 95\% intervals.}
+\label{fig:estimators}
+\vspace{-2mm}
+\end{figure}
+
+\subsection{Pilot: the full pipeline with the frozen base model}
+\label{sec:pilot}
+Fine-tuning did not fit our local compute (one Apple M5 laptop) before this draft. We therefore ran
+the labeling and retrieval pipeline with the \emph{base} Qwen2.5-0.5B as the learner, without LoRA,
+at reduced scale. Utility labels used $R{=}64$ on 160 retriever-split and 150 validation queries. Test
+evaluation used 150 queries. The base model never produces an exact answer in this format (accuracy
+is 0 for every retriever, including the oracle), so we report loss-based measures. This pilot tests
+the plumbing and the label signal. It does not test H2--H4.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/pilot.pdf}
+\caption{Base-learner pilot. (a) H1: AUROC of each signal for separating needed from other memories,
+over 160 labeled retriever-split queries; the dotted line is chance. (b) Retriever training curves.
+Each target's train KL is dashed and its validation KL solid, on a log scale because the targets'
+entropies differ by an order of magnitude. Curves are comparable within a target, not across targets.
+(c) Test loss reduction from the selected memories at $k{=}3$. Error bars in (a) and (c) are 95\%
+cluster-bootstrap intervals over skill combinations.}
+\label{fig:pilot}
+\vspace{-2mm}
+\end{figure}
+
+\paragraph{Labels carry signal, but weakly.}
+On 310 labeled queries, the linear fit explains $R^2{=}0.60$ of the loss variance across contexts.
+Needed memories have mean utility 0.023 nats/token, other memories $-0.0005$. The top-utility memory
+is needed in 45\% of queries (interval [0.38, 0.54]), against a base rate of 25\% needed memories per
+pool. Against needed labels (Figure~\ref{fig:pilot}a), utility reaches AUROC 0.63 [0.59, 0.68]. It
+beats similarity (0.52), BM25 (0.53) and random (0.49), which supports H1 even for an untuned
+learner. Single-memory gain is as good here (0.62). Few of these queries have complementary needed
+memories that an untuned model can exploit, so this is consistent with Section~\ref{sec:sim}. The
+real labeling noise is high: losses vary with standard deviation 0.10 nats/token across a query's
+contexts, while a needed memory's effect is about 0.02. That signal-to-noise ratio is far below our
+simulation's, and it is a second reason to raise $R$.
+
+\paragraph{The utility retriever does not yet read the query.}
+With base-model features, the feature gate gives a hit@3 of 0.62 on validation with the query's own
+features and 0.46 with swapped ones, for the retriever trained on needed memories. The features
+carry some query information, but not much. The utility-trained retriever fails the same check at
+every temperature we tried: for $\tau\in\{0.1,0.03,0.01,0.003\}$ its hit rate with real queries
+(0.38--0.42) is no higher than with swapped ones (identical for $\tau\le0.03$; 0.42 vs.\ 0.45 at
+$\tau{=}0.1$). With the default $\tau{=}0.1$, utilities that differ by about 0.02
+make $p^*$ nearly uniform. Its validation KL of 0.11 in Figure~\ref{fig:pilot}b reflects that easy
+target, not learning. At smaller $\tau$ the retriever learns only a query-independent preference
+for memory types. On test at $k{=}3$ (Figure~\ref{fig:pilot}c, 150 queries), memories selected by
+the oracle lower the loss by 0.25 nats/token. The needed-trained retriever reaches 0.20 and the
+relevance-trained 0.20. The utility retriever reaches 0.17 at $\tau{=}0.1$ and 0.13 at $\tau{=}0.01$, the value we fixed
+from the utilities' scale before looking at test. Similarity reaches 0.15, and all three are within
+each other's intervals. We read this as a negative but useful result. With a
+frozen base learner and base-model features, both the labels and the features are too weak, which
+is why the full run uses the fine-tuned learner, its own hidden states as features, and $R{=}128$.
+
+
+\subsection{Fine-tuned learner (H2--H4)}
+\inprogress{The full pipeline (Figure~\ref{fig:pipeline}) is running on Colab. It will produce the
+learner's training and validation NLL curves; test accuracy, needed-skill hit rate and sensitivity at
+$k\in\{|\need|,3,5\}$ for \textbf{none}, \textbf{random}, \textbf{BM25}, \textbf{similarity},
+\textbf{oracle} and the utility-, relevance- and needed-trained retrievers, by overlap tertile and
+$|\need|$; the stress set; and the H3 reruns with the \texttt{oracle} and \texttt{best\_of\_m} hinges.
+For H2, the key comparisons are utility vs.\ relevance-trained retrievers at $k{=}|\need|$, and
+utility vs.\ similarity within each overlap tertile.}
+
+% ===================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What we learned.}
+A retrieval comparison is informative only if the learner needs the memories, every method sees the
+same information, and the generator does not tie surface overlap to relevance. Our first testbed
+violated all three. On the redesigned testbed, lexical and alignment retrievers are at or near
+chance, so a learned retriever has a large margin to earn. The subset design decides which memory
+interactions utility labels can represent. The pilot shows that measured utility carries real
+signal even from an untuned learner. It also shows that turning that signal into a retriever needs
+less noisy labels and features that encode the query's skills.
+
+\paragraph{Controls.}
+The utility-, relevance- and needed-trained retrievers differ only in their training target; learner,
+features, architecture and evaluation are shared. The H3 variants differ from the main learner only
+in the added loss term. The estimator comparison holds the evaluation budget fixed. The stress
+\emph{low} condition changes overlap and composite content together, so we do not interpret its
+absolute numbers. Relative to RA-VLA we change the domain (strings instead of trajectories), the
+supervision (utility instead of DTW pairs) and the learner (an LLM instead of a VLA). We therefore
+compare against RA-VLA-style alignment and adherence \emph{inside} our testbed, never against
+RA-VLA's reported numbers.
+
+\paragraph{Limitations.}
+Composites are labeled needed when they contain a needed skill, so hit rates count them even though
+their parameter is entangled; we will also report a step-only hit rate. An independent top-$k$ can
+select two substitutes; greedy set selection would avoid this. In named mode, retrieval could reduce
+to matching skill names to behaviors; demo mode, where skills must be inferred, is our next setting.
+If the \texttt{oracle} hinge is used for H3, the learner (not the retriever) sees labels, and the
+report will say so.
+
+\paragraph{Next steps.}
+(1)~Fine-tune the learner; the gap between \textbf{none} and \textbf{oracle} bounds what any
+retriever can gain. (2)~Pass the feature gate with learner or cross features. (3)~Relabel with
+$R{=}128$ and check label stability across seeds. (4)~Run H2--H4 on test and the stress set.
+(5)~Run the task-selection protocol (Appendix~\ref{app:selection}).
+
+\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+\normalsize
+
+% ===================================================================================
+\appendix
+\section{Testbed details}
+\label{app:testbed}
+
+\begin{table}[h]
+\centering\small
+\caption{Skills and parameter values. The first value is the default, used by demo-mode
+demonstrations. Worlds draw uniformly over the listed values.}
+\label{tab:skills}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Skill & Function & Values \\
+\midrule
+shift & move each letter $k$ places in the alphabet & 1, 2, 3, 4, 5 \\
+rotate & cyclic rotation by $r$ (positive = left) & 1, 2, $-1$, $-2$ \\
+drop\_front & delete the first $n$ letters & 1, 2, 3 \\
+repeat\_last & append the last letter $n$ times & 1, 2, 3 \\
+vowel\_cycle & replace each vowel by the vowel $k$ later (a,e,i,o,u) & 1, 2, 3, 4 \\
+interleave & letters at positions $0,k,2k,\dots$, then $1,k{+}1,\dots$ & 2, 3 \\
+reverse\_blocks & reverse each consecutive block of $k$ letters & 2, 3 \\
+reverse, sort, atbash, swap\_ends & parameter-free & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Inputs are 6--8 distinct random letters on which every step of the task changes the string. Some
+compositions are degenerate for some parameter values. For example, repeat-last followed by a right
+rotation makes both ends equal, so swap-ends does nothing. Such composites are skipped when building
+pools. The repository defaults are 6{,}000 learner, 3{,}000 retriever, 300 validation, 1{,}000 test
+and 400 stress queries. Enumeration, splits and generation are seeded and deterministic.
+
+\section{Hyperparameters}
+\label{app:hparams}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Hyperparameters. $\dagger$: being tuned on validation. Repository defaults otherwise.}
+\label{tab:hparams}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.35cm}p{6.6cm}p{5.45cm}@{}}
+\toprule
+Component & Setting & Why \\
+\midrule
+Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, all projections & fits a free Colab GPU; $\alpha{=}2r$ as in \citep{hu2022lora}\\
+& AdamW, lr $2\!\times\!10^{-4}$$^\dagger$, 1{,}500 steps$^\dagger$, batch 8 & start of the sweep grid ($10^{-4}$, $2\!\times\!10^{-4}$)\\
+& 5\% linear warmup, grad clip 1.0, bf16 & fp16 overflows in Qwen2.5\\
+& $p_{\text{keep}}{=}1/2$, $p_{\text{empty}}{=}0.1$ & same context distribution as labeling\\
+Hinge (H3) & $\lambda{=}0.1$, margin $\delta{=}0.1$ nats/token, $M{=}4$ & $\lambda$ from RA-VLA \citep{raVLA}\\
+Utility & $p{=}1/2$; $R{=}64$ in the pilot, $R{=}128$ planned & ContextCite design \citep{contextcite}; Fig.~\ref{fig:estimators}\\
+Retriever & $d{=}256$, 2 layers, 4 heads, dropout 0.1 & 16 candidates, a few hundred queries\\
+& AdamW $3\!\times\!10^{-4}$, wd 0.01, batch 64, 100 epochs & best epoch chosen by val KL\\
+& $\tau{=}0.1$$^\dagger$ & pilot utilities differ by ${\sim}0.02$ nats/token\\
+BM25 & $k_1{=}1.5$, $b{=}0.75$ & standard defaults \citep{robertson2009bm25}\\
+Evaluation & $k\in\{|\need|,3,5\}$, greedy, $\le$16 new tokens & $k{=}|\need|$ is the tightest budget\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reproducibility}
+\label{app:repro}
+\texttt{pytest -q tests} runs the CPU test suite (21 tests, including a tiny random Qwen2 model). The
+full pipeline is in \texttt{notebooks/colab\_launcher.ipynb}. The draft's figures and numbers come
+from:
+\begin{Verbatim}[fontsize=\scriptsize]
+python paper/analysis.py                          # Figs. 4-6, paper/results/{testbed,coverage,estimators}.json
+bash paper/pilot.sh                               # base-learner pilot (GPU or Apple MPS)
+python paper/plot_pilot.py runs/pilot data_pilot  # pilot figure, paper/results/pilot.json
+\end{Verbatim}
+
+\section{Planned task-selection protocol}
+\label{app:selection}
+A teammate has drafted a protocol, not yet run, to find the test tasks where the hypothesis is
+sharpest. Selection uses fresh queries of the held-out tasks, so different queries are used for
+selecting and for reporting. Each task is labeled, in order:
+\begin{itemize}
+\item \emph{memory-free} if no-memory accuracy is at least 0.2;
+\item \emph{capacity-limited} if oracle accuracy is below 0.6;
+\item \emph{solved} if the best non-learned retriever is within 0.3 of the oracle;
+\item \emph{hard} otherwise.
+\end{itemize}
+The hypothesis subset keeps the hard tasks on which the learner succeeds whenever all needed memories
+are in context, so that the failure lies in retrieval, not in use. Predictions are registered before
+the learned retriever is evaluated on that subset.
+
+\end{document}
