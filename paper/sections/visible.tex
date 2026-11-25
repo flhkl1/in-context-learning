@@ -77,7 +77,38 @@ hit@3 0.977, and 0.555 when each query's features are replaced by another query'
 cross-encoded features it reaches 0.913 (0.717 swapped). Learner features are used for every learned
 retriever below.
 
-\paragraph{Utility labels and learned retrievers (H1, H2).}
-\inprogress{Utility labels ($R{=}128$, 600 retriever-split and 300 validation queries), label
-stability across seeds, the utility-, relevance- and needed-trained retrievers, H1 signal recovery,
-and test results (500 queries, $k\in\{|\need|,3\}$, all retrievers) and the stress set are running.}
+\paragraph{Utility labels recover the needed memories (H1).}
+We labeled 600 retriever-split and 300 validation queries with $R{=}128$ random subsets each. The
+linear utility model fits the learner's log-likelihoods with mean $R^2$ 0.75. On the retriever split
+the highest-utility memory is a needed step memory in 99.7\% of queries, against 25\% for a random
+memory, and utility separates needed from other memories with mean AUROC 0.925
+(Table~\ref{tab:visible-h1}). Similarity and BM25 are at chance (AUROC 0.48 and 0.50), because a
+needed memory is shown on inputs unrelated to the query. Taking the top three memories by utility
+covers every needed skill in 98.2\% of queries (100\% when one skill is needed, 86.8\% when three
+are). Labels from two seeds of subset draws agree with mean Spearman correlation 0.57 over 50
+queries. Agreement is higher at the top: the two seeds pick the same highest-utility memory in 84\% of
+queries and share 84\% of their top three, while the many memories with near-zero utility are ordered
+largely by noise.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{H1 on the visible skill set: how well each score identifies the needed memories on 600
+retriever-split queries. AUROC: needed step memories vs.\ the rest of the pool. Hit@3: fraction of
+needed skills covered by the top three memories.}
+\label{tab:visible-h1}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Score & AUROC & hit@3 & hit@3, $|\need|{=}1$ & hit@3, $|\need|{=}3$ \\
+\midrule
+random & 0.496 & 0.405 & 0.420 & 0.451 \\
+BM25 & 0.496 & 0.392 & 0.396 & 0.412 \\
+similarity & 0.476 & 0.359 & 0.377 & 0.348 \\
+single-memory gain & 0.931 & 0.939 & 0.995 & 0.760 \\
+\textbf{utility} & \textbf{0.925} & \textbf{0.982} & \textbf{1.000} & \textbf{0.868} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Learned retrievers on held-out combinations (H2).}
+\inprogress{Test results (500 queries, $k\in\{|\need|,3\}$, all retrievers) and the stress set are
+running.}
