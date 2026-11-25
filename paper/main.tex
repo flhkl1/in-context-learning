@@ -236,7 +236,9 @@ leaves 951 tasks over 210 unordered skill combinations.
 
 \paragraph{Queries.}
 A query $q$ shows a task description and a new input $x$ of 6--8 distinct letters. Every step of $t$
-must change the string under $w$. The target is $y=f_t(x;w)$. In \emph{named} mode, used throughout
+must change the string under $w$. The answer is $y=f_t(x;w)$. The learner writes the string after
+every step, $y_1\to\cdots\to y_L=y$ (Section~\ref{sec:lessons-ft}), and accuracy scores only the
+final segment $y$. In \emph{named} mode, used throughout
 this draft, the description lists the skills in order. In \emph{demo} mode it is one demonstration
 under default parameters, which identifies the skills but not the query's parameters. A skill is
 \emph{needed} if changing its parameter alone changes the answer:
@@ -289,15 +291,15 @@ Example: t l c g n x v b -> l n t v x
 Example: g v z f x c u -> u v x z
 
 Task: vowel_cycle, rotate
-Input: h q r l i f -> \textbf{q r l e f h}
+Input: h q r l i f -> \textbf{h q r l e f -> q r l e f h}
 \end{Verbatim}
 \end{minipage}\hfill
 \begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
 \caption{A test query (named mode) with three of its 16 memories. Its world has vowel-cycle step
 $k{=}4$ ($i\!\to\!e$, $u\!\to\!o$; the default is $k{=}1$) and rotation $r{=}1$. Without memories,
 16 answers are possible. The two blue step memories reveal both parameters and are needed. The
-third is an irrelevant composite (sort, then drop-front). The learner is scored on the bold
-continuation. Letters are space-separated so that each letter is one token.}
+third is an irrelevant composite (sort, then drop-front). The learner's target is the bold
+continuation, the string after each skill; accuracy counts only its final segment. Letters are space-separated so that each letter is one token.}
 \label{fig:example}
 \end{minipage}
 \vspace{-2mm}
@@ -328,6 +330,35 @@ four problems. Its numbers come from one-off analyses that are not in the reposi
 Each issue maps to one fix: (1) hidden parameters; (2) one memory format and visible-only baselines;
 (3) same-pool hinge contexts, and plain NLL as the main objective; (4) Bernoulli subsets and a feature
 gate.
+
+\subsection{Lessons from the first fine-tuned run}
+\label{sec:lessons-ft}
+Our first fine-tuned learner was trained to write the answer directly (1{,}500 steps, Table~\ref{tab:hparams}).
+On its own training queries it reached the no-memory level, and oracle memories helped: \textbf{none}
+0.157 (uniform guessing 0.195), \textbf{oracle} at $k{=}|\need|$ 0.217, 300 queries. On validation
+combinations it failed in every condition: \textbf{none} 0.023, \textbf{random} 0.017--0.023 and
+\textbf{oracle} 0.013--0.020, although every needed skill was in context (hit rate 1.0) and uniform
+guessing gives 0.244. Its validation NLL had plateaued at 2.04 nats/token while training NLL was
+still falling, at about 1.0. The pieces were not missing: every ordered pair of adjacent skills in
+every validation and test task also occurs in some learner task. A direct test suggests the learner
+had fit its 349 training compositions as whole functions rather than learning the skills. On 300
+single-skill queries, a format it never trained on, it scored 0.123 without memories (uniform
+guessing 0.350) and 0.190 with the oracle memory. On shift and vowel-cycle it scored 0 even with the
+oracle memory. On the first validation query (atbash, then drop-front) it got the letters wrong, not
+only the hidden drop count. A learner that cannot run the skills cannot use a memory that reveals
+their parameters.
+
+This is a known limit of transformers that answer compositional tasks in one shot
+\citep{dziri2023faith}, and writing out intermediate computation is the standard remedy
+\citep{nye2021scratchpad}. We made two changes. (1)~The target lists the string after every skill
+(Figure~\ref{fig:example}), so each segment is one skill applied to a visible string. A step memory
+now shows exactly one such segment. (2)~The learner split gains 1{,}000 single-skill queries over the
+seven parametric skills, so every skill also gets its own loss. They have no parameter-free skill,
+so every query still needs memories. Validation, test and retriever splits are unchanged. The step
+format is not a treatment: every retriever, \textbf{none} included, uses the same learner, so
+comparisons hold it fixed. The pipeline now stops after the validation check unless \textbf{none}
+reaches at least half the uniform-guessing level and \textbf{oracle} at $k{=}|\need|$ beats
+\textbf{none} by at least 0.10.
 
 % ===================================================================================
 \section{Method}
@@ -368,6 +399,9 @@ log-likelihood (NLL) of the target,
 \begin{equation}
   L(y\mid S,q) = -\frac{1}{|y|}\sum_{i=1}^{|y|}\log p_\psi\big(y_i \mid \mathrm{prompt}(S,q),\,y_{<i}\big).
 \end{equation}
+Here $y$ is the step-by-step continuation (Figure~\ref{fig:example}). A memory that reveals a skill's
+parameter can therefore lower the loss of every segment from that skill on. The learner's training
+split also holds 1{,}000 single-skill queries (Section~\ref{sec:lessons-ft}).
 The main objective is plain NLL on random contexts. Each memory is kept independently with
 probability $p_{\text{keep}}=1/2$, and 10\% of examples get no memories. Training contexts therefore
 look like the contexts used for labeling, and the no-memory condition (H4) is in-distribution. For
@@ -455,7 +489,7 @@ Baselines see only text the learner sees:
 \end{itemize}
 Metrics:
 \begin{itemize}
-\item Exact-match accuracy of greedy decoding.
+\item Exact-match accuracy of the final segment of the greedy continuation.
 \item The \emph{needed-skill hit rate}: the fraction of $\need(q)$ shown by at least one selected
   memory. A composite containing a needed skill counts.
 \item \emph{Sensitivity} $L(y\mid\emptyset,q)-L(y\mid S,q)$.
@@ -621,7 +655,9 @@ is why the full run uses the fine-tuned learner, its own hidden states as featur
 
 
 \subsection{Fine-tuned learner (H2--H4)}
-\inprogress{The full pipeline (Figure~\ref{fig:pipeline}) is running on Colab. It will produce the
+\inprogress{The full pipeline (Figure~\ref{fig:pipeline}) is rerunning on Colab with the step-by-step
+learner (Section~\ref{sec:lessons-ft}); it continues past validation only if the learner passes the
+sanity gate. It will produce the
 learner's training and validation NLL curves; test accuracy, needed-skill hit rate and sensitivity at
 $k\in\{|\need|,3,5\}$ for \textbf{none}, \textbf{random}, \textbf{BM25}, \textbf{similarity},
 \textbf{oracle} and the utility-, relevance- and needed-trained retrievers, by overlap tertile and
@@ -661,7 +697,7 @@ If the \texttt{oracle} hinge is used for H3, the learner (not the retriever) see
 report will say so.
 
 \paragraph{Next steps.}
-(1)~Fine-tune the learner; the gap between \textbf{none} and \textbf{oracle} bounds what any
+(1)~Fine-tune the step-by-step learner and pass the sanity gate; the gap between \textbf{none} and \textbf{oracle} bounds what any
 retriever can gain. (2)~Pass the feature gate with learner or cross features. (3)~Relabel with
 $R{=}128$ and check label stability across seeds. (4)~Run H2--H4 on test and the stress set.
 (5)~Run the task-selection protocol (Appendix~\ref{app:selection}).
@@ -700,7 +736,7 @@ reverse, sort, atbash, swap\_ends & parameter-free & --- \\
 Inputs are 6--8 distinct random letters on which every step of the task changes the string. Some
 compositions are degenerate for some parameter values. For example, repeat-last followed by a right
 rotation makes both ends equal, so swap-ends does nothing. Such composites are skipped when building
-pools. The repository defaults are 6{,}000 learner, 3{,}000 retriever, 300 validation, 1{,}000 test
+pools. The repository defaults are 6{,}000 learner (plus 1{,}000 single-skill learner queries), 3{,}000 retriever, 300 validation, 1{,}000 test
 and 400 stress queries. Enumeration, splits and generation are seeded and deterministic.
 
 \section{Hyperparameters}
@@ -724,14 +760,14 @@ Retriever & $d{=}256$, 2 layers, 4 heads, dropout 0.1 & 16 candidates, a few hun
 & AdamW $3\!\times\!10^{-4}$, wd 0.01, batch 64, 100 epochs & best epoch chosen by val KL\\
 & $\tau{=}0.1$$^\dagger$ & pilot utilities differ by ${\sim}0.02$ nats/token\\
 BM25 & $k_1{=}1.5$, $b{=}0.75$ & standard defaults \citep{robertson2009bm25}\\
-Evaluation & $k\in\{|\need|,3,5\}$, greedy, $\le$16 new tokens & $k{=}|\need|$ is the tightest budget\\
+Evaluation & $k\in\{|\need|,3,5\}$, greedy, longest target $+4$ new tokens & $k{=}|\need|$ is the tightest budget\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \section{Reproducibility}
 \label{app:repro}
-\texttt{pytest -q tests} runs the CPU test suite (21 tests, including a tiny random Qwen2 model). The
+\texttt{pytest -q tests} runs the CPU test suite (23 tests, including a tiny random Qwen2 model). The
 full pipeline is in \texttt{notebooks/colab\_launcher.ipynb}. The draft's figures and numbers come
 from:
 \begin{Verbatim}[fontsize=\scriptsize]

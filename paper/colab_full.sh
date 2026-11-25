@@ -1,11 +1,13 @@
 #!/bin/bash
-# Full fine-tuned pipeline for the draft (named mode, seed 0, no hinge), one Colab GPU.
+# Full fine-tuned pipeline for the draft (named mode, step-by-step targets, seed 0, no hinge),
+# one Colab GPU. The pipeline stops after the sanity check unless the learner both gets near the
+# no-memory ceiling without memories and gains from oracle memories (FORCE=1 overrides).
 # Every step is skipped if its output exists, so rerunning resumes after a disconnect.
 #   bash paper/colab_full.sh /content/drive/MyDrive/icl-retrieval-draft
 set -x
 ROOT=${1:-/content/drive/MyDrive/icl-retrieval-draft}
-DATA=$ROOT/data_named
-RUN=$ROOT/runs/named_seed0
+DATA=$ROOT/data_named_steps
+RUN=$ROOT/runs/named_steps_seed0
 N_LABEL=${N_LABEL:-600}      # retriever-split queries to label (val is 300)
 TEST_LIMIT=${TEST_LIMIT:-500} # test queries to evaluate (stress uses 200)
 BS=${BS:-32}
@@ -17,7 +19,7 @@ pip uninstall -y -q torchao 2>/dev/null || true
 python -c "import peft" || { echo "peft import failed"; exit 1; }
 
 step data
-[ -f "$DATA/test.jsonl" ] || python scripts/make_data.py --out "$DATA" --mode named
+[ -f "$DATA/test.jsonl" ] || python scripts/make_data.py --out "$DATA" --mode named --steps
 
 step learner
 [ -f "$RUN/learner/curve.json" ] || python scripts/train_learner.py --data "$DATA/learner.jsonl" \
@@ -26,6 +28,14 @@ step learner
 step sanity: none / random / oracle on val
 [ -f "$RUN/results_val_sanity/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
     --split val --retrievers none random oracle --k n 3 --limit 300 --out "$RUN/results_val_sanity"
+# Gate: none@k=0 at least half the no-memory ceiling, and oracle@k=n at least 0.10 above none.
+python - "$RUN" <<'EOF' || [ "${FORCE:-0}" = 1 ] || { echo "learner failed the sanity gate; stopping"; exit 1; }
+import json, sys
+s = json.load(open(f"{sys.argv[1]}/results_val_sanity/summary.json"))["summary"]
+none, oracle, ceiling = s["none@k=0"]["all"]["acc"], s["oracle@k=n"]["all"]["acc"], s["none@k=0"]["all"]["ceiling"]
+print(f"gate: none {none:.3f} (ceiling {ceiling:.3f}), oracle@k=n {oracle:.3f}")
+sys.exit(0 if none >= 0.5 * ceiling and oracle >= none + 0.10 else 1)
+EOF
 
 step feature gate
 for F in learner cross; do

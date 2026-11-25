@@ -11,6 +11,8 @@ are shuffled (as in training and labeling) and the learner answers.
 --k takes several values; "n" means each query's number of needed skills.
 Results are grouped by surface-overlap tertile, task length and number of needed
 skills, with cluster-bootstrap intervals over skill combinations.
+With step-by-step data (make_data.py --steps), the learner writes every intermediate
+string; acc scores only the final segment, steps_acc the whole continuation.
 Use --split val for tuning, test for final results, stress for the forced
 high / low similarity stress test.
 """
@@ -24,7 +26,7 @@ from icl_retrieval import baselines
 from icl_retrieval.learner import HFLearner
 from icl_retrieval.metrics import overlap, skill_hit_rate, summarize, top_k
 from icl_retrieval.retriever import cached_features, load_retriever
-from icl_retrieval.tasks import build_prompt, combo, read_jsonl, spaced, target_text, write_jsonl
+from icl_retrieval.tasks import build_prompt, combo, final_answer, read_jsonl, spaced, target_text, write_jsonl
 
 ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt"]
 
@@ -84,6 +86,8 @@ ov = np.array([overlap(q) for q in queries])
 cuts = np.quantile(ov, [1 / 3, 2 / 3])
 level = ["low" if o <= cuts[0] else "mid" if o <= cuts[1] else "high" for o in ov]
 targets = [target_text(q) for q in queries]
+# Room for the longest target (step-by-step targets are ~3x longer than final answers).
+max_new = max(len(t) for t in learner.tok(targets, add_special_tokens=False)["input_ids"]) + 4
 loss_none = learner.batch_loss([build_prompt(q, []) for q in queries], targets).numpy()
 
 rows = []
@@ -98,17 +102,18 @@ for name in names:
             sel.append(idx)
         prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]
         loss = loss_none if name == "none" else learner.batch_loss(prompts, targets).numpy()
-        preds = learner.generate(prompts)
+        preds = learner.generate(prompts, max_new_tokens=max_new)
         for i, (q, idx, pred) in enumerate(zip(queries, sel, preds)):
             rows.append({"retriever": name, "k": k, "id": q["id"], "combo": combo(q), "sim": q["sim"],
                          "overlap": level[i], "n_skills": len(q["task"]), "n_needed": len(q["needed"]),
-                         "acc": float(pred == spaced(q["target"])), "loss": float(loss[i]),
+                         "acc": float(final_answer(pred) == spaced(q["target"])),
+                         "steps_acc": float(pred == targets[i].strip()), "loss": float(loss[i]),
                          "sensitivity": float(loss_none[i] - loss[i]),
                          "hit": skill_hit_rate(q, idx) if idx else 0.0,
                          "ceiling": 1 / q["n_answers"], "pred": pred, "selected": idx})
         print(f"{name:>10}  k={k:<2} acc {np.mean([r['acc'] for r in rows[-len(queries):]]):.3f}", flush=True)
 
-metrics = ["acc", "loss", "sensitivity", "hit", "ceiling"]
+metrics = ["acc", "steps_acc", "loss", "sensitivity", "hit", "ceiling"]
 by = ["sim", "n_skills", "n_needed"] if args.split == "stress" else ["overlap", "n_skills", "n_needed"]
 summary = {f"{name}@k={k}": summarize([r for r in rows if r["retriever"] == name and r["k"] == k], metrics, by)
            for name, k in dict.fromkeys((r["retriever"], r["k"]) for r in rows)}

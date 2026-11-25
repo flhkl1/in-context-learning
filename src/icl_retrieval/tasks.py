@@ -22,6 +22,12 @@ Ground-truth labels per memory (used for evaluation and the documented GT baseli
 Parameter-free skills (reverse, sort, atbash, swap_ends) give memories that are
 relevant but not needed: the learner already knows them exactly.
 
+Step-by-step targets (`steps=True`, set by make_data.py --steps): the learner writes
+every intermediate string, "Input: x -> y1 -> y2 -> y", so each output segment is one
+skill applied to a visible string. Without them a small learner fits its training
+combinations as whole functions and fails on held-out ones. Memories keep the one-step
+format; accuracy is scored on the final segment only.
+
 Surface overlap between a query and its memories varies naturally (`sim="natural"`).
 A separate stress set forces it: "high" shows needed skills on the query's input,
 "low" shows skill-disjoint composites on the query's input.
@@ -195,7 +201,7 @@ def _memory(rng, skills, world, task, needed, first_input=None, pairs_per_memory
 
 
 def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = "named",
-               sim: str = "natural", n_composite: int = 5) -> dict:
+               sim: str = "natural", n_composite: int = 5, steps: bool = False) -> dict:
     while True:  # every query needs at least one memory that changes its answer
         world = draw_world(rng)
         try:
@@ -206,7 +212,7 @@ def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = 
         if needed:
             break
     q = {"id": qid, "mode": mode, "task": list(task), "sim": sim, "world": world,
-         "input": x, "target": run(task, x, world), "needed": needed,
+         "input": x, "target": run(task, x, world), "needed": needed, "steps": steps,
          "n_answers": n_answers(task, world, x)}
     if mode == "demo":
         xd = informative_input(rng, task, DEFAULTS, avoid={x})
@@ -241,7 +247,7 @@ def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = 
 
 
 def make_queries(n: int, tasks, composite_tasks, seed: int, prefix: str,
-                 mode: str = "named", stress: bool = False) -> list[dict]:
+                 mode: str = "named", stress: bool = False, steps: bool = False) -> list[dict]:
     """Balanced over task length; a stress set also alternates sim high / low."""
     rng = random.Random(seed)
     by_len: dict[int, list] = {}
@@ -252,7 +258,7 @@ def make_queries(n: int, tasks, composite_tasks, seed: int, prefix: str,
     for i in range(n):
         sim = ("high", "low")[(i // len(lengths)) % 2] if stress else "natural"
         task = rng.choice(by_len[lengths[i % len(lengths)]])
-        out.append(make_query(rng, f"{prefix}-{i}", task, composite_tasks, mode, sim))
+        out.append(make_query(rng, f"{prefix}-{i}", task, composite_tasks, mode, sim, steps=steps))
     return out
 
 
@@ -284,7 +290,17 @@ def build_prompt(q: dict, memories: list[dict]) -> str:
 
 
 def target_text(q: dict) -> str:
+    """The scored continuation of the prompt. With q["steps"], every intermediate
+    string: " y1 -> y2 -> y\n"; otherwise just " y\n"."""
+    if q.get("steps"):
+        outs = trace(q["task"], q["input"], q["world"])[1:]
+        return " " + " -> ".join(spaced(y) for y in outs) + "\n"
     return " " + spaced(q["target"]) + "\n"
+
+
+def final_answer(pred: str) -> str:
+    """The last segment of a generated continuation (the whole string without steps)."""
+    return pred.split("->")[-1].strip()
 
 
 def combo(q: dict) -> str:
