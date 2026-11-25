@@ -1,0 +1,9 @@
+retriever seed 0
+learned@k=n - gt@k=n: +24.8 pts  95% CI [+16.2, +33.2]  n=500
+learned@k=3 - gt@k=3: +5.2 pts  95% CI [+1.5, +9.2]  n=500
+retriever seed 1
+learned@k=n - gt@k=n: +22.2 pts  95% CI [+13.6, +32.4]  n=500
+learned@k=3 - gt@k=3: +6.6 pts  95% CI [+2.2, +11.6]  n=500
+retriever seed 2
+learned@k=n - gt@k=n: +13.2 pts  95% CI [+4.4, +22.5]  n=500
+learned@k=3 - gt@k=3: +1.6 pts  95% CI [-2.6, +6.3]  n=500
