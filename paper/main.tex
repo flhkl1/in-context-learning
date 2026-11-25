@@ -43,10 +43,17 @@ behavior-alignment retriever does only slightly better (needed-skill hit rate 0.
 Forcing surface overlap swings BM25 from 0.74 to 0.005. In simulations with known memory
 interactions, subsets that keep each memory with probability $1/2$ are the only estimator we
 tested that credits both memories that help only together and memories that substitute for each
-other, given about 128 loss evaluations per query. A pilot with the frozen base model (no fine-tuning) shows that measured utility already separates
-needed memories better than similarity or BM25 (AUROC 0.63 vs.\ 0.52 and 0.53). However, a retriever
-trained on these noisy labels with base-model features does not yet use the query. Results with the
-fine-tuned learner are in progress.
+other, given about 128 loss evaluations per query. A fine-tuned Qwen2.5-0.5B learner turned out to
+read a hidden parameter from a memory only when it can copy it from the memory's output. We therefore
+built a skill set whose parameters are visible in each output, keeping every other property of the
+testbed. With it, memories decide the answer (validation accuracy 15\% without memories, 97\% with the
+needed ones). Utility labels rank a needed memory first in 99.7\% of queries (chance 25\%; AUROC 0.93,
+similarity 0.48). A retriever trained only on these labels reaches 80.0\% test accuracy on held-out
+skill combinations at $k{=}|\need|$, against 27.0\% for similarity, 55.2\% for the same retriever
+trained on ground-truth relevance, 87.4\% for one trained on the needed memories, and 98.4\% for the
+oracle. Its advantage over relevance comes from avoiding relevant memories that carry nothing the
+learner lacks. It is also unaffected by forced surface overlap, which moves BM25 from 91\% to 9\%.
+These results use one learner seed.
 \end{abstract}
 
 % ===================================================================================
@@ -86,8 +93,15 @@ the analyses that validate it.
   Non-learned retrievers are at or near chance on natural pools. The subset design determines
   which memory interactions the labels can see. A frozen-base-model pilot runs the pipeline end to
   end and locates its current bottlenecks: label noise and query features.
+\item \textbf{A diagnosis of the learner} (Sections~\ref{sec:lessons-ft} and~\ref{sec:regime}). A
+  fine-tuned 0.5B learner copies parameters it can see in a memory's output but does not infer ones
+  it must compute. Where it can read memories, utility-supervised retrieval works.
+\item \textbf{Utility-supervised retrieval beats similarity and relevance supervision}
+  (Section~\ref{sec:visible}). On a skill set with readable parameters, utility labels identify the
+  needed memories (H1). A retriever trained on them generalizes to held-out skill combinations, beats
+  similarity by 53 points and relevance supervision by 25 points at $k{=}|\need|$ (H2, H4), and
+  ignores surface overlap.
 \end{itemize}
-Results that need the fine-tuned learner are {\color{prog}marked in orange}.
 
 \paragraph{Hypotheses.}
 \textbf{H1}: utility labels recover the memories a query needs, including ones that help only
@@ -668,7 +682,12 @@ violated all three. On the redesigned testbed, lexical and alignment retrievers 
 chance, so a learned retriever has a large margin to earn. The subset design decides which memory
 interactions utility labels can represent. The pilot shows that measured utility carries real
 signal even from an untuned learner. It also shows that turning that signal into a retriever needs
-less noisy labels and features that encode the query's skills.
+less noisy labels and features that encode the query's skills. The fine-tuned runs add the
+precondition that matters most. Utility supervision can only find memories the learner is able to
+use. With learner C that is one skill (Section~\ref{sec:regime}). With the visible skill set it is all
+of them (Section~\ref{sec:visible}). In both cases the utility-trained retriever approaches the
+oracle where the learner can read memories, and beats relevance supervision. Utility measures what
+helps this learner, which is narrower than what is relevant.
 
 \paragraph{Controls.}
 The utility-, relevance- and needed-trained retrievers differ only in their training target; learner,
@@ -689,9 +708,9 @@ If the \texttt{oracle} hinge is used for H3, the learner (not the retriever) see
 report will say so.
 
 \paragraph{Next steps.}
-(1)~Fine-tune the step-by-step learner and pass the sanity gate; the gap between \textbf{none} and \textbf{oracle} bounds what any
-retriever can gain. (2)~Pass the feature gate with learner or cross features. (3)~Relabel with
-$R{=}128$ and check label stability across seeds. (4)~Run H2--H4 on test and the stress set.
+(1)~Repeat the visible-skill pipeline with more learner seeds; all fine-tuned results rest on one.
+(2)~Test the original, computed-parameter skills with a stronger learner (Section~\ref{sec:regime}).
+(3)~Demo mode, where skills must be inferred rather than named. (4)~H3, the adherence loss.
 (5)~Run the task-selection protocol (Appendix~\ref{app:selection}).
 
 \small
