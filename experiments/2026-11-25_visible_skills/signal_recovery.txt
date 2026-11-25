@@ -1,0 +1,25 @@
+600 queries, mean R^2 of the utility fit 0.751
+
+auroc_needed
+                     all  n_needed=1  n_needed=2  n_needed=3
+        bm25       0.496       0.487       0.496       0.527
+      random       0.496       0.494       0.490       0.530
+  similarity       0.476       0.506       0.457       0.472
+ single_gain       0.931       0.949       0.920       0.930
+     utility       0.925       0.949       0.912       0.908
+
+auroc_relevant
+                     all  n_needed=1  n_needed=2  n_needed=3
+        bm25       0.507       0.514       0.499       0.527
+      random       0.498       0.501       0.489       0.530
+  similarity       0.456       0.448       0.458       0.472
+ single_gain       0.817       0.723       0.856       0.930
+     utility       0.816       0.729       0.853       0.908
+
+hit
+                     all  n_needed=1  n_needed=2  n_needed=3
+        bm25       0.392       0.396       0.384       0.412
+      random       0.405       0.420       0.386       0.451
+  similarity       0.359       0.377       0.348       0.348
+ single_gain       0.939       0.995       0.941       0.760
+     utility       0.982       1.000       0.994       0.868
