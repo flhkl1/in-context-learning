@@ -715,7 +715,7 @@ and 400 stress queries. Enumeration, splits and generation are seeded and determ
 Component & Setting & Why \\
 \midrule
 Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, all projections & fits a free Colab GPU; $\alpha{=}2r$ as in \citep{hu2022lora}\\
-& AdamW, lr $2\!\times\!10^{-4}$$^\dagger$, 1{,}500 steps$^\dagger$, batch 8 & start of the sweep grid ($10^{-4}$, $2\!\times\!10^{-4}$)\\
+& AdamW, lr $2\!\times\!10^{-4}$$^\dagger$, 1{,}500 steps$^\dagger$, batch $4{\times}2$ (grad.\ accum.; effective 8) & start of the sweep grid; fits a 15\,GB T4\\
 & 5\% linear warmup, grad clip 1.0, bf16 & fp16 overflows in Qwen2.5\\
 & $p_{\text{keep}}{=}1/2$, $p_{\text{empty}}{=}0.1$ & same context distribution as labeling\\
 Hinge (H3) & $\lambda{=}0.1$, margin $\delta{=}0.1$ nats/token, $M{=}4$ & $\lambda$ from RA-VLA \citep{raVLA}\\

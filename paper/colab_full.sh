@@ -12,6 +12,10 @@ BS=${BS:-32}
 mkdir -p "$RUN"
 step() { echo "=== $(date '+%H:%M:%S') $*"; }
 
+# Colab preinstalls torchao 0.10, which peft rejects on import. Nothing here uses torchao.
+pip uninstall -y -q torchao 2>/dev/null || true
+python -c "import peft" || { echo "peft import failed"; exit 1; }
+
 step data
 [ -f "$DATA/test.jsonl" ] || python scripts/make_data.py --out "$DATA" --mode named
 

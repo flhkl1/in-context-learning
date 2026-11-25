@@ -36,7 +36,10 @@ p.add_argument("--val_data", default="data/val.jsonl")
 p.add_argument("--out", default="runs/seed0/learner")
 p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
 p.add_argument("--steps", type=int, default=1500)
-p.add_argument("--batch", type=int, default=8)
+p.add_argument("--batch", type=int, default=4, help="micro-batch size (peak memory)")
+p.add_argument("--grad_accum", type=int, default=2,
+               help="micro-batches per optimizer step; effective batch = batch * grad_accum")
+p.add_argument("--eval_batch", type=int, default=8, help="batch size of the validation NLL passes")
 p.add_argument("--lr", type=float, default=2e-4)
 p.add_argument("--p_keep", type=float, default=0.5)
 p.add_argument("--p_empty", type=float, default=0.1)
@@ -93,29 +96,45 @@ params = [w for w in learner.model.parameters() if w.requires_grad]
 opt = torch.optim.AdamW(params, lr=args.lr)
 sched = get_linear_schedule_with_warmup(opt, args.steps // 20, args.steps)
 
+learner.batch_size = args.eval_batch  # batch size of the no-grad validation passes
+
+
+def free_cuda():
+    if torch.cuda.is_available():
+        torch.cuda.empty_cache()
+
+
 curve, val_curve = [], []
 for step in range(1, args.steps + 1):
     learner.model.train()
-    batch = random.sample(queries, args.batch)
-    targets = [target_text(q) for q in batch]
-    nll = learner.losses([build_prompt(q, random_context(q)) for q in batch], targets).mean()
-    loss, hinge = nll, torch.zeros(())
-    if args.hinge != "none":
-        pos, neg = zip(*(hinge_contexts(q, learner) for q in batch))
-        l_pos = learner.losses([build_prompt(q, s) for q, s in zip(batch, pos)], targets)
-        l_neg = learner.losses([build_prompt(q, s) for q, s in zip(batch, neg)], targets)
-        hinge = torch.relu(l_pos - l_neg + args.margin).mean()
-        loss = loss + args.adherence * hinge
     opt.zero_grad()
-    loss.backward()
+    step_nll, step_hinge = 0.0, 0.0
+    # Gradient accumulation: grad_accum micro-batches of size `batch` per optimizer step,
+    # so the effective batch is batch * grad_accum while peak memory follows `batch`.
+    for _ in range(args.grad_accum):
+        batch = random.sample(queries, args.batch)
+        targets = [target_text(q) for q in batch]
+        nll = learner.losses([build_prompt(q, random_context(q)) for q in batch], targets).mean()
+        loss, hinge = nll, torch.zeros(())
+        if args.hinge != "none":
+            pos, neg = zip(*(hinge_contexts(q, learner) for q in batch))
+            l_pos = learner.losses([build_prompt(q, s) for q, s in zip(batch, pos)], targets)
+            l_neg = learner.losses([build_prompt(q, s) for q, s in zip(batch, neg)], targets)
+            hinge = torch.relu(l_pos - l_neg + args.margin).mean()
+            loss = loss + args.adherence * hinge
+        (loss / args.grad_accum).backward()
+        step_nll += nll.item() / args.grad_accum
+        step_hinge += hinge.item() / args.grad_accum
     torch.nn.utils.clip_grad_norm_(params, 1.0)
     opt.step()
     sched.step()
-    curve.append({"step": step, "nll": nll.item(), "hinge": hinge.item()})
+    curve.append({"step": step, "nll": step_nll, "hinge": step_hinge})
 
     if step % args.val_every == 0 or step == args.steps:
         learner.model.eval()
+        free_cuda()
         val_nll = learner.batch_loss(val_prompts, val_targets).mean().item()
+        free_cuda()
         val_curve.append({"step": step, "val_nll": val_nll})
         recent = curve[-args.val_every:]
         print(f"step {step}  train_nll {sum(r['nll'] for r in recent) / len(recent):.4f}  "
