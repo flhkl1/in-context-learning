@@ -154,4 +154,18 @@ oracle & 98.4 & [96.9, 99.4] & 1.00 & 98.2 & [96.6, 99.3] & 1.00 \\
 \end{tabular}
 \end{table}
 
-\inprogress{Needed-trained retriever and stress set running.}
+\paragraph{Reference: a retriever trained on the needed memories.}
+The same retriever trained on ground-truth needed labels, which no deployed system has, reaches 87.4\%
+at $k{=}|\need|$ ([83.0, 91.8]) and 91.2\% at $k{=}3$. The utility-trained retriever, which never sees
+these labels, gets 80.0\% and 87.4\%: it recovers 90\% and 95\% of the needed-trained retriever's gain
+over no memories. The remaining gap is largest on queries with three needed skills (64.5\% against
+75.0\% at $k{=}3$), where the top three memories by utility cover only 87\% of the needed skills on
+the retriever split (Table~\ref{tab:visible-h1}).
+
+\paragraph{Stress set: surface overlap does not move the utility-trained retriever.}
+On 200 stress queries (Section~\ref{sec:testbed}), forcing every relevant step memory to show its
+skill on the query's own input lifts BM25 to 91\% at $k{=}|\need|$; restricting composites to
+unrelated tasks shown on the query's input drops it to 9\%. The utility-trained retriever scores
+80\% and 75\% in the two conditions (88\% and 83\% at $k{=}3$), and the relevance-trained retriever
+59\% and 64\%. The utility-trained retriever's choices depend on what the learner can use, not on
+how much a memory looks like the query.
