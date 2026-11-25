@@ -86,6 +86,31 @@ SKILLS = {
 DEFAULTS = {name: values[0] for name, (_, values) in SKILLS.items()}
 PARAMETRIC = [name for name, (_, values) in SKILLS.items() if len(values) > 1]
 
+# The "visible" skill set (make_data.py --skills visible). Every parametric skill writes its
+# parameter verbatim into its output, so a learner can copy it from a demonstration instead of
+# inferring it. The default set above needs computed parameters (shift amount, drop count, ...),
+# which a 0.5B learner did not learn to read from memories; it read only repeat_last's.
+VISIBLE_SKILLS = {
+    "append": (lambda s, p: s + p, ("xq", "zj", "vk", "wy")),
+    "prepend": (lambda s, p: p + s, ("bm", "fh", "gp", "cn")),
+    "vowel_to": (lambda s, c: "".join(c if ch in VOWELS else ch for ch in s), ("z", "q", "x", "j")),
+    "insert_mid": (lambda s, c: s[:len(s) // 2] + c + s[len(s) // 2:], ("k", "w", "y", "v")),
+    "repeat_first": (lambda s, n: s[0] * n + s, (1, 2, 3)),
+    "repeat_last": SKILLS["repeat_last"],
+    "wrap": (lambda s, c: c + s + c, ("h", "p", "g")),
+    "reverse": SKILLS["reverse"],
+    "sort": SKILLS["sort"],
+    "atbash": SKILLS["atbash"],
+    "swap_ends": SKILLS["swap_ends"],
+}
+REGISTRY = SKILLS | VISIBLE_SKILLS  # every skill by name, for running tasks
+SKILL_SETS = {"v2": list(SKILLS), "visible": list(VISIBLE_SKILLS)}
+REGISTRY_DEFAULTS = {name: values[0] for name, (_, values) in REGISTRY.items()}
+
+
+def is_parametric(name: str) -> bool:
+    return len(REGISTRY[name][1]) > 1
+
 
 # ---------------------------------------------------------------- running tasks
 
@@ -97,7 +122,7 @@ def trace(task, s: str, world: dict) -> list[str]:
     """[input, after step 1, ..., output] under the given parameters."""
     out = [s]
     for name in task:
-        out.append(SKILLS[name][0](out[-1], world[name]))
+        out.append(REGISTRY[name][0](out[-1], world[name]))
     return out
 
 
@@ -105,8 +130,8 @@ def run(task, s: str, world: dict) -> str:
     return trace(task, s, world)[-1]
 
 
-def draw_world(rng: random.Random) -> dict:
-    return {name: rng.choice(values) for name, (_, values) in SKILLS.items()}
+def draw_world(rng: random.Random, skills=None) -> dict:
+    return {name: rng.choice(REGISTRY[name][1]) for name in (skills or SKILLS)}
 
 
 def informative_input(rng: random.Random, task, world: dict, avoid=(), tries: int = 500) -> str:
@@ -123,16 +148,16 @@ def informative_input(rng: random.Random, task, world: dict, avoid=(), tries: in
 
 def _variants(task, world):
     """All worlds that differ from `world` only on the task's parametric skills."""
-    names = [s for s in task if s in PARAMETRIC]
-    for combo in itertools.product(*(SKILLS[s][1] for s in names)):
+    names = [s for s in task if is_parametric(s)]
+    for combo in itertools.product(*(REGISTRY[s][1] for s in names)):
         yield world | dict(zip(names, combo))
 
 
 def needed_skills(task, world: dict, x: str) -> list[str]:
     """Parametric skills whose value changes the answer on x, all else fixed."""
     y = run(task, x, world)
-    return [s for s in task if s in PARAMETRIC
-            and any(run(task, x, world | {s: v}) != y for v in SKILLS[s][1])]
+    return [s for s in task if is_parametric(s)
+            and any(run(task, x, world | {s: v}) != y for v in REGISTRY[s][1])]
 
 
 def n_answers(task, world: dict, x: str) -> int:
@@ -141,7 +166,7 @@ def n_answers(task, world: dict, x: str) -> int:
     return len({run(task, x, w) for w in _variants(task, world)})
 
 
-def enumerate_tasks(lengths=(2, 3), n_probes: int = 64, seed: int = 0) -> list[tuple[str, ...]]:
+def enumerate_tasks(lengths=(2, 3), n_probes: int = 64, seed: int = 0, skills=None) -> list[tuple[str, ...]]:
     """Ordered skill compositions with at least one parametric skill, where every skill
     matters and the skill set is identifiable from behavior under default parameters.
 
@@ -152,20 +177,22 @@ def enumerate_tasks(lengths=(2, 3), n_probes: int = 64, seed: int = 0) -> list[t
     rng = random.Random(seed)
     probes = [random_string(rng) for _ in range(n_probes)]
 
-    def sig(task):
-        return tuple(run(task, p, DEFAULTS) for p in probes)
+    names = list(skills or SKILLS)
 
-    shorter = {sig(())} | {sig((name,)) for name in SKILLS}
+    def sig(task):
+        return tuple(run(task, p, REGISTRY_DEFAULTS) for p in probes)
+
+    shorter = {sig(())} | {sig((name,)) for name in names}
     tasks = []
     for n in sorted(lengths):
         by_sig: dict[tuple, list] = {}
-        for task in itertools.permutations(SKILLS, n):
+        for task in itertools.permutations(names, n):
             s = sig(task)
             if s not in shorter:
                 by_sig.setdefault(s, []).append(task)
         for group in by_sig.values():
             if len({frozenset(t) for t in group}) == 1:
-                tasks.extend(t for t in group if set(t) & set(PARAMETRIC))
+                tasks.extend(t for t in group if any(is_parametric(s) for s in t))
         shorter |= set(by_sig)
     return tasks
 
@@ -173,7 +200,7 @@ def enumerate_tasks(lengths=(2, 3), n_probes: int = 64, seed: int = 0) -> list[t
 SPLITS = ("learner", "retriever", "val", "test")
 
 
-def split_tasks(tasks, fracs=(0.35, 0.35, 0.1, 0.2), seed: int = 0) -> dict[str, list]:
+def split_tasks(tasks, fracs=(0.35, 0.35, 0.1, 0.2), seed: int = 0, skills=None) -> dict[str, list]:
     """Split by unordered skill set. The learner and the retriever train on disjoint
     combinations; val and test combinations appear in neither."""
     sets = sorted({frozenset(t) for t in tasks}, key=sorted)
@@ -184,7 +211,7 @@ def split_tasks(tasks, fracs=(0.35, 0.35, 0.1, 0.2), seed: int = 0) -> dict[str,
     for t in tasks:
         out[which[frozenset(t)]].append(t)
     for name in ("learner", "retriever"):
-        assert set().union(*out[name]) == set(SKILLS), f"every skill must appear in {name}; try another seed"
+        assert set().union(*out[name]) == set(skills or SKILLS), f"every skill must appear in {name}; try another seed"
     return out
 
 
@@ -201,9 +228,10 @@ def _memory(rng, skills, world, task, needed, first_input=None, pairs_per_memory
 
 
 def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = "named",
-               sim: str = "natural", n_composite: int = 5, steps: bool = False) -> dict:
+               sim: str = "natural", n_composite: int = 5, steps: bool = False, skills=None) -> dict:
+    skills = list(skills or SKILLS)
     while True:  # every query needs at least one memory that changes its answer
-        world = draw_world(rng)
+        world = draw_world(rng, skills)
         try:
             x = informative_input(rng, task, world)
         except ValueError:
@@ -215,11 +243,11 @@ def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = 
          "input": x, "target": run(task, x, world), "needed": needed, "steps": steps,
          "n_answers": n_answers(task, world, x)}
     if mode == "demo":
-        xd = informative_input(rng, task, DEFAULTS, avoid={x})
-        q["demo"] = [xd, run(task, xd, DEFAULTS)]
+        xd = informative_input(rng, task, REGISTRY_DEFAULTS, avoid={x})
+        q["demo"] = [xd, run(task, xd, REGISTRY_DEFAULTS)]
 
     mems = []
-    for name in SKILLS:
+    for name in skills:
         tr = trace((name,), x, world)
         first = x if sim == "high" and name in task and tr[0] != tr[1] else None
         mems.append(_memory(rng, (name,), world, task, needed, first))
@@ -247,7 +275,7 @@ def make_query(rng: random.Random, qid: str, task, composite_tasks, mode: str = 
 
 
 def make_queries(n: int, tasks, composite_tasks, seed: int, prefix: str,
-                 mode: str = "named", stress: bool = False, steps: bool = False) -> list[dict]:
+                 mode: str = "named", stress: bool = False, steps: bool = False, skills=None) -> list[dict]:
     """Balanced over task length; a stress set also alternates sim high / low."""
     rng = random.Random(seed)
     by_len: dict[int, list] = {}
@@ -258,7 +286,7 @@ def make_queries(n: int, tasks, composite_tasks, seed: int, prefix: str,
     for i in range(n):
         sim = ("high", "low")[(i // len(lengths)) % 2] if stress else "natural"
         task = rng.choice(by_len[lengths[i % len(lengths)]])
-        out.append(make_query(rng, f"{prefix}-{i}", task, composite_tasks, mode, sim, steps=steps))
+        out.append(make_query(rng, f"{prefix}-{i}", task, composite_tasks, mode, sim, steps=steps, skills=skills))
     return out
 
 

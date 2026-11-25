@@ -14,7 +14,7 @@ import collections
 import json
 import sys
 
-from icl_retrieval.tasks import SKILLS, read_jsonl, spaced, trace
+from icl_retrieval.tasks import REGISTRY, read_jsonl, spaced, trace
 
 queries = {q["id"]: q for q in read_jsonl(sys.argv[1])}
 rows = [json.loads(line) for line in open(sys.argv[2])]
@@ -36,7 +36,7 @@ for r in rows:
         got = segs[i] if i < len(segs) else ""
         if got == spaced(tr[i + 1]):
             continue
-        fn, values = SKILLS[name]
+        fn, values = REGISTRY[name]
         alt = {v: spaced(fn(tr[i], v)) for v in values if v != q["world"][name]}
         hit = [v for v, s in alt.items() if s == got]
         if hit:

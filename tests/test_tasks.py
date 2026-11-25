@@ -90,3 +90,21 @@ def test_single_skill_queries(split):
     for q in qs:
         assert len(q["task"]) == 1 and q["needed"] == q["task"]
         assert target_text(q) == " " + " ".join(q["target"]) + "\n"
+
+
+def test_visible_skill_set():
+    from icl_retrieval.tasks import SKILL_SETS, is_parametric
+    skills = SKILL_SETS["visible"]
+    split = split_tasks(enumerate_tasks(skills=skills), skills=skills)
+    qs = make_queries(20, split["test"], split["learner"], seed=0, prefix="v", steps=True, skills=skills)
+    for q in qs:
+        assert set(q["world"]) == set(skills)
+        assert sorted(m["skills"][0] for m in q["memories"] if m["kind"] == "step") == sorted(skills)
+        assert q["needed"] and all(is_parametric(s) for s in q["needed"])
+        x = q["input"]
+        for name in q["task"]:  # a visible parameter appears verbatim in that step's output
+            y = run((name,), x, q["world"])
+            p = q["world"][name]
+            if isinstance(p, str):
+                assert p in y
+            x = y
