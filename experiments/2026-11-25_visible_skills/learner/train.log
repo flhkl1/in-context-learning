@@ -1,0 +1,13 @@
+/private/tmp/claude-501/-Users-jack-Desktop-in-context-learning/eeaee4fa-4cd7-4594-9361-6bc345cc7b3a/scratchpad/venv/lib/python3.12/site-packages/peft/utils/save_and_load.py:364: UserWarning: Could not find a config file in Qwen/Qwen2.5-0.5B - will assume that the vocabulary was not modified.
+  warnings.warn(
+step 250  train_nll 0.6479  hinge 0.0000  val_nll 0.4916  oracle 0.4029  none 0.5610  gap 0.1581
+step 500  train_nll 0.2461  hinge 0.0000  val_nll 0.1368  oracle 0.0789  none 0.2004  gap 0.1215
+step 750  train_nll 0.0865  hinge 0.0000  val_nll 0.0830  oracle 0.0387  none 0.1332  gap 0.0945
+step 1000  train_nll 0.0650  hinge 0.0000  val_nll 0.0736  oracle 0.0305  none 0.1307  gap 0.1002
+step 1250  train_nll 0.0570  hinge 0.0000  val_nll 0.0602  oracle 0.0145  none 0.1133  gap 0.0988
+step 1500  train_nll 0.0477  hinge 0.0000  val_nll 0.0678  oracle 0.0220  none 0.1057  gap 0.0838
+step 1750  train_nll 0.0442  hinge 0.0000  val_nll 0.0477  oracle 0.0080  none 0.0961  gap 0.0881
+step 2000  train_nll 0.0396  hinge 0.0000  val_nll 0.0478  oracle 0.0051  none 0.0957  gap 0.0906
+step 2250  train_nll 0.0378  hinge 0.0000  val_nll 0.0433  oracle 0.0039  none 0.0937  gap 0.0898
+step 2500  train_nll 0.0364  hinge 0.0000  val_nll 0.0412  oracle 0.0016  none 0.0877  gap 0.0862
+saved runs/local/visible/learner
