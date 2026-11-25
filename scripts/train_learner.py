@@ -1,5 +1,9 @@
 """Fine-tune the learner with LoRA.
 
+--p_oracle P: a fraction P of training contexts are built around the needed step memories
+(plus a few random others). This uses ground-truth labels in the learner, and the report
+says so; the retriever's labels still come only from the learner's losses.
+
 Main objective (--hinge none): plain NLL on random contexts. Each memory of the query's
 pool is kept with probability p_keep, so context sizes match what utility labeling
 shows the learner later. A fraction p_empty of examples get no memories (the H4
@@ -54,6 +58,8 @@ p.add_argument("--m", type=int, default=4, help="candidates for best_of_m")
 p.add_argument("--lora_r", type=int, default=16)
 p.add_argument("--val_every", type=int, default=100)
 p.add_argument("--n_val", type=int, default=200)
+p.add_argument("--p_oracle", type=float, default=0.0,
+               help="fraction of training contexts built around the needed step memories (uses labels)")
 p.add_argument("--init_adapter", default=None, help="continue training this LoRA adapter")
 p.add_argument("--val_oracle", action="store_true", help="also log val NLL with needed memories / none")
 p.add_argument("--seed", type=int, default=0)
@@ -70,6 +76,18 @@ def random_context(q, rng=random):
     mems = [m for m in q["memories"] if rng.random() < args.p_keep]
     rng.shuffle(mems)
     return mems
+
+
+def train_context(q, rng=random):
+    """With probability p_oracle: the needed step memories plus a few random others
+    (each kept with p_keep / 2), so the learner sees clean evidence for the hidden
+    parameters. This puts ground-truth labels into the learner; default 0."""
+    if args.p_oracle and rng.random() < args.p_oracle:
+        needed = [m for m in q["memories"] if m["needed"] and m["kind"] == "step"]
+        mems = needed + [m for m in q["memories"] if m not in needed and rng.random() < args.p_keep / 2]
+        rng.shuffle(mems)
+        return mems
+    return random_context(q, rng)
 
 
 def hinge_contexts(q, learner):
@@ -134,7 +152,7 @@ for step in range(1, args.steps + 1):
     for _ in range(args.grad_accum):
         batch = random.sample(queries, args.batch)
         targets = [target_text(q) for q in batch]
-        nll = learner.losses([build_prompt(q, random_context(q)) for q in batch], targets).mean()
+        nll = learner.losses([build_prompt(q, train_context(q)) for q in batch], targets).mean()
         loss, hinge = nll, torch.zeros(())
         if args.hinge != "none":
             pos, neg = zip(*(hinge_contexts(q, learner) for q in batch))
