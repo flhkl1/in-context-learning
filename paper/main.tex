@@ -49,7 +49,7 @@ built a skill set whose parameters are visible in each output, keeping every oth
 testbed. With it, memories decide the answer (validation accuracy 15\% without memories, 97\% with the
 needed ones). Utility labels rank a needed memory first in 99.7\% of queries (chance 25\%; AUROC 0.93,
 similarity 0.48). A retriever trained only on these labels reaches 80.0\% test accuracy on held-out
-skill combinations at $k{=}|\need|$, against 27.0\% for similarity, 55.2\% for the same retriever
+skill combinations at $k{=}|\need|$, against 27.0\% for similarity, 55.2--68.6\% (three retriever seeds) for the same retriever
 trained on ground-truth relevance, 87.4\% for one trained on the needed memories, and 98.4\% for the
 oracle. Its advantage over relevance comes from avoiding relevant memories that carry nothing the
 learner lacks. It is also unaffected by forced surface overlap, which moves BM25 from 91\% to 9\%.
@@ -99,7 +99,7 @@ the analyses that validate it.
 \item \textbf{Utility-supervised retrieval beats similarity and relevance supervision}
   (Section~\ref{sec:visible}). On a skill set with readable parameters, utility labels identify the
   needed memories (H1). A retriever trained on them generalizes to held-out skill combinations, beats
-  similarity by 53 points and relevance supervision by 25 points at $k{=}|\need|$ (H2, H4), and
+  similarity by 53 points and relevance supervision by 13--25 points at $k{=}|\need|$ across three retriever seeds (H2, H4), and
   ignores surface overlap.
 \end{itemize}
 
