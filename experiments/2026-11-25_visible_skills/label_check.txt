@@ -1,5 +1,5 @@
 Utility labels (R=128, seed 0), 600 retriever-split queries, visible skill set.
-Top-utility memory is a needed step memory: 0.997 (chance 0.250); mean AUROC needed vs u: 0.925
-Top-utility memory is relevant (needed step or composite containing a needed skill): 0.997 (chance 0.331); AUROC 0.816
+Top-utility memory is a needed memory (step or composite): 0.997 (chance 0.250); mean AUROC needed vs u: 0.925
+Top-utility memory is relevant (shows any task skill): 0.997 (chance 0.331); AUROC 0.816
 Median regression R^2: 0.745
 Top-rank agreement between label seeds 0 and 1 (50 queries): top-1 0.84, top-3 overlap 0.84

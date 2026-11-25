@@ -80,7 +80,7 @@ retriever below.
 \paragraph{Utility labels recover the needed memories (H1).}
 We labeled 600 retriever-split and 300 validation queries with $R{=}128$ random subsets each. The
 linear utility model fits the learner's log-likelihoods with mean $R^2$ 0.75. On the retriever split
-the highest-utility memory is a needed step memory in 99.7\% of queries, against 25\% for a random
+the highest-utility memory is a needed memory (a step or composite memory showing a needed parameter) in 99.7\% of queries, against 25\% for a random
 memory, and utility separates needed from other memories with mean AUROC 0.925
 (Table~\ref{tab:visible-h1}). Similarity and BM25 are at chance (AUROC 0.48 and 0.50), because a
 needed memory is shown on inputs unrelated to the query. Taking the top three memories by utility
@@ -93,7 +93,7 @@ largely by noise.
 \begin{table}[h]
 \centering\footnotesize
 \caption{H1 on the visible skill set: how well each score identifies the needed memories on 600
-retriever-split queries. AUROC: needed step memories vs.\ the rest of the pool. Hit@3: fraction of
+retriever-split queries. AUROC: needed memories vs.\ the rest of the pool. Hit@3: fraction of
 needed skills covered by the top three memories.}
 \label{tab:visible-h1}
 \begin{tabular}{@{}lcccc@{}}
@@ -110,5 +110,48 @@ single-memory gain & 0.931 & 0.939 & 0.995 & 0.760 \\
 \end{table}
 
 \paragraph{Learned retrievers on held-out combinations (H2).}
-\inprogress{Test results (500 queries, $k\in\{|\need|,3\}$, all retrievers) and the stress set are
-running.}
+We trained the set retriever on the utility labels of the 600 labeled retriever-split queries
+($\tau{=}0.0114$, the median within-pool standard deviation of validation utilities, fixed before
+testing) and, with the same architecture and features, on ground-truth relevance (a memory that shows
+any skill in the query's task). Neither retriever nor learner saw any test combination.
+Table~\ref{tab:visible-test} gives accuracy on the first 500 test queries. The utility-trained
+retriever reaches 80.0\% at $k{=}|\need|$ and 87.4\% at $k{=}3$, against 12.0\% without memories,
+27.0\% and 34.4\% for similarity, and 98.4\% for the oracle. Similarity and BM25 do no better than
+random memories, for the same reason as in Section~\ref{sec:regime}. The utility-trained retriever
+also beats the relevance-trained one, by 24.8 points at $k{=}|\need|$ (paired cluster bootstrap 95\%
+interval [16.2, 33.2]) and 5.2 points at $k{=}3$ ([1.5, 9.2]).
+
+The gap comes from which relevant memories each retriever prefers. A memory is relevant if it
+shows any skill of the task, including a parameter-free one such as \texttt{reverse}, which the
+learner already knows and which carries no hidden parameter. At $k{=}|\need|$, 22.7\% of the
+relevance-trained retriever's picks are such relevant but uninformative memories, against 0.2\% for the
+utility-trained retriever. Of the utility-trained retriever's picks, 93.8\% show a needed parameter
+(76.5\% for the relevance-trained one). Utility supervision learned from the learner alone which
+relevant memories carry information the learner lacks, a distinction that relevance labels do not
+make.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Test accuracy (\%) on the visible skill set, first 500 test queries (held-out
+combinations), with 95\% cluster-bootstrap intervals. Hit: fraction of needed skills shown by a
+selected memory. One learner seed.}
+\label{tab:visible-test}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{$k{=}|\need|$} & \multicolumn{3}{c}{$k{=}3$} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+Memories & acc. & interval & hit & acc. & interval & hit \\
+\midrule
+none & 12.0 & [7.5, 16.0] & -- & & & \\
+random & 28.4 & [21.9, 33.6] & 0.23 & 36.0 & [27.3, 43.0] & 0.39 \\
+BM25 & 24.8 & [19.5, 28.6] & 0.24 & 32.4 & [25.1, 38.2] & 0.38 \\
+similarity & 27.0 & [22.3, 31.6] & 0.24 & 34.4 & [28.4, 38.7] & 0.37 \\
+relevance-trained & 55.2 & [48.4, 61.3] & 0.61 & 82.2 & [76.0, 86.6] & 0.89 \\
+\textbf{utility-trained} & \textbf{80.0} & [74.1, 85.3] & 0.85 & \textbf{87.4} & [81.8, 92.1] & 0.93 \\
+oracle & 98.4 & [96.9, 99.4] & 1.00 & 98.2 & [96.6, 99.3] & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\inprogress{Needed-trained retriever and stress set running.}
