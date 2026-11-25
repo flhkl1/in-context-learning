@@ -84,7 +84,7 @@ the highest-utility memory is a needed memory (a step or composite memory showin
 memory, and utility separates needed from other memories with mean AUROC 0.925
 (Table~\ref{tab:visible-h1}). Similarity and BM25 are at chance (AUROC 0.48 and 0.50), because a
 needed memory is shown on inputs unrelated to the query. Taking the top three memories by utility
-covers every needed skill in 98.2\% of queries (100\% when one skill is needed, 86.8\% when three
+covers 98.2\% of the needed skills (100\% when one skill is needed, 86.8\% when three
 are). Labels from two seeds of subset draws agree with mean Spearman correlation 0.57 over 50
 queries. Agreement is higher at the top: the two seeds pick the same highest-utility memory in 84\% of
 queries and share 84\% of their top three, while the many memories with near-zero utility are ordered
@@ -135,7 +135,7 @@ points at $k{=}3$ ([3.1, 10.7]; 87.4\% vs.\ 80.8\%). At $k{=}5$ the two tie, at 
 choosing which relevant memory to show matters. Once the budget holds most relevant memories,
 knowing relevance is enough.
 
-The gap comes from which relevant memories each retriever prefers. A memory is relevant if it
+The gap at small $k$ comes from which relevant memories each retriever prefers. A memory is relevant if it
 shows any skill of the task, including a parameter-free one such as \texttt{reverse}, which the
 learner already knows and which carries no hidden parameter. At $k{=}|\need|$, 22.7\% of the
 relevance-trained retriever's picks are such relevant but uninformative memories, against 0.2\% for the
