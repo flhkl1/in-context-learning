@@ -72,8 +72,6 @@ Our next experiment tests them along two routes.
   prepend a letter pair, replace vowels with a letter, insert a letter mid-string, repeat the first
   letter $n$ times, wrap with a letter), keeping every other property of the testbed: per-query hidden
   parameters, memories as the only source of them, and no trace of them in the query.
-  \inprogress{This ``visible'' skill set is implemented (\texttt{make\_data.py --skills visible}) and a
-  learner is training on it. After 250 steps its validation NLL gap between no memories and oracle
-  memories is $+0.158$ nats/token, against at most $+0.029$ for every learner on the original skills.
-  The full pipeline on it follows.}
+  We built this ``visible'' skill set (\texttt{make\_data.py --skills visible});
+  Section~\ref{sec:visible} reports it.
 \end{enumerate}

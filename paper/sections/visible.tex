@@ -1,0 +1,83 @@
+% The visible skill set: tasks engineered so that memories are readable by a 0.5B learner.
+% Numbers from experiments/2026-11-25_visible_skills/ (local M5 run, seed 0).
+\subsection{Engineering readable memories: the visible skill set}
+\label{sec:visible}
+
+Section~\ref{sec:regime} located the bottleneck: the learner copies a parameter it can see in a
+memory's output (\texttt{repeat\_last}) but does not infer one that must be computed by comparing a
+memory's input and output. We therefore built a second skill set in which every parametric skill
+writes its parameter verbatim into its output (Table~\ref{tab:visible-skills}). Everything else about
+the testbed is unchanged: each query draws its own hidden parameters, its 16-memory pool (11 step
+memories, 5 composites) is generated in that world and is the only source of them, the query names its
+skills but shows no trace of their parameters, splits hold out skill combinations from the learner and
+the retriever, and every memory is shown on inputs unrelated to the query's. Only the inference the
+learner must perform changes, from computing a parameter to copying it. This tests the retrieval
+question in a regime the learner can use; it does not test whether a small learner can infer
+computed parameters in context, which remains open (Section~\ref{sec:regime}).
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{The visible skill set. Each parametric skill's parameter appears in its output; the first
+value is the default. The four parameter-free skills are those of Table~\ref{tab:skills}.}
+\label{tab:visible-skills}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Skill & Function & Values \\
+\midrule
+append & append a letter pair & xq, zj, vk, wy \\
+prepend & prepend a letter pair & bm, fh, gp, cn \\
+vowel\_to & replace every vowel with a letter & z, q, x, j \\
+insert\_mid & insert a letter at the middle & k, w, y, v \\
+repeat\_first & repeat the first letter $n$ times & 1, 2, 3 \\
+repeat\_last & repeat the last letter $n$ times & 1, 2, 3 \\
+wrap & add a letter at both ends & h, p, g \\
+reverse, sort, atbash, swap\_ends & parameter-free & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Enumeration and splitting work as before and give 316, 317, 87 and 190 tasks for the learner,
+retriever, validation and test splits. Uniform guessing over parameter values gives 18.1\% on
+validation and 15.1\% on test (24.4\% and 18.5\% for the original skills), so memories carry more of
+each answer.
+
+\paragraph{The learner reads every parameter from memories.}
+We trained the step-by-step learner exactly as before (plain NLL on random Bernoulli$(\frac12)$
+contexts, no ground truth in the learner; 2{,}500 steps at effective batch 8, on one Apple M5). From
+the first validation check the learner's loss depends on its memories: at step 250 the validation NLL
+with only the needed step memories is 0.40 nats/token against 0.56 without memories, and at step
+2{,}500 it is 0.0016 against 0.088. For every learner on the original skills the oracle loss was at
+most about 10\% below the no-memory loss. The sanity gate on validation passes by a wide margin
+(Table~\ref{tab:visible-gate}). Without memories the learner is at the no-memory level (15.3\% vs.\
+18.1\% for uniform guessing); with the needed memories it answers 97.0\% of queries; random memories
+help in proportion to how often they include a needed one.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Validation accuracy (\%) of the visible-skill learner, 300 queries, with 95\%
+cluster-bootstrap intervals over skill combinations. Hit: fraction of
+needed skills shown by a selected memory.}
+\label{tab:visible-gate}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Memories & accuracy & interval & hit \\
+\midrule
+none & 15.3 & [8.6, 22.0] & -- \\
+random, $k{=}|\need|$ & 33.0 & [28.4, 37.6] & 0.29 \\
+random, $k{=}3$ & 46.3 & [39.8, 52.2] & 0.47 \\
+oracle, $k{=}|\need|$ & 97.0 & [93.1, 99.7] & 1.00 \\
+oracle, $k{=}3$ & 96.3 & [92.4, 99.4] & 1.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Feature gate.}
+A retriever trained on needed memories with the learner's own hidden states reaches validation
+hit@3 0.977, and 0.555 when each query's features are replaced by another query's; with
+cross-encoded features it reaches 0.913 (0.717 swapped). Learner features are used for every learned
+retriever below.
+
+\paragraph{Utility labels and learned retrievers (H1, H2).}
+\inprogress{Utility labels ($R{=}128$, 600 retriever-split and 300 validation queries), label
+stability across seeds, the utility-, relevance- and needed-trained retrievers, H1 signal recovery,
+and test results (500 queries, $k\in\{|\need|,3\}$, all retrievers) and the stress set are running.}
