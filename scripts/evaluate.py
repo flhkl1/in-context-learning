@@ -24,7 +24,8 @@ from icl_retrieval import baselines
 from icl_retrieval.learner import HFLearner
 from icl_retrieval.metrics import overlap, skill_hit_rate, summarize, top_k
 from icl_retrieval.retriever import cached_features, load_retriever
-from icl_retrieval.tasks import build_prompt, combo, read_jsonl, spaced, target_text, write_jsonl
+from icl_retrieval.tasks import (TARGET_FORMAT, build_prompt, combo, final_answer, read_jsonl, spaced,
+                                 target_text, write_jsonl)
 
 ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt"]
 
@@ -98,11 +99,11 @@ for name in names:
             sel.append(idx)
         prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]
         loss = loss_none if name == "none" else learner.batch_loss(prompts, targets).numpy()
-        preds = learner.generate(prompts)
+        preds = learner.generate(prompts, max_new_tokens=80 if TARGET_FORMAT == "trace" else 16)
         for i, (q, idx, pred) in enumerate(zip(queries, sel, preds)):
             rows.append({"retriever": name, "k": k, "id": q["id"], "combo": combo(q), "sim": q["sim"],
                          "overlap": level[i], "n_skills": len(q["task"]), "n_needed": len(q["needed"]),
-                         "acc": float(pred == spaced(q["target"])), "loss": float(loss[i]),
+                         "acc": float(final_answer(pred) == spaced(q["target"])), "loss": float(loss[i]),
                          "sensitivity": float(loss_none[i] - loss[i]),
                          "hit": skill_hit_rate(q, idx) if idx else 0.0,
                          "ceiling": 1 / q["n_answers"], "pred": pred, "selected": idx})

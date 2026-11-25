@@ -20,6 +20,7 @@ added to the curve.
 """
 import argparse
 import json
+import os
 import random
 from pathlib import Path
 
@@ -120,6 +121,9 @@ for step in range(1, args.steps + 1):
         recent = curve[-args.val_every:]
         print(f"step {step}  train_nll {sum(r['nll'] for r in recent) / len(recent):.4f}  "
               f"hinge {sum(r['hinge'] for r in recent) / len(recent):.4f}  val_nll {val_nll:.4f}", flush=True)
+    if str(step) in os.environ.get("ICL_SAVE_AT", "").split(","):  # experiment: extra checkpoints
+        learner.model.save_pretrained(Path(args.out + f"_step{step}"))
+        print("saved", args.out + f"_step{step}", flush=True)
 
 out = Path(args.out)
 learner.model.save_pretrained(out)

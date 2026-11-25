@@ -29,6 +29,7 @@ A separate stress set forces it: "high" shows needed skills on the query's input
 from __future__ import annotations
 
 import hashlib
+import os
 import itertools
 import json
 import random
@@ -184,7 +185,9 @@ def split_tasks(tasks, fracs=(0.35, 0.35, 0.1, 0.2), seed: int = 0) -> dict[str,
 
 # ---------------------------------------------------------------- queries and memories
 
-def _memory(rng, skills, world, task, needed, first_input=None, pairs_per_memory=2) -> dict:
+def _memory(rng, skills, world, task, needed, first_input=None, pairs_per_memory=None) -> dict:
+    # ICL_PAIRS (experiment, 2026-11-24): examples per memory; default 2 as before.
+    pairs_per_memory = pairs_per_memory or int(os.environ.get("ICL_PAIRS", "2"))
     pairs = []
     for j in range(pairs_per_memory):
         x = first_input if j == 0 and first_input else informative_input(rng, skills, world)
@@ -283,8 +286,21 @@ def build_prompt(q: dict, memories: list[dict]) -> str:
     return "\n\n".join([memory_text(m) for m in memories] + [query_text(q)])
 
 
+# ICL_TARGET=trace (experiment, 2026-11-24): the learner writes each intermediate state, labelled with its
+# skill, before the final answer, e.g. " rotate: q r l i f h | vowel_cycle: q r l e f h". Default "final" is unchanged.
+TARGET_FORMAT = os.environ.get("ICL_TARGET", "final")
+
+
 def target_text(q: dict) -> str:
+    if TARGET_FORMAT == "trace":
+        states = trace(q["task"], q["input"], q["world"])[1:]
+        return " " + " | ".join(f"{name}: {spaced(s)}" for name, s in zip(q["task"], states)) + "\n"
     return " " + spaced(q["target"]) + "\n"
+
+
+def final_answer(pred: str) -> str:
+    """The final answer in a generated completion (the last step of a trace)."""
+    return pred.split("|")[-1].split(":")[-1].strip() if TARGET_FORMAT == "trace" else pred
 
 
 def combo(q: dict) -> str:
