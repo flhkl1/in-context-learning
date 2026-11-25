@@ -119,7 +119,12 @@ retriever reaches 80.0\% at $k{=}|\need|$ and 87.4\% at $k{=}3$, against 12.0\% 
 27.0\% and 34.4\% for similarity, and 98.4\% for the oracle. Similarity and BM25 do no better than
 random memories, for the same reason as in Section~\ref{sec:regime}. The utility-trained retriever
 also beats the relevance-trained one, by 24.8 points at $k{=}|\need|$ (paired cluster bootstrap 95\%
-interval [16.2, 33.2]) and 5.2 points at $k{=}3$ ([1.5, 9.2]).
+interval [16.2, 33.2]) and 5.2 points at $k{=}3$ ([1.5, 9.2]). Retraining both retrievers with
+two more seeds (same labels, learner and test queries) gives utility-trained accuracies of 80.0, 80.8
+and 81.8\% at $k{=}|\need|$ and relevance-trained 55.2, 58.6 and 68.6\%. The utility-trained retriever
+wins at $k{=}|\need|$ for every seed (by 24.8, 22.2 and 13.2 points, each interval excluding zero).
+At $k{=}3$ it wins by 5.2, 6.6 and 1.6 points, and the last interval includes zero. Utility
+supervision is also the more stable target across retriever seeds.
 
 The gap comes from which relevant memories each retriever prefers. A memory is relevant if it
 shows any skill of the task, including a parameter-free one such as \texttt{reverse}, which the
