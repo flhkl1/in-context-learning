@@ -1,5 +1,7 @@
 # 2026-11-24 learner diagnostics (preliminary, seed 0)
 
+**Final results of the day, including the full pipeline (H1, H2): [RESULTS.md](RESULTS.md).**
+
 First runs of the v2 pipeline (684c6d0) with a fine-tuned learner, plus three learner variants.
 Everything here is one seed, named mode, 300 queries per split. Test results use the first 300 of
 `test.jsonl`. Validation has only 21 skill combinations, so its 95% cluster-bootstrap intervals are
