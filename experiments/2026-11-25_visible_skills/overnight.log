@@ -1,0 +1,148 @@
++ DATA=data/visible_steps
++ RUN=runs/local/visible
++ BS=16
+++ awk '{print $2}' runs/local/visible/tau.txt
++ TAU=0.0114
++ for SEED in 1 2
++ for T in utility relevant
++ '[' -f runs/local/visible/retriever_utility_s1.pt ']'
++ python scripts/train_retriever.py --data_dir data/visible_steps --run runs/local/visible --target utility --features learner --tau 0.0114 --seed 1 --out runs/local/visible/retriever_utility_s1.pt
+W1125 03:46:05.096000 35566 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+epoch 10  train_kl 0.9153  val_kl 0.9282
+epoch 20  train_kl 0.4847  val_kl 0.6716
+epoch 30  train_kl 0.3064  val_kl 0.6927
+epoch 40  train_kl 0.2261  val_kl 0.5949
+epoch 50  train_kl 0.1317  val_kl 0.6208
+epoch 60  train_kl 0.0997  val_kl 0.6102
+epoch 70  train_kl 0.0752  val_kl 0.6286
+epoch 80  train_kl 0.0612  val_kl 0.6217
+epoch 90  train_kl 0.0546  val_kl 0.5794
+epoch 100  train_kl 0.0446  val_kl 0.6181
+best val_kl 0.5650, saved runs/local/visible/retriever_utility_s1.pt
+val needed-skill hit@3: 0.955   with swapped queries: 0.588
++ for T in utility relevant
++ '[' -f runs/local/visible/retriever_relevant_s1.pt ']'
++ python scripts/train_retriever.py --data_dir data/visible_steps --run runs/local/visible --target relevant --features learner --tau 0.0114 --seed 1 --out runs/local/visible/retriever_relevant_s1.pt
+W1125 03:46:29.969000 35891 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+epoch 10  train_kl 0.2432  val_kl 0.4838
+epoch 20  train_kl 0.1436  val_kl 0.3505
+epoch 30  train_kl 0.1045  val_kl 0.3844
+epoch 40  train_kl 0.0788  val_kl 0.5929
+epoch 50  train_kl 0.0622  val_kl 0.4111
+epoch 60  train_kl 0.0513  val_kl 0.3822
+epoch 70  train_kl 0.0430  val_kl 0.5070
+epoch 80  train_kl 0.0359  val_kl 0.4258
+epoch 90  train_kl 0.0317  val_kl 0.7387
+epoch 100  train_kl 0.0265  val_kl 0.5180
+best val_kl 0.2988, saved runs/local/visible/retriever_relevant_s1.pt
+val needed-skill hit@3: 0.887   with swapped queries: 0.452
++ '[' -f runs/local/visible/results_test_rseed1/summary.json ']'
++ python scripts/evaluate.py --data_dir data/visible_steps --run runs/local/visible --split test --retrievers learned gt --learned runs/local/visible/retriever_utility_s1.pt --gt runs/local/visible/retriever_relevant_s1.pt --seed 0 --limit 500 --k n 3 --batch_size 16 --out runs/local/visible/results_test_rseed1
+W1125 03:48:15.752000 36598 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10714.08it/s]
+   learned  k=n  acc 0.808
+   learned  k=3  acc 0.880
+        gt  k=n  acc 0.586
+        gt  k=3  acc 0.814
+
+test accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.154
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+     learned@k=n    0.808 [0.745, 0.856]         0.836         0.827         0.763   0.861
+     learned@k=3    0.880 [0.822, 0.923]         0.877         0.903         0.858   0.928
+          gt@k=n    0.586 [0.496, 0.672]         0.603         0.557         0.604   0.641
+          gt@k=3    0.814 [0.749, 0.864]         0.822         0.822         0.799   0.869
++ for SEED in 1 2
++ for T in utility relevant
++ '[' -f runs/local/visible/retriever_utility_s2.pt ']'
++ python scripts/train_retriever.py --data_dir data/visible_steps --run runs/local/visible --target utility --features learner --tau 0.0114 --seed 2 --out runs/local/visible/retriever_utility_s2.pt
+W1125 03:53:04.042000 37360 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+epoch 10  train_kl 0.9688  val_kl 0.9732
+epoch 20  train_kl 0.5918  val_kl 0.7520
+epoch 30  train_kl 0.3397  val_kl 0.6329
+epoch 40  train_kl 0.2520  val_kl 0.5983
+epoch 50  train_kl 0.1542  val_kl 0.6280
+epoch 60  train_kl 0.1072  val_kl 0.5787
+epoch 70  train_kl 0.0801  val_kl 0.5774
+epoch 80  train_kl 0.0627  val_kl 0.5793
+epoch 90  train_kl 0.0563  val_kl 0.5835
+epoch 100  train_kl 0.0409  val_kl 0.5814
+best val_kl 0.5556, saved runs/local/visible/retriever_utility_s2.pt
+val needed-skill hit@3: 0.957   with swapped queries: 0.538
++ for T in utility relevant
++ '[' -f runs/local/visible/retriever_relevant_s2.pt ']'
++ python scripts/train_retriever.py --data_dir data/visible_steps --run runs/local/visible --target relevant --features learner --tau 0.0114 --seed 2 --out runs/local/visible/retriever_relevant_s2.pt
+W1125 03:53:28.292000 37444 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+epoch 10  train_kl 0.2405  val_kl 0.3325
+epoch 20  train_kl 0.1405  val_kl 0.3392
+epoch 30  train_kl 0.1009  val_kl 0.3196
+epoch 40  train_kl 0.0860  val_kl 0.3021
+epoch 50  train_kl 0.0608  val_kl 0.4451
+epoch 60  train_kl 0.0458  val_kl 0.4724
+epoch 70  train_kl 0.0446  val_kl 0.3959
+epoch 80  train_kl 0.0394  val_kl 0.4622
+epoch 90  train_kl 0.0373  val_kl 0.3628
+epoch 100  train_kl 0.0247  val_kl 0.4834
+best val_kl 0.2732, saved runs/local/visible/retriever_relevant_s2.pt
+val needed-skill hit@3: 0.963   with swapped queries: 0.445
++ '[' -f runs/local/visible/results_test_rseed2/summary.json ']'
++ python scripts/evaluate.py --data_dir data/visible_steps --run runs/local/visible --split test --retrievers learned gt --learned runs/local/visible/retriever_utility_s2.pt --gt runs/local/visible/retriever_relevant_s2.pt --seed 0 --limit 500 --k n 3 --batch_size 16 --out runs/local/visible/results_test_rseed2
+W1125 03:55:13.610000 37730 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10025.62it/s]
+   learned  k=n  acc 0.818
+   learned  k=3  acc 0.882
+        gt  k=n  acc 0.686
+        gt  k=3  acc 0.866
+
+test accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.154
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+     learned@k=n    0.818 [0.751, 0.872]         0.808         0.822         0.822   0.884
+     learned@k=3    0.882 [0.822, 0.927]         0.870         0.903         0.870   0.940
+          gt@k=n    0.686 [0.608, 0.750]         0.692         0.643         0.728   0.718
+          gt@k=3    0.866 [0.799, 0.911]         0.856         0.849         0.893   0.926
++ '[' -f runs/local/visible/results_test_full/summary.json ']'
++ python scripts/evaluate.py --data_dir data/visible_steps --run runs/local/visible --split test --seed 0 --k n 3 5 --batch_size 16 --out runs/local/visible/results_test_full
+W1125 04:00:03.808000 38597 torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10637.53it/s]
+      none  k=0  acc 0.131
+    random  k=n  acc 0.255
+    random  k=3  acc 0.342
+    random  k=5  acc 0.480
+      bm25  k=n  acc 0.262
+      bm25  k=3  acc 0.324
+      bm25  k=5  acc 0.462
+similarity  k=n  acc 0.260
+similarity  k=3  acc 0.362
+similarity  k=5  acc 0.501
+    oracle  k=n  acc 0.980
+    oracle  k=3  acc 0.976
+    oracle  k=5  acc 0.969
+   learned  k=n  acc 0.794
+   learned  k=3  acc 0.874
+   learned  k=5  acc 0.939
+        gt  k=n  acc 0.570
+        gt  k=3  acc 0.808
+        gt  k=5  acc 0.952
+
+test accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.151
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+        none@k=0    0.131 [0.085, 0.172]         0.122         0.144         0.124   0.000
+      random@k=n    0.255 [0.199, 0.303]         0.237         0.262         0.263   0.234
+      random@k=3    0.342 [0.270, 0.406]         0.336         0.359         0.328   0.382
+      random@k=5    0.480 [0.408, 0.545]         0.461         0.503         0.471   0.581
+        bm25@k=n    0.262 [0.215, 0.300]         0.278         0.241         0.272   0.240
+        bm25@k=3    0.324 [0.251, 0.391]         0.322         0.296         0.359   0.374
+        bm25@k=5    0.462 [0.388, 0.525]         0.454         0.448         0.486   0.563
+  similarity@k=n    0.260 [0.210, 0.299]         0.275         0.259         0.248   0.242
+  similarity@k=3    0.362 [0.299, 0.414]         0.349         0.387         0.344   0.382
+  similarity@k=5    0.501 [0.437, 0.552]         0.488         0.503         0.511   0.577
+      oracle@k=n    0.980 [0.965, 0.990]         0.969         0.984         0.985   1.000
+      oracle@k=3    0.976 [0.961, 0.987]         0.963         0.984         0.978   1.000
+      oracle@k=5    0.969 [0.950, 0.982]         0.953         0.982         0.969   1.000
+     learned@k=n    0.794 [0.735, 0.845]         0.793         0.814         0.771   0.859
+     learned@k=3    0.874 [0.818, 0.917]         0.864         0.877         0.879   0.930
+     learned@k=5    0.939 [0.911, 0.960]         0.915         0.948         0.950   0.980
+          gt@k=n    0.570 [0.495, 0.629]         0.603         0.529         0.588   0.622
+          gt@k=3    0.808 [0.738, 0.860]         0.810         0.806         0.808   0.898
+          gt@k=5    0.952 [0.927, 0.969]         0.946         0.950         0.960   0.990
++ echo OVERNIGHT_DONE
+OVERNIGHT_DONE
