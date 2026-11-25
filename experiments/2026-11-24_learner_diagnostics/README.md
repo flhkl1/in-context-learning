@@ -23,11 +23,39 @@ wide (about ±12 points); differences of a few points between retrievers are not
    oracle memories, the CoT learner uses the true `repeat_last` parameter in 61/61 (val) and 69/69
    (test) steps, against about a third without memories. For `shift`, `vowel_cycle`, `rotate`,
    `drop_front`, `interleave` and `reverse_blocks`, oracle and no memories are about the same.
-   Training longer (15k steps; validation NLL is lowest near 7.5k and then rises) and showing
+   Training longer (15k steps; validation NLL is lowest near step 9.2k and then rises) and showing
    4 examples per memory do not change this.
 
 Next: make in-context parameter inference learnable (a larger learner, training that targets it,
 or easier skills) before running utility labels and retrievers.
+
+## Update 21:40: where memories matter, and interim utility labels
+
+`python experiments/2026-11-24_learner_diagnostics/subset_and_labels.py` prints both tables.
+
+**Test, CoT learner C, k = |N|, all 1,000 test queries** (`results/C_cot_9k/results_test_baselines`):
+
+| Queries | n | none | random | BM25 | similarity | oracle |
+|---|---|---|---|---|---|---|
+| only repeat_last needed | 68 | 33.8 | 41.2 | 36.8 | 39.7 | **97.1** |
+| needed-skill hit rate | | – | 0.10 | 0.07 | 0.16 | 1.00 |
+| repeat_last not needed | 772 | 18.8 | 19.2 | 18.9 | 18.8 | 18.9 |
+| all | 1000 | 18.0 | 18.7 | 18.7 | 18.7 | 24.4 |
+
+Where the learner can read the parameter, the right memory lifts accuracy from about a third to 97%,
+but BM25 and similarity rarely select it, so on that subset retrieval is the bottleneck.
+
+**Interim utility labels** (R = 64, learner C, 722 retriever-split queries labeled on the home GPU so far,
+`results/C_cot_9k/labels_partial`):
+
+| Queries | n | utility AUROC (needed vs. other) | top-utility memory is needed | single-gain AUROC | fit R² |
+|---|---|---|---|---|---|
+| repeat_last among needed | 179 | 0.775 | 99% | 0.813 | 0.72 |
+| repeat_last not needed | 543 | 0.497 | 24% (needed share 25%) | 0.503 | 0.30 |
+
+Utility finds exactly the memories this learner can use, and is at chance where the learner cannot use
+any memory. The full labeling run (3,000 retriever + 300 val queries), learned retrievers and the test
+evaluation are in progress.
 
 ## Runs
 
