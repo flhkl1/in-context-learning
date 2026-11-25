@@ -186,6 +186,9 @@ for step in range(1, args.steps + 1):
                      f"gap {entry['val_nll_none'] - entry['val_nll_oracle']:.4f}")
         free_cuda()
         val_curve.append(entry)
+        learner.model.save_pretrained(Path(args.out))  # checkpoint: resume with --init_adapter
+        Path(args.out, "curve_partial.json").write_text(json.dumps({"args": vars(args), "curve": curve,
+                                                                    "val_curve": val_curve}))
         recent = curve[-args.val_every:]
         print(f"step {step}  train_nll {sum(r['nll'] for r in recent) / len(recent):.4f}  "
               f"hinge {sum(r['hinge'] for r in recent) / len(recent):.4f}  val_nll {val_nll:.4f}{extra}",
