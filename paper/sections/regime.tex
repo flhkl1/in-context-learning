@@ -1,0 +1,79 @@
+% Fine-tuned learner results: the one regime where retrieval works, and the next experiment.
+% Numbers from experiments/2026-11-24_learner_diagnostics/RESULTS.md (branch cot-experiments, 7fd8350)
+% and experiments/2026-11-24_colab_runs/README.md.
+\subsection{Fine-tuned learner: one regime where retrieval works (H1, H2)}
+\label{sec:regime}
+
+\paragraph{Learner.}
+We ran the full pipeline with learner C, a step-by-step learner whose target labels each
+intermediate string with its skill (\texttt{rotate: q r l i f h | vowel\_cycle: q r l e f h}),
+trained for 9{,}000 steps at batch 2. It reaches the no-memory level on held-out combinations (test
+none 18.3\%, uniform guessing 18.5\%), so it executes new compositions. It does \emph{not} read
+most hidden parameters from memories. With oracle memories it uses the true \texttt{repeat\_last}
+parameter in 130 of 130 steps (validation and test pooled), against 31--42\% without memories. For
+the other six parametric skills, oracle and no memories are the same (\texttt{shift}: 6/154 vs.\
+8/154). \texttt{repeat\_last} is the one parameter that can be copied straight off a memory's
+output; the others must be inferred by comparing a memory's input with its output. Our own
+step-by-step learner (Section~\ref{sec:lessons-ft}) shows the same pattern, as do two variants that
+put more evidence into training: 15{,}000 steps, and four examples per memory. So does training with
+the needed step memories in 30\% or 50\% of contexts (\texttt{--p\_oracle}), where the gap between the
+validation NLL without memories and with oracle memories shrank from $+0.029$ to $+0.017$ nats/token
+as training progressed.
+
+\paragraph{The regime: queries whose only needed skill is \texttt{repeat\_last}.}
+In 68 of 1{,}000 test queries the only needed skill is \texttt{repeat\_last}. There, memories decide
+the answer: the oracle lifts accuracy from 33.8\% to 97.1\% (Table~\ref{tab:regime}). On the other
+772 queries without \texttt{repeat\_last}, every method, the oracle included, scores 18.8--19.4\%,
+because this learner cannot use the memories they need.
+
+\begin{table}[h]
+\centering\footnotesize
+\caption{Test accuracy (\%) of learner C at $k{=}|\need|$, by whether memories can help. Hit: the
+fraction of needed skills shown by a selected memory. One seed; Utility vs.\ relevance-trained on the
+68 queries (94.1 vs.\ 88.2) is not a significant difference.}
+\label{tab:regime}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrccccccc@{}}
+\toprule
+Queries & $n$ & none & random & BM25 & simil. & relevance-tr. & \textbf{utility-tr.} & oracle \\
+\midrule
+only \texttt{repeat\_last} needed & 68 & 33.8 & 41.2 & 36.8 & 39.7 & 88.2 & \textbf{94.1} & 97.1 \\
+\quad hit rate & & -- & 0.10 & 0.07 & 0.16 & 0.96 & \textbf{1.00} & 1.00 \\
+\texttt{repeat\_last} not needed & 772 & 18.8 & 19.2 & 18.9 & 18.8 & 19.4 & 19.4 & 18.9 \\
+all & 1{,}000 & 18.0 & 18.7 & 18.7 & 18.7 & 24.1 & \textbf{24.7} & 24.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{In this regime, utility supervision works (H1, H2).}
+Utility labels for all 3{,}000 retriever-split queries ($R{=}64$) rank a needed memory first in
+99\% of the 737 queries that need \texttt{repeat\_last} (AUROC 0.78), and in 24\% elsewhere, which
+is chance (needed memories are about 25\% of a pool). The labels measure what this learner can use,
+not ground-truth relevance. A retriever trained only on these labels, with no ground truth,
+selects the needed memory in every one of the 68 queries and reaches 94.1\%, close to the oracle's
+97.1\%. Similarity (39.7\%) and BM25 (36.8\%) rarely select it, because a needed memory is shown on
+an unrelated input and resembles the query no more than the other 15 memories do. The same
+architecture trained on ground-truth relevance reaches 88.2\%. Over all 1{,}000 queries the utility
+retriever matches the oracle (24.7\% vs.\ 24.4\%) while placing needed memories in context less often
+(hit rate 0.34 vs.\ 0.57 for the relevance-trained retriever), because it concentrates on the
+memories that change this learner's answer.
+
+\paragraph{Scope, and the next experiment.}
+This is one regime: one skill, 7\% of test queries, one seed. Utility-supervised retrieval does
+what we hoped where the learner can use its memories, and it cannot help where the learner cannot.
+For the remaining six parametric skills, retrieval-based memory does not yet work with this learner.
+Our next experiment tests them along two routes.
+\begin{enumerate}[leftmargin=*,itemsep=1pt]
+\item \textbf{A stronger learner.} A larger model (e.g.\ Qwen2.5-1.5B or 3B) with more training
+  compute may learn to infer computed parameters in context. This needs GPUs beyond the free Colab
+  tier, which ran out during this run.
+\item \textbf{Tasks engineered so that memories are readable.} Replace the parametric skills with
+  skills whose parameter appears verbatim in their output, as \texttt{repeat\_last}'s does (append or
+  prepend a letter pair, replace vowels with a letter, insert a letter mid-string, repeat the first
+  letter $n$ times, wrap with a letter), keeping every other property of the testbed: per-query hidden
+  parameters, memories as the only source of them, and no trace of them in the query.
+  \inprogress{This ``visible'' skill set is implemented (\texttt{make\_data.py --skills visible}) and a
+  learner is training on it. After 250 steps its validation NLL gap between no memories and oracle
+  memories is $+0.158$ nats/token, against at most $+0.029$ for every learner on the original skills.
+  The full pipeline on it follows.}
+\end{enumerate}

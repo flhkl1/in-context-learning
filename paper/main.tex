@@ -654,16 +654,7 @@ frozen base learner and base-model features, both the labels and the features ar
 is why the full run uses the fine-tuned learner, its own hidden states as features, and $R{=}128$.
 
 
-\subsection{Fine-tuned learner (H2--H4)}
-\inprogress{The full pipeline (Figure~\ref{fig:pipeline}) is rerunning on Colab with the step-by-step
-learner (Section~\ref{sec:lessons-ft}); it continues past validation only if the learner passes the
-sanity gate. It will produce the
-learner's training and validation NLL curves; test accuracy, needed-skill hit rate and sensitivity at
-$k\in\{|\need|,3,5\}$ for \textbf{none}, \textbf{random}, \textbf{BM25}, \textbf{similarity},
-\textbf{oracle} and the utility-, relevance- and needed-trained retrievers, by overlap tertile and
-$|\need|$; the stress set; and the H3 reruns with the \texttt{oracle} and \texttt{best\_of\_m} hinges.
-For H2, the key comparisons are utility vs.\ relevance-trained retrievers at $k{=}|\need|$, and
-utility vs.\ similarity within each overlap tertile.}
+\input{sections/regime}
 
 % ===================================================================================
 \section{Discussion}
