@@ -16,7 +16,11 @@ own pool and have the same size n, so they differ only in which memories they co
                       S- = another random size-n subset. Label-free.
 
 Every --val_every steps, the NLL on a fixed set of validation queries and contexts is
-added to the curve.
+added to the curve. With --val_oracle it also logs the validation NLL with only the
+needed step memories and with no memories; their gap shows whether the learner reads
+parameters from context. Ground truth is used for this monitor only, never for training.
+
+--init_adapter continues training an existing adapter (fresh optimizer and schedule).
 """
 import argparse
 import json
@@ -50,6 +54,8 @@ p.add_argument("--m", type=int, default=4, help="candidates for best_of_m")
 p.add_argument("--lora_r", type=int, default=16)
 p.add_argument("--val_every", type=int, default=100)
 p.add_argument("--n_val", type=int, default=200)
+p.add_argument("--init_adapter", default=None, help="continue training this LoRA adapter")
+p.add_argument("--val_oracle", action="store_true", help="also log val NLL with needed memories / none")
 p.add_argument("--seed", type=int, default=0)
 args = p.parse_args()
 
@@ -89,9 +95,23 @@ val = read_jsonl(args.val_data)[:args.n_val]
 val_prompts = [build_prompt(q, random_context(q, val_rng)) for q in val]
 val_targets = [target_text(q) for q in val]
 
+
+def oracle_context(q, rng):
+    """The needed step memories in random order (monitoring only)."""
+    mems = [m for m in q["memories"] if m["needed"] and m["kind"] == "step"]
+    rng.shuffle(mems)
+    return mems
+
+
+val_mon = val[:100]  # the oracle monitor uses the first 100 validation queries
+val_oracle_prompts = [build_prompt(q, oracle_context(q, val_rng)) for q in val_mon]
+val_none_prompts = [build_prompt(q, []) for q in val_mon]
+val_mon_targets = val_targets[:len(val_mon)]
+
 lora = LoraConfig(r=args.lora_r, lora_alpha=2 * args.lora_r, lora_dropout=0.05, task_type="CAUSAL_LM",
                   target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"])
-learner = HFLearner.load(args.model, lora_config=lora)
+learner = (HFLearner.load(args.model, adapter=args.init_adapter, trainable=True) if args.init_adapter
+           else HFLearner.load(args.model, lora_config=lora))
 params = [w for w in learner.model.parameters() if w.requires_grad]
 opt = torch.optim.AdamW(params, lr=args.lr)
 sched = get_linear_schedule_with_warmup(opt, args.steps // 20, args.steps)
@@ -134,11 +154,18 @@ for step in range(1, args.steps + 1):
         learner.model.eval()
         free_cuda()
         val_nll = learner.batch_loss(val_prompts, val_targets).mean().item()
+        entry, extra = {"step": step, "val_nll": val_nll}, ""
+        if args.val_oracle:
+            entry["val_nll_oracle"] = learner.batch_loss(val_oracle_prompts, val_mon_targets).mean().item()
+            entry["val_nll_none"] = learner.batch_loss(val_none_prompts, val_mon_targets).mean().item()
+            extra = (f"  oracle {entry['val_nll_oracle']:.4f}  none {entry['val_nll_none']:.4f}  "
+                     f"gap {entry['val_nll_none'] - entry['val_nll_oracle']:.4f}")
         free_cuda()
-        val_curve.append({"step": step, "val_nll": val_nll})
+        val_curve.append(entry)
         recent = curve[-args.val_every:]
         print(f"step {step}  train_nll {sum(r['nll'] for r in recent) / len(recent):.4f}  "
-              f"hinge {sum(r['hinge'] for r in recent) / len(recent):.4f}  val_nll {val_nll:.4f}", flush=True)
+              f"hinge {sum(r['hinge'] for r in recent) / len(recent):.4f}  val_nll {val_nll:.4f}{extra}",
+              flush=True)
 
 out = Path(args.out)
 learner.model.save_pretrained(out)

@@ -7,7 +7,7 @@
 set -x
 ROOT=${1:-/content/drive/MyDrive/icl-retrieval-draft}
 DATA=$ROOT/data_named_steps
-RUN=$ROOT/runs/named_steps_seed0
+RUN=${RUN:-$ROOT/runs/named_steps_seed0}
 N_LABEL=${N_LABEL:-600}      # retriever-split queries to label (val is 300)
 TEST_LIMIT=${TEST_LIMIT:-500} # test queries to evaluate (stress uses 200)
 BS=${BS:-32}

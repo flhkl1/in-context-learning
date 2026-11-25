@@ -39,14 +39,16 @@ class HFLearner(Learner):
 
     @classmethod
     def load(cls, name: str = "Qwen/Qwen2.5-0.5B", adapter: str | None = None,
-             lora_config=None, dtype=None, batch_size: int = 16) -> "HFLearner":
-        """adapter: path of a trained LoRA adapter. lora_config: a fresh adapter to train."""
+             lora_config=None, dtype=None, batch_size: int = 16,
+             trainable: bool = False) -> "HFLearner":
+        """adapter: path of a trained LoRA adapter (trainable=True to keep training it).
+        lora_config: a fresh adapter to train."""
         device = ("cuda" if torch.cuda.is_available()
                   else "mps" if torch.backends.mps.is_available() else "cpu")
         tok = AutoTokenizer.from_pretrained(name)
         model = AutoModelForCausalLM.from_pretrained(name, dtype=dtype or default_dtype()).to(device)
         if adapter:
-            model = PeftModel.from_pretrained(model, adapter)
+            model = PeftModel.from_pretrained(model, adapter, is_trainable=trainable)
         elif lora_config is not None:
             model = get_peft_model(model, lora_config)
         model.eval()
