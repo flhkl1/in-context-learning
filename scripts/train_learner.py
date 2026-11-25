@@ -138,8 +138,12 @@ learner.batch_size = args.eval_batch  # batch size of the no-grad validation pas
 
 
 def free_cuda():
+    """Release cached accelerator memory. On MPS the allocator keeps blocks for every
+    sequence length it has seen; on a 16 GB Mac that grows into swap within ~100 steps."""
     if torch.cuda.is_available():
         torch.cuda.empty_cache()
+    elif torch.backends.mps.is_available():
+        torch.mps.empty_cache()
 
 
 curve, val_curve = [], []
@@ -166,6 +170,8 @@ for step in range(1, args.steps + 1):
     torch.nn.utils.clip_grad_norm_(params, 1.0)
     opt.step()
     sched.step()
+    if torch.backends.mps.is_available() and not torch.cuda.is_available():
+        free_cuda()
     curve.append({"step": step, "nll": step_nll, "hinge": step_hinge})
 
     if step % args.val_every == 0 or step == args.steps:
