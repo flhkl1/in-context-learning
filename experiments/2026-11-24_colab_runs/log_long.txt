@@ -1,0 +1,12 @@
++ ROOT=/content/drive/MyDrive/icl-retrieval-draft
++ DATA=/content/drive/MyDrive/icl-retrieval-draft/data_named_steps
++ OLD=/content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_seed0
++ export RUN=/content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_long_seed0
++ RUN=/content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_long_seed0
++ mkdir -p /content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_long_seed0
++ pip uninstall -y -q torchao
++ '[' -f /content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_long_seed0/learner/curve.json ']'
++ python scripts/train_learner.py --data /content/drive/MyDrive/icl-retrieval-draft/data_named_steps/learner.jsonl --val_data /content/drive/MyDrive/icl-retrieval-draft/data_named_steps/val.jsonl --out /content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_long_seed0/learner --seed 1 --steps 3000 --init_adapter /content/drive/MyDrive/icl-retrieval-draft/runs/named_steps_seed0/learner --val_oracle
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 17684.36it/s]
+step 100  train_nll 0.1567  hinge 0.0000  val_nll 0.2036  oracle 0.2060  none 0.2154  gap 0.0094
+step 200  train_nll 0.2114  hinge 0.0000  val_nll 0.2087  oracle 0.2001  none 0.2178  gap 0.0176

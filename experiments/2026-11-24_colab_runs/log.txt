@@ -1,0 +1,68 @@
++ ROOT=/content/drive/MyDrive/icl-retrieval-draft
++ DATA=/content/drive/MyDrive/icl-retrieval-draft/data_named
++ RUN=/content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0
++ N_LABEL=600
++ TEST_LIMIT=500
++ BS=32
++ mkdir -p /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0
++ pip uninstall -y -q torchao
++ python -c 'import peft'
++ step data
+++ date +%H:%M:%S
++ echo '=== 00:40:12 data'
+=== 00:40:12 data
++ '[' -f /content/drive/MyDrive/icl-retrieval-draft/data_named/test.jsonl ']'
++ step learner
+++ date +%H:%M:%S
++ echo '=== 00:40:12 learner'
+=== 00:40:12 learner
++ '[' -f /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/learner/curve.json ']'
++ python scripts/train_learner.py --data /content/drive/MyDrive/icl-retrieval-draft/data_named/learner.jsonl --val_data /content/drive/MyDrive/icl-retrieval-draft/data_named/val.jsonl --out /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/learner --seed 0
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 5696.43it/s]
+step 100  train_nll 2.0420  hinge 0.0000  val_nll 2.3849
+[W1125 00:47:13.165987510 CUDACachingAllocator.cpp:3934] memory allocation failed with OOM on device 0 while trying to allocate 69206016 bytes (free: 60620800, total: 15637086208).
+step 200  train_nll 1.6738  hinge 0.0000  val_nll 2.3148
+step 300  train_nll 1.5195  hinge 0.0000  val_nll 2.2154
+step 400  train_nll 1.5233  hinge 0.0000  val_nll 2.2170
+step 500  train_nll 1.4459  hinge 0.0000  val_nll 2.1549
+step 600  train_nll 1.2966  hinge 0.0000  val_nll 2.2150
+step 700  train_nll 1.2381  hinge 0.0000  val_nll 2.1842
+step 800  train_nll 1.2305  hinge 0.0000  val_nll 2.1836
+step 900  train_nll 1.1862  hinge 0.0000  val_nll 2.1253
+step 1000  train_nll 1.1484  hinge 0.0000  val_nll 2.0830
+step 1100  train_nll 1.1202  hinge 0.0000  val_nll 2.1022
+step 1200  train_nll 1.1195  hinge 0.0000  val_nll 2.0896
+step 1300  train_nll 1.0422  hinge 0.0000  val_nll 2.0606
+step 1400  train_nll 1.0014  hinge 0.0000  val_nll 2.0435
+step 1500  train_nll 0.9848  hinge 0.0000  val_nll 2.0424
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+saved /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/learner
++ step sanity: none / random / oracle on val
+++ date +%H:%M:%S
++ echo '=== 02:00:26 sanity: none / random / oracle on val'
+=== 02:00:26 sanity: none / random / oracle on val
++ '[' -f /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/results_val_sanity/summary.json ']'
++ python scripts/evaluate.py --data_dir /content/drive/MyDrive/icl-retrieval-draft/data_named --run /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0 --split val --retrievers none random oracle --k n 3 --limit 300 --out /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/results_val_sanity
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 15800.83it/s]
+      none  k=0  acc 0.023
+    random  k=n  acc 0.017
+    random  k=3  acc 0.023
+    oracle  k=n  acc 0.013
+    oracle  k=3  acc 0.020
+
+val accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.244
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+        none@k=0    0.023 [0.000, 0.060]         0.011         0.035         0.021   0.000
+      random@k=n    0.017 [0.000, 0.043]         0.000         0.035         0.010   0.245
+      random@k=3    0.023 [0.000, 0.060]         0.000         0.044         0.021   0.407
+      oracle@k=n    0.013 [0.000, 0.034]         0.000         0.035         0.000   1.000
+      oracle@k=3    0.020 [0.000, 0.052]         0.000         0.044         0.010   1.000
++ step feature gate
+++ date +%H:%M:%S
++ echo '=== 02:04:10 feature gate'
+=== 02:04:10 feature gate
++ for F in learner cross
++ '[' -f /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/gate_learner/retriever_needed_curve.json ']'
++ python scripts/train_retriever.py --data_dir /content/drive/MyDrive/icl-retrieval-draft/data_named --run /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0 --target needed --features learner --out /content/drive/MyDrive/icl-retrieval-draft/runs/named_seed0/gate_learner/retriever_needed.pt
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 18834.17it/s]
+epoch 10  train_kl 0.6506  val_kl 0.9299
