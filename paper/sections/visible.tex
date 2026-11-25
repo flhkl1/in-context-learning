@@ -126,6 +126,15 @@ wins at $k{=}|\need|$ for every seed (by 24.8, 22.2 and 13.2 points, each interv
 At $k{=}3$ it wins by 5.2, 6.6 and 1.6 points, and the last interval includes zero. Utility
 supervision is also the more stable target across retriever seeds.
 
+\paragraph{The advantage over relevance shrinks as $k$ grows, as H2 predicts.}
+On all 1{,}000 test queries, with $k$ extended to 5, the utility-trained retriever beats the
+relevance-trained one by 22.4 points at $k{=}|\need|$ ([13.9, 30.9]; 79.4\% vs.\ 57.0\%) and 6.6
+points at $k{=}3$ ([3.1, 10.7]; 87.4\% vs.\ 80.8\%). At $k{=}5$ the two tie, at 93.9\% and 95.2\%
+(difference $-1.3$, [$-3.4$, 0.7]), close to the oracle's 96.9\%. Similarity reaches 26.0, 36.2 and
+50.1\% at the three budgets. Utility supervision pays off when the context budget is tight, where
+choosing which relevant memory to show matters. Once the budget holds most relevant memories,
+knowing relevance is enough.
+
 The gap comes from which relevant memories each retriever prefers. A memory is relevant if it
 shows any skill of the task, including a parameter-free one such as \texttt{reverse}, which the
 learner already knows and which carries no hidden parameter. At $k{=}|\need|$, 22.7\% of the

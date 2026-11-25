@@ -52,7 +52,8 @@ similarity 0.48). A retriever trained only on these labels reaches 80.0--81.8\% 
 skill combinations at $k{=}|\need|$, against 27.0\% for similarity, 55.2--68.6\% for the same retriever
 trained on ground-truth relevance, 87.4\% for one trained on the needed memories, and 98.4\% for the
 oracle. Its advantage over relevance comes from avoiding relevant memories that carry nothing the
-learner lacks. It is also unaffected by forced surface overlap, which moves BM25 from 91\% to 9\%.
+learner lacks, and it disappears at $k{=}5$, where both retrievers come within a few points of the
+oracle. It is also unaffected by forced surface overlap, which moves BM25 from 91\% to 9\%.
 Ranges are over three retriever seeds; all results use one learner seed.
 \end{abstract}
 
