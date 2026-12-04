@@ -20,7 +20,7 @@ Utility for each variant: the same least-squares fit as `utility.fit_utility(mas
 - Learner: base `Qwen/Qwen2.5-0.5B` + adapter `models/visible_learner_seed0`.
 - Data: `python scripts/make_data.py --out data/visible_steps --mode named --steps --skills visible --seed 0`.
 - Queries: the first **200** of `retriever.jsonl`.
-- Subsets: reuse the saved Bernoulli(½) masks so variants are paired. Download `labels_retriever.jsonl` (the GitHub release, or ask Jack) and use `utility.ints_to_masks(row["masks"], 16)`. Variants A and B use all R = 128 masks. Variant C uses the **first 64** (generation is slow).
+- Subsets: reuse the saved Bernoulli(½) masks so variants are paired. Read `experiments/2026-12-03_matched/learner0/labels/labels_retriever.jsonl.gz` (gunzip first) and use `utility.ints_to_masks(row["masks"], 16)`. Variants A and B use all R = 128 masks. Variant C uses the **first 64** (generation is slow).
 - Memory order in the prompt: **ascending index** for every variant (deterministic, identical across variants).
 
 ## Implementation
