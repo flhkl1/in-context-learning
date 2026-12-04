@@ -1,108 +1,82 @@
-"""Main table for the matched retriever comparison (docs/analysis_plan_v2.md).
+"""Main table for the matched retriever comparison (docs/analysis_plan_v2.md), pooled over learners.
 
-Reads runs/local/visible/matched/results_k{K}_s{SEED}/per_query.jsonl and the sanity lines in
-runs/local/visible/results_test_full. For each retriever and k: accuracy averaged over retriever seeds,
-the seed range, coverage (fraction of needed skills shown) and duplicate rate (a needed parameter
-shown twice). Contrasts: seed-averaged per-query difference, 95% paired cluster bootstrap over skill
-combinations (2,000 resamples), overall and split by whether the task has a parameter-free skill.
+Reads the archived per-query results in experiments/2026-12-03_matched/learner*/ (see paper/pooled.py).
+Accuracy per query is averaged over each learner's retriever seeds, then over learners. Contrasts are the
+pooled per-query difference, with a 95% paired cluster bootstrap over the 40 held-out skill combinations
+(2,000 resamples), overall and split by whether the task has a parameter-free skill.
 
-  python paper/matched_table.py            # prints the table, writes paper/results/matched.json
+  python paper/matched_table.py      # prints the tables, writes paper/results/matched.json
 """
 import collections
 import json
-from pathlib import Path
 
 import numpy as np
 
-from icl_retrieval.tasks import is_parametric, read_jsonl
+from icl_retrieval.tasks import is_parametric
+from pooled import ROOT, learners, pooled, read_jsonl
 
-ROOT = Path(__file__).resolve().parent.parent
-RUN = ROOT / "runs/local/visible"
 TEST = {q["id"]: q for q in read_jsonl(ROOT / "data/visible_steps/test.jsonl")}
-TRAINED = ["utility", "single", "relevant", "needed"]
-SANITY = {"none": "none", "random": "random", "bm25": "BM25", "similarity": "similarity", "oracle": "oracle"}
+KS = ["n", "1", "2", "3", "4", "5"]
+ORDER = ["utility", "single", "relevant", "needed", "skillrule", "similarity", "bm25", "random", "oracle", "none"]
 
 
-def combo(q):
-    return "+".join(sorted(q["task"]))
-
-
-def has_free(q):
-    return any(not is_parametric(s) for s in q["task"])
-
-
-def duplicate(q, sel):
-    """True if two selected memories show the same needed skill."""
-    seen = collections.Counter(s for i in sel for s in q["memories"][i]["skills"] if s in q["needed"])
-    return any(c > 1 for c in seen.values())
-
-
-def load():
-    """acc[(retriever, k)][seed][qid] = row"""
-    out = collections.defaultdict(dict)
-    for f in sorted((RUN / "matched").glob("results_k*_s[0-9]*/per_query.jsonl")):
-        seed = int(f.parent.name.rsplit("_s", 1)[1])
-        for r in read_jsonl(f):
-            out[(r["retriever"], r["k"])].setdefault(seed, {})[r["id"]] = r
-    full = RUN / "results_test_full/per_query.jsonl"
-    if full.exists():
-        for r in read_jsonl(full):
-            if r["retriever"] in SANITY:
-                out[(r["retriever"], r["k"])].setdefault(0, {})[r["id"]] = r
-    for f in sorted((RUN / "matched").glob("results_k*_sanity/per_query.jsonl")):
-        for r in read_jsonl(f):
-            out[(r["retriever"], r["k"])].setdefault(0, {})[r["id"]] = r
-    return out
-
-
-def seed_mean(runs, key="acc"):
-    ids = set.intersection(*(set(v) for v in runs.values()))
-    return {i: np.mean([runs[s][i][key] for s in runs]) for i in ids}
+def has_free(i):
+    return any(not is_parametric(s) for s in TEST[i]["task"])
 
 
 def boot(diff, ids, n=2000):
     cl = collections.defaultdict(list)
     for i in ids:
-        cl[combo(TEST[i])].append(diff[i])
+        cl["+".join(sorted(TEST[i]["task"]))].append(diff[i])
     keys = list(cl)
     rng = np.random.default_rng(0)
-    stats = []
-    for _ in range(n):
-        pick = rng.choice(len(keys), len(keys))
-        stats.append(np.mean(np.concatenate([cl[keys[j]] for j in pick])))
+    stats = [np.mean(np.concatenate([cl[keys[j]] for j in rng.choice(len(keys), len(keys))])) for _ in range(n)]
     return float(np.mean([diff[i] for i in ids])), float(np.percentile(stats, 2.5)), float(np.percentile(stats, 97.5))
 
 
 def main():
-    data = load()
-    result = {"rows": {}, "contrasts": {}}
-    print(f"{'retriever':>12} {'k':>2} {'seeds':>5} {'acc':>6} {'range':>13} {'cover':>6} {'dup':>5}")
-    for (name, k), runs in sorted(data.items(), key=lambda x: (x[0][1], x[0][0])):
-        accs = [np.mean([r["acc"] for r in v.values()]) for v in runs.values()]
-        rows = [r for v in runs.values() for r in v.values()]
-        cover = np.mean([r["hit"] for r in rows])
-        dup = np.mean([duplicate(TEST[r["id"]], r["selected"]) for r in rows])
-        result["rows"][f"{name}@{k}"] = {"acc": float(np.mean(accs)), "min": float(min(accs)),
-                                        "max": float(max(accs)), "seeds": len(runs),
-                                        "coverage": float(cover), "duplicate_rate": float(dup)}
-        print(f"{name:>12} {k:>2} {len(runs):>5} {np.mean(accs)*100:6.1f} "
-              f"[{min(accs)*100:5.1f},{max(accs)*100:5.1f}] {cover:6.3f} {dup:5.3f}")
-    print()
-    for k in ["n", "1", "2", "3", "4", "5"]:
-        if ("utility", k) not in data:
+    by_learner = learners()
+    acc, count = pooled(by_learner)
+    names = sorted({n for k in acc for n in acc[k]}, key=lambda n: ORDER.index(n) if n in ORDER else 99)
+    ks = [k for k in KS if k in acc] + (["0"] if "0" in acc else [])
+    result = {"learners": list(by_learner), "accuracy": {}, "per_learner": {}, "contrasts": {}}
+
+    print(f"Accuracy (%), pooled over {len(by_learner)} learners: {', '.join(by_learner)}  [learners per cell]")
+    print(f"{'retriever':>11} " + " ".join(f"{'k=' + k:>12}" for k in ks))
+    for n in names:
+        cells = []
+        for k in ks:
+            if n in acc.get(k, {}):
+                m = 100 * np.mean(list(acc[k][n].values()))
+                result["accuracy"][f"{n}@{k}"] = {"acc": m, "learners": count[(k, n)]}
+                cells.append(f"{m:6.1f} [{count[(k, n)]}]")
+            else:
+                cells.append("")
+        print(f"{n:>11} " + " ".join(f"{c:>12}" for c in cells))
+
+    print("\nPer learner, k=|N|:")
+    for name, a in by_learner.items():
+        row = {n: 100 * np.mean(list(a["n"][n].values())) for n in names if "n" in a and n in a["n"]}
+        result["per_learner"][name] = row
+        print(f"  {name}: " + ", ".join(f"{n} {v:.1f}" for n, v in row.items()))
+
+    print("\nContrasts (points), pooled; 95% paired cluster bootstrap over skill combinations")
+    for k in ks:
+        if "utility" not in acc.get(k, {}):
             continue
-        u = seed_mean(data[("utility", k)])
-        for other in ["single", "relevant", "needed", "skillrule", "similarity"]:
-            if (other, k) not in data:
+        u = acc[k]["utility"]
+        for other in ["single", "relevant", "needed", "skillrule", "similarity", "oracle"]:
+            if other not in acc[k]:
                 continue
-            o = seed_mean(data[(other, k)])
+            o = acc[k][other]
             ids = sorted(set(u) & set(o))
             diff = {i: u[i] - o[i] for i in ids}
-            for part, sub in [("all", ids), ("with parameter-free skill", [i for i in ids if has_free(TEST[i])]),
-                              ("no parameter-free skill", [i for i in ids if not has_free(TEST[i])])]:
+            for part, sub in [("all", ids), ("with param-free skill", [i for i in ids if has_free(i)]),
+                              ("no param-free skill", [i for i in ids if not has_free(i)])]:
                 m, lo, hi = boot(diff, sub)
-                result["contrasts"][f"utility-{other}@{k}|{part}"] = {"diff": m, "lo": lo, "hi": hi, "n": len(sub)}
-                print(f"k={k:>2} utility - {other:<10} {part:<26} {m*100:+6.1f} [{lo*100:+6.1f}, {hi*100:+6.1f}]  n={len(sub)}")
+                result["contrasts"][f"utility-{other}@{k}|{part}"] = {"diff": 100 * m, "lo": 100 * lo,
+                                                                     "hi": 100 * hi, "n": len(sub)}
+                print(f"  k={k:>2} utility − {other:<10} {part:<22} {100 * m:+6.1f} [{100 * lo:+6.1f}, {100 * hi:+6.1f}]")
     out = ROOT / "paper/results/matched.json"
     out.write_text(json.dumps(result, indent=2))
     print(f"\nwrote {out}")

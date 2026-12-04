@@ -1,781 +1,808 @@
 {
-  "rows": {
-    "none@0": {
-      "acc": 0.131,
-      "min": 0.131,
-      "max": 0.131,
-      "seeds": 1,
-      "coverage": 0.0,
-      "duplicate_rate": 0.0
-    },
-    "oracle@1": {
-      "acc": 0.514,
-      "min": 0.514,
-      "max": 0.514,
-      "seeds": 1,
-      "coverage": 0.6566666666666667,
-      "duplicate_rate": 0.0
-    },
-    "relevant@1": {
-      "acc": 0.359,
-      "min": 0.318,
-      "max": 0.384,
-      "seeds": 3,
-      "coverage": 0.43266666666666664,
-      "duplicate_rate": 0.0
-    },
-    "similarity@1": {
-      "acc": 0.22,
-      "min": 0.22,
-      "max": 0.22,
-      "seeds": 1,
-      "coverage": 0.13716666666666666,
-      "duplicate_rate": 0.0
-    },
-    "single@1": {
-      "acc": 0.5503333333333332,
-      "min": 0.541,
-      "max": 0.566,
-      "seeds": 3,
-      "coverage": 0.6825555555555556,
-      "duplicate_rate": 0.0
+  "learners": [
+    "learner 1",
+    "learner 2"
+  ],
+  "accuracy": {
+    "utility@n": {
+      "acc": 78.83666666666666,
+      "learners": 2
     },
     "utility@1": {
-      "acc": 0.523,
-      "min": 0.52,
-      "max": 0.527,
-      "seeds": 3,
-      "coverage": 0.6438888888888888,
-      "duplicate_rate": 0.0
-    },
-    "oracle@2": {
-      "acc": 0.87,
-      "min": 0.87,
-      "max": 0.87,
-      "seeds": 1,
-      "coverage": 0.9493333333333333,
-      "duplicate_rate": 0.304
-    },
-    "relevant@2": {
-      "acc": 0.5876666666666667,
-      "min": 0.559,
-      "max": 0.623,
-      "seeds": 3,
-      "coverage": 0.6903888888888889,
-      "duplicate_rate": 0.29
-    },
-    "similarity@2": {
-      "acc": 0.283,
-      "min": 0.283,
-      "max": 0.283,
-      "seeds": 1,
-      "coverage": 0.266,
-      "duplicate_rate": 0.022
-    },
-    "single@2": {
-      "acc": 0.7536666666666667,
-      "min": 0.746,
-      "max": 0.766,
-      "seeds": 3,
-      "coverage": 0.858,
-      "duplicate_rate": 0.5276666666666666
+      "acc": 52.033333333333346,
+      "learners": 2
     },
     "utility@2": {
-      "acc": 0.7796666666666668,
-      "min": 0.772,
-      "max": 0.792,
-      "seeds": 3,
-      "coverage": 0.8586111111111112,
-      "duplicate_rate": 0.402
-    },
-    "bm25@3": {
-      "acc": 0.324,
-      "min": 0.324,
-      "max": 0.324,
-      "seeds": 1,
-      "coverage": 0.3745,
-      "duplicate_rate": 0.09
-    },
-    "needed@3": {
-      "acc": 0.8366,
-      "min": 0.801,
-      "max": 0.855,
-      "seeds": 5,
-      "coverage": 0.9291333333333334,
-      "duplicate_rate": 0.7778
-    },
-    "oracle@3": {
-      "acc": 0.976,
-      "min": 0.976,
-      "max": 0.976,
-      "seeds": 1,
-      "coverage": 1.0,
-      "duplicate_rate": 0.776
-    },
-    "random@3": {
-      "acc": 0.342,
-      "min": 0.342,
-      "max": 0.342,
-      "seeds": 1,
-      "coverage": 0.382,
-      "duplicate_rate": 0.085
-    },
-    "relevant@3": {
-      "acc": 0.7412,
-      "min": 0.717,
-      "max": 0.768,
-      "seeds": 5,
-      "coverage": 0.8339,
-      "duplicate_rate": 0.5722
-    },
-    "similarity@3": {
-      "acc": 0.362,
-      "min": 0.362,
-      "max": 0.362,
-      "seeds": 1,
-      "coverage": 0.3823333333333333,
-      "duplicate_rate": 0.062
-    },
-    "single@3": {
-      "acc": 0.8681999999999999,
-      "min": 0.857,
-      "max": 0.875,
-      "seeds": 5,
-      "coverage": 0.9393,
-      "duplicate_rate": 0.781
-    },
-    "skillrule@3": {
-      "acc": 0.799,
-      "min": 0.799,
-      "max": 0.799,
-      "seeds": 1,
-      "coverage": 0.8876666666666666,
-      "duplicate_rate": 0.911
+      "acc": 77.25,
+      "learners": 2
     },
     "utility@3": {
-      "acc": 0.8737999999999999,
-      "min": 0.868,
-      "max": 0.879,
-      "seeds": 5,
-      "coverage": 0.9321666666666668,
-      "duplicate_rate": 0.6914
-    },
-    "oracle@4": {
-      "acc": 0.975,
-      "min": 0.975,
-      "max": 0.975,
-      "seeds": 1,
-      "coverage": 1.0,
-      "duplicate_rate": 0.928
-    },
-    "relevant@4": {
-      "acc": 0.8353333333333333,
-      "min": 0.819,
-      "max": 0.861,
-      "seeds": 3,
-      "coverage": 0.9095,
-      "duplicate_rate": 0.7356666666666667
-    },
-    "similarity@4": {
-      "acc": 0.439,
-      "min": 0.439,
-      "max": 0.439,
-      "seeds": 1,
-      "coverage": 0.4913333333333333,
-      "duplicate_rate": 0.115
-    },
-    "single@4": {
-      "acc": 0.9233333333333335,
-      "min": 0.921,
-      "max": 0.925,
-      "seeds": 3,
-      "coverage": 0.9724444444444443,
-      "duplicate_rate": 0.8526666666666667
+      "acc": 86.82333333333332,
+      "learners": 2
     },
     "utility@4": {
-      "acc": 0.9276666666666666,
-      "min": 0.922,
-      "max": 0.932,
-      "seeds": 3,
-      "coverage": 0.9692222222222222,
-      "duplicate_rate": 0.789
-    },
-    "bm25@5": {
-      "acc": 0.462,
-      "min": 0.462,
-      "max": 0.462,
-      "seeds": 1,
-      "coverage": 0.563,
-      "duplicate_rate": 0.234
-    },
-    "needed@5": {
-      "acc": 0.9383999999999999,
-      "min": 0.927,
-      "max": 0.945,
-      "seeds": 5,
-      "coverage": 0.9855666666666668,
-      "duplicate_rate": 0.9008
-    },
-    "oracle@5": {
-      "acc": 0.969,
-      "min": 0.969,
-      "max": 0.969,
-      "seeds": 1,
-      "coverage": 1.0,
-      "duplicate_rate": 0.928
-    },
-    "random@5": {
-      "acc": 0.48,
-      "min": 0.48,
-      "max": 0.48,
-      "seeds": 1,
-      "coverage": 0.5805,
-      "duplicate_rate": 0.258
-    },
-    "relevant@5": {
-      "acc": 0.9040000000000001,
-      "min": 0.879,
-      "max": 0.923,
-      "seeds": 5,
-      "coverage": 0.9540333333333334,
-      "duplicate_rate": 0.8238
-    },
-    "similarity@5": {
-      "acc": 0.501,
-      "min": 0.501,
-      "max": 0.501,
-      "seeds": 1,
-      "coverage": 0.5768333333333333,
-      "duplicate_rate": 0.17
-    },
-    "single@5": {
-      "acc": 0.9568,
-      "min": 0.952,
-      "max": 0.961,
-      "seeds": 5,
-      "coverage": 0.9903666666666668,
-      "duplicate_rate": 0.8762
-    },
-    "skillrule@5": {
-      "acc": 0.94,
-      "min": 0.94,
-      "max": 0.94,
-      "seeds": 1,
-      "coverage": 0.9851666666666666,
-      "duplicate_rate": 0.926
+      "acc": 92.33333333333333,
+      "learners": 2
     },
     "utility@5": {
-      "acc": 0.9484,
-      "min": 0.941,
-      "max": 0.954,
-      "seeds": 5,
-      "coverage": 0.9832333333333332,
-      "duplicate_rate": 0.8392
-    },
-    "bm25@n": {
-      "acc": 0.262,
-      "min": 0.262,
-      "max": 0.262,
-      "seeds": 1,
-      "coverage": 0.24049999999999996,
-      "duplicate_rate": 0.032
-    },
-    "needed@n": {
-      "acc": 0.7352000000000001,
-      "min": 0.698,
-      "max": 0.768,
-      "seeds": 5,
-      "coverage": 0.8551333333333334,
-      "duplicate_rate": 0.3268
-    },
-    "oracle@n": {
-      "acc": 0.98,
-      "min": 0.98,
-      "max": 0.98,
-      "seeds": 1,
-      "coverage": 1.0,
-      "duplicate_rate": 0.0
-    },
-    "random@n": {
-      "acc": 0.255,
-      "min": 0.255,
-      "max": 0.255,
-      "seeds": 1,
-      "coverage": 0.23399999999999996,
-      "duplicate_rate": 0.041
-    },
-    "relevant@n": {
-      "acc": 0.5391999999999999,
-      "min": 0.506,
-      "max": 0.587,
-      "seeds": 5,
-      "coverage": 0.6057,
-      "duplicate_rate": 0.2764
-    },
-    "similarity@n": {
-      "acc": 0.26,
-      "min": 0.26,
-      "max": 0.26,
-      "seeds": 1,
-      "coverage": 0.24233333333333332,
-      "duplicate_rate": 0.032
+      "acc": 94.68666666666667,
+      "learners": 2
     },
     "single@n": {
-      "acc": 0.7806000000000001,
-      "min": 0.765,
-      "max": 0.801,
-      "seeds": 5,
-      "coverage": 0.8706,
-      "duplicate_rate": 0.3414
+      "acc": 78.26333333333334,
+      "learners": 2
+    },
+    "single@1": {
+      "acc": 54.666666666666664,
+      "learners": 2
+    },
+    "single@2": {
+      "acc": 75.58333333333333,
+      "learners": 2
+    },
+    "single@3": {
+      "acc": 86.64333333333335,
+      "learners": 2
+    },
+    "single@4": {
+      "acc": 92.28333333333335,
+      "learners": 2
+    },
+    "single@5": {
+      "acc": 95.77333333333333,
+      "learners": 2
+    },
+    "relevant@n": {
+      "acc": 54.44333333333334,
+      "learners": 2
+    },
+    "relevant@1": {
+      "acc": 34.65,
+      "learners": 2
+    },
+    "relevant@2": {
+      "acc": 58.916666666666664,
+      "learners": 2
+    },
+    "relevant@3": {
+      "acc": 74.49333333333333,
+      "learners": 2
+    },
+    "relevant@4": {
+      "acc": 84.15,
+      "learners": 2
+    },
+    "relevant@5": {
+      "acc": 90.28333333333333,
+      "learners": 2
+    },
+    "needed@n": {
+      "acc": 73.40999999999998,
+      "learners": 2
+    },
+    "needed@1": {
+      "acc": 51.63333333333333,
+      "learners": 1
+    },
+    "needed@2": {
+      "acc": 71.56666666666668,
+      "learners": 1
+    },
+    "needed@3": {
+      "acc": 83.58,
+      "learners": 2
+    },
+    "needed@4": {
+      "acc": 89.9,
+      "learners": 1
+    },
+    "needed@5": {
+      "acc": 93.63666666666667,
+      "learners": 2
     },
     "skillrule@n": {
-      "acc": 0.663,
-      "min": 0.663,
-      "max": 0.663,
-      "seeds": 1,
-      "coverage": 0.7881666666666668,
-      "duplicate_rate": 0.498
+      "acc": 66.3,
+      "learners": 1
     },
-    "utility@n": {
-      "acc": 0.7954,
-      "min": 0.778,
-      "max": 0.816,
-      "seeds": 5,
-      "coverage": 0.8582666666666667,
-      "duplicate_rate": 0.27
+    "skillrule@3": {
+      "acc": 79.9,
+      "learners": 1
+    },
+    "skillrule@5": {
+      "acc": 94.0,
+      "learners": 1
+    },
+    "similarity@n": {
+      "acc": 25.15,
+      "learners": 2
+    },
+    "similarity@1": {
+      "acc": 20.9,
+      "learners": 2
+    },
+    "similarity@2": {
+      "acc": 28.000000000000004,
+      "learners": 2
+    },
+    "similarity@3": {
+      "acc": 36.15,
+      "learners": 2
+    },
+    "similarity@4": {
+      "acc": 43.6,
+      "learners": 2
+    },
+    "similarity@5": {
+      "acc": 50.4,
+      "learners": 2
+    },
+    "bm25@n": {
+      "acc": 26.200000000000003,
+      "learners": 1
+    },
+    "bm25@3": {
+      "acc": 32.4,
+      "learners": 1
+    },
+    "bm25@5": {
+      "acc": 46.2,
+      "learners": 1
+    },
+    "random@n": {
+      "acc": 25.5,
+      "learners": 1
+    },
+    "random@3": {
+      "acc": 34.2,
+      "learners": 1
+    },
+    "random@5": {
+      "acc": 48.0,
+      "learners": 1
+    },
+    "oracle@n": {
+      "acc": 97.6,
+      "learners": 2
+    },
+    "oracle@1": {
+      "acc": 51.449999999999996,
+      "learners": 2
+    },
+    "oracle@2": {
+      "acc": 86.6,
+      "learners": 2
+    },
+    "oracle@3": {
+      "acc": 97.39999999999999,
+      "learners": 2
+    },
+    "oracle@4": {
+      "acc": 97.35000000000001,
+      "learners": 2
+    },
+    "oracle@5": {
+      "acc": 97.25,
+      "learners": 2
+    },
+    "none@0": {
+      "acc": 13.25,
+      "learners": 2
+    }
+  },
+  "per_learner": {
+    "learner 1": {
+      "utility": 79.54,
+      "single": 78.06,
+      "relevant": 53.92,
+      "needed": 73.52000000000001,
+      "skillrule": 66.3,
+      "similarity": 26.0,
+      "bm25": 26.200000000000003,
+      "random": 25.5,
+      "oracle": 98.0
+    },
+    "learner 2": {
+      "utility": 78.13333333333333,
+      "single": 78.46666666666667,
+      "relevant": 54.966666666666676,
+      "needed": 73.3,
+      "similarity": 24.3,
+      "oracle": 97.2
     }
   },
   "contrasts": {
     "utility-single@n|all": {
-      "diff": 0.0148,
-      "lo": -0.006979364208004789,
-      "hi": 0.04016420287780084,
+      "diff": 0.5733333333333333,
+      "lo": -1.8233933219362692,
+      "hi": 3.3078321977551743,
       "n": 1000
     },
-    "utility-single@n|with parameter-free skill": {
-      "diff": -0.004304635761589402,
-      "lo": -0.02694095825300662,
-      "hi": 0.02547205468845511,
+    "utility-single@n|with param-free skill": {
+      "diff": -0.6843267108167772,
+      "lo": -2.8115177172242762,
+      "hi": 1.6700960704257755,
       "n": 604
     },
-    "utility-single@n|no parameter-free skill": {
-      "diff": 0.043939393939393945,
-      "lo": 0.009192146136563452,
-      "hi": 0.07267500479202606,
+    "utility-single@n|no param-free skill": {
+      "diff": 2.4915824915824913,
+      "lo": -2.8816941106660736,
+      "hi": 7.491723430747818,
       "n": 396
     },
     "utility-relevant@n|all": {
-      "diff": 0.2562,
-      "lo": 0.2018032311988894,
-      "hi": 0.31852855434427735,
+      "diff": 24.393333333333334,
+      "lo": 18.245819347683263,
+      "hi": 30.921742771182547,
       "n": 1000
     },
-    "utility-relevant@n|with parameter-free skill": {
-      "diff": 0.3437086092715232,
-      "lo": 0.28510021873135816,
-      "hi": 0.4003578549804971,
+    "utility-relevant@n|with param-free skill": {
+      "diff": 34.43156732891832,
+      "lo": 28.99706353218739,
+      "hi": 39.96013455701102,
       "n": 604
     },
-    "utility-relevant@n|no parameter-free skill": {
-      "diff": 0.12272727272727275,
-      "lo": 0.09090655862243606,
-      "hi": 0.15177336626139817,
+    "utility-relevant@n|no param-free skill": {
+      "diff": 9.082491582491583,
+      "lo": 5.72592675468039,
+      "hi": 12.298686581181839,
       "n": 396
     },
     "utility-needed@n|all": {
-      "diff": 0.060200000000000004,
-      "lo": 0.029339069451817145,
-      "hi": 0.094450010488777,
+      "diff": 5.426666666666667,
+      "lo": 2.5926666053163605,
+      "hi": 8.45755542980881,
       "n": 1000
     },
-    "utility-needed@n|with parameter-free skill": {
-      "diff": 0.03278145695364239,
-      "lo": 0.0012765306704707532,
-      "hi": 0.07661853289605783,
+    "utility-needed@n|with param-free skill": {
+      "diff": 3.1015452538631347,
+      "lo": 0.3000630657854976,
+      "hi": 7.282745098039213,
       "n": 604
     },
-    "utility-needed@n|no parameter-free skill": {
-      "diff": 0.10202020202020201,
-      "lo": 0.058735227272727265,
-      "hi": 0.1338377784082848,
+    "utility-needed@n|no param-free skill": {
+      "diff": 8.973063973063972,
+      "lo": 4.844206314669761,
+      "hi": 11.8189022112655,
       "n": 396
     },
     "utility-skillrule@n|all": {
-      "diff": 0.13240000000000002,
-      "lo": 0.06549616366207715,
-      "hi": 0.21229909136612302,
+      "diff": 12.536666666666669,
+      "lo": 6.093186594425479,
+      "hi": 20.056564307144438,
       "n": 1000
     },
-    "utility-skillrule@n|with parameter-free skill": {
-      "diff": 0.029801324503311258,
-      "lo": -0.0022064963118548215,
-      "hi": 0.07544152046783625,
+    "utility-skillrule@n|with param-free skill": {
+      "diff": 3.7527593818984544,
+      "lo": 0.14919557566616387,
+      "hi": 8.755656718717889,
       "n": 604
     },
-    "utility-skillrule@n|no parameter-free skill": {
-      "diff": 0.28888888888888886,
-      "lo": 0.19154196663740122,
-      "hi": 0.394762624566118,
+    "utility-skillrule@n|no param-free skill": {
+      "diff": 25.934343434343436,
+      "lo": 17.017177309267407,
+      "hi": 35.955424495355174,
       "n": 396
     },
     "utility-similarity@n|all": {
-      "diff": 0.5354,
-      "lo": 0.49284154837978983,
-      "hi": 0.5791689814814814,
+      "diff": 53.686666666666675,
+      "lo": 49.87608899403034,
+      "hi": 57.3859449700517,
       "n": 1000
     },
-    "utility-similarity@n|with parameter-free skill": {
-      "diff": 0.5298013245033113,
-      "lo": 0.48188184931506856,
-      "hi": 0.5700094936708859,
+    "utility-similarity@n|with param-free skill": {
+      "diff": 54.663355408388526,
+      "lo": 49.616066262129706,
+      "hi": 58.80462516653231,
       "n": 604
     },
-    "utility-similarity@n|no parameter-free skill": {
-      "diff": 0.5439393939393938,
-      "lo": 0.461530612244898,
-      "hi": 0.6241509522469275,
+    "utility-similarity@n|no param-free skill": {
+      "diff": 52.196969696969695,
+      "lo": 45.555322128851536,
+      "hi": 58.35769728956425,
+      "n": 396
+    },
+    "utility-oracle@n|all": {
+      "diff": -18.763333333333332,
+      "lo": -23.91542877790268,
+      "hi": -14.172447038083952,
+      "n": 1000
+    },
+    "utility-oracle@n|with param-free skill": {
+      "diff": -12.886313465783667,
+      "lo": -18.181137038929577,
+      "hi": -9.047588085949595,
+      "n": 604
+    },
+    "utility-oracle@n|no param-free skill": {
+      "diff": -27.727272727272727,
+      "lo": -36.75470452069717,
+      "hi": -20.965293315277126,
       "n": 396
     },
     "utility-single@1|all": {
-      "diff": -0.027333333333333334,
-      "lo": -0.04456922164237414,
-      "hi": -0.010572799814673527,
+      "diff": -2.6333333333333337,
+      "lo": -3.8283660844250367,
+      "hi": -1.5075071665421373,
       "n": 1000
     },
-    "utility-single@1|with parameter-free skill": {
-      "diff": -0.03421633554083885,
-      "lo": -0.061619278915506295,
-      "hi": -0.01041442555938039,
+    "utility-single@1|with param-free skill": {
+      "diff": -2.7869757174392937,
+      "lo": -4.418177177858439,
+      "hi": -1.3309019971980607,
       "n": 604
     },
-    "utility-single@1|no parameter-free skill": {
-      "diff": -0.016835016835016838,
-      "lo": -0.03465524347877289,
-      "hi": 0.006539215686274497,
+    "utility-single@1|no param-free skill": {
+      "diff": -2.398989898989899,
+      "lo": -4.086043407269878,
+      "hi": -0.4549472680872007,
       "n": 396
     },
     "utility-relevant@1|all": {
-      "diff": 0.164,
-      "lo": 0.08968872207441195,
-      "hi": 0.23840086836768754,
+      "diff": 17.383333333333333,
+      "lo": 9.849086985391768,
+      "hi": 24.71634343786434,
       "n": 1000
     },
-    "utility-relevant@1|with parameter-free skill": {
-      "diff": 0.2555187637969096,
-      "lo": 0.1686472256358429,
-      "hi": 0.32399447624431715,
+    "utility-relevant@1|with param-free skill": {
+      "diff": 27.124724061810156,
+      "lo": 18.394047179108156,
+      "hi": 34.14403329945034,
       "n": 604
     },
-    "utility-relevant@1|no parameter-free skill": {
-      "diff": 0.024410774410774414,
-      "lo": -0.01750303563203952,
-      "hi": 0.072864383053363,
+    "utility-relevant@1|no param-free skill": {
+      "diff": 2.525252525252525,
+      "lo": -0.24682072997087426,
+      "hi": 5.836649436864172,
+      "n": 396
+    },
+    "utility-needed@1|all": {
+      "diff": 0.4,
+      "lo": -1.503483089692506,
+      "hi": 2.4491536772189177,
+      "n": 1000
+    },
+    "utility-needed@1|with param-free skill": {
+      "diff": -0.7174392935982341,
+      "lo": -2.999629087032212,
+      "hi": 2.02759777450499,
+      "n": 604
+    },
+    "utility-needed@1|no param-free skill": {
+      "diff": 2.1043771043771042,
+      "lo": -0.7041096712263021,
+      "hi": 5.793794632800591,
       "n": 396
     },
     "utility-similarity@1|all": {
-      "diff": 0.30299999999999994,
-      "lo": 0.21689183803048628,
-      "hi": 0.38806361142233325,
+      "diff": 31.13333333333333,
+      "lo": 22.592790500866254,
+      "hi": 39.497706786009005,
       "n": 1000
     },
-    "utility-similarity@1|with parameter-free skill": {
-      "diff": 0.39790286975717437,
-      "lo": 0.2799809941520468,
-      "hi": 0.48121775025799784,
+    "utility-similarity@1|with param-free skill": {
+      "diff": 42.05298013245032,
+      "lo": 30.41876470865678,
+      "hi": 50.37302257938423,
       "n": 604
     },
-    "utility-similarity@1|no parameter-free skill": {
-      "diff": 0.15824915824915822,
-      "lo": 0.09900861179867987,
-      "hi": 0.20584401709401706,
+    "utility-similarity@1|no param-free skill": {
+      "diff": 14.478114478114476,
+      "lo": 11.13028534691657,
+      "hi": 17.067684712773996,
+      "n": 396
+    },
+    "utility-oracle@1|all": {
+      "diff": 0.5833333333333324,
+      "lo": -1.9553784749394276,
+      "hi": 3.6380517803512062,
+      "n": 1000
+    },
+    "utility-oracle@1|with param-free skill": {
+      "diff": -0.4966887417218553,
+      "lo": -3.4828477373610998,
+      "hi": 3.3771228902953463,
+      "n": 604
+    },
+    "utility-oracle@1|no param-free skill": {
+      "diff": 2.2306397306397296,
+      "lo": -1.7951070336391446,
+      "hi": 7.58661186711561,
       "n": 396
     },
     "utility-single@2|all": {
-      "diff": 0.026000000000000002,
-      "lo": 0.0026622904245895695,
-      "hi": 0.05454575697090667,
+      "diff": 1.6666666666666667,
+      "lo": -0.6677410119678729,
+      "hi": 4.438861236596963,
       "n": 1000
     },
-    "utility-single@2|with parameter-free skill": {
-      "diff": 0.015452538631346576,
-      "lo": -0.0026539575740585,
-      "hi": 0.04417964651398385,
+    "utility-single@2|with param-free skill": {
+      "diff": 0.9381898454746138,
+      "lo": -0.5427292158018869,
+      "hi": 3.121502533597707,
       "n": 604
     },
-    "utility-single@2|no parameter-free skill": {
-      "diff": 0.04208754208754209,
-      "lo": -0.015468326430248612,
-      "hi": 0.08826956888992944,
+    "utility-single@2|no param-free skill": {
+      "diff": 2.7777777777777777,
+      "lo": -3.484218004668629,
+      "hi": 7.940827420539461,
       "n": 396
     },
     "utility-relevant@2|all": {
-      "diff": 0.19200000000000003,
-      "lo": 0.15982099779034645,
-      "hi": 0.2294949982986654,
+      "diff": 18.333333333333336,
+      "lo": 14.876901272664696,
+      "hi": 22.255574110305243,
       "n": 1000
     },
-    "utility-relevant@2|with parameter-free skill": {
-      "diff": 0.2433774834437086,
-      "lo": 0.21001238872934944,
-      "hi": 0.2872935689739814,
+    "utility-relevant@2|with param-free skill": {
+      "diff": 24.55849889624724,
+      "lo": 21.37543953877597,
+      "hi": 28.134976760457793,
       "n": 604
     },
-    "utility-relevant@2|no parameter-free skill": {
-      "diff": 0.11363636363636363,
-      "lo": 0.06623475609756098,
-      "hi": 0.146231152202996,
+    "utility-relevant@2|no param-free skill": {
+      "diff": 8.83838383838384,
+      "lo": 5.804339529454023,
+      "hi": 11.297088762094361,
+      "n": 396
+    },
+    "utility-needed@2|all": {
+      "diff": 5.683333333333333,
+      "lo": 2.7432140205431135,
+      "hi": 8.770161555604899,
+      "n": 1000
+    },
+    "utility-needed@2|with param-free skill": {
+      "diff": 2.9249448123620305,
+      "lo": 0.38071864027809293,
+      "hi": 6.735699740836725,
+      "n": 604
+    },
+    "utility-needed@2|no param-free skill": {
+      "diff": 9.890572390572391,
+      "lo": 4.817937580811249,
+      "hi": 13.728167298696265,
       "n": 396
     },
     "utility-similarity@2|all": {
-      "diff": 0.49666666666666665,
-      "lo": 0.44638620956083935,
-      "hi": 0.5451790587971269,
+      "diff": 49.25,
+      "lo": 44.71777291771218,
+      "hi": 53.118531399882194,
       "n": 1000
     },
-    "utility-similarity@2|with parameter-free skill": {
-      "diff": 0.5132450331125827,
-      "lo": 0.473539177738906,
-      "hi": 0.5445416106092639,
+    "utility-similarity@2|with param-free skill": {
+      "diff": 52.59381898454746,
+      "lo": 49.03167308112239,
+      "hi": 55.60266789642686,
       "n": 604
     },
-    "utility-similarity@2|no parameter-free skill": {
-      "diff": 0.47138047138047134,
-      "lo": 0.33980324861377365,
-      "hi": 0.5683130723853599,
+    "utility-similarity@2|no param-free skill": {
+      "diff": 44.14983164983165,
+      "lo": 32.10017303562866,
+      "hi": 52.29567881153763,
+      "n": 396
+    },
+    "utility-oracle@2|all": {
+      "diff": -9.350000000000003,
+      "lo": -14.125427590009688,
+      "hi": -4.765664582676114,
+      "n": 1000
+    },
+    "utility-oracle@2|with param-free skill": {
+      "diff": -9.740618101545254,
+      "lo": -15.214541114964847,
+      "hi": -5.861297563686355,
+      "n": 604
+    },
+    "utility-oracle@2|no param-free skill": {
+      "diff": -8.754208754208756,
+      "lo": -17.391744411195216,
+      "hi": 3.9223736940031437,
       "n": 396
     },
     "utility-single@3|all": {
-      "diff": 0.005600000000000001,
-      "lo": -0.006816637480268351,
-      "hi": 0.01929660652080316,
+      "diff": 0.17999999999999985,
+      "lo": -1.3672426769425297,
+      "hi": 1.8719570590052508,
       "n": 1000
     },
-    "utility-single@3|with parameter-free skill": {
-      "diff": -0.007947019867549669,
-      "lo": -0.01821433654106804,
-      "hi": 0.003364508447160316,
+    "utility-single@3|with param-free skill": {
+      "diff": -0.2041942604856513,
+      "lo": -1.3130382200211057,
+      "hi": 1.0217672217672191,
       "n": 604
     },
-    "utility-single@3|no parameter-free skill": {
-      "diff": 0.026262626262626265,
-      "lo": 0.0012970029970029995,
-      "hi": 0.05258578745198461,
+    "utility-single@3|no param-free skill": {
+      "diff": 0.7659932659932658,
+      "lo": -3.1907126568877926,
+      "hi": 4.163642379097817,
       "n": 396
     },
     "utility-relevant@3|all": {
-      "diff": 0.13260000000000002,
-      "lo": 0.1062056418329852,
-      "hi": 0.16795301204819274,
+      "diff": 12.33,
+      "lo": 9.338520819397779,
+      "hi": 16.20080052438531,
       "n": 1000
     },
-    "utility-relevant@3|with parameter-free skill": {
-      "diff": 0.16887417218543047,
-      "lo": 0.13366603282359316,
-      "hi": 0.21935097001763662,
+    "utility-relevant@3|with param-free skill": {
+      "diff": 16.94260485651214,
+      "lo": 13.640095978331274,
+      "hi": 21.576505985378002,
       "n": 604
     },
-    "utility-relevant@3|no parameter-free skill": {
-      "diff": 0.07727272727272727,
-      "lo": 0.05217346665476297,
-      "hi": 0.11118697440916338,
+    "utility-relevant@3|no param-free skill": {
+      "diff": 5.294612794612794,
+      "lo": 2.2656203144411595,
+      "hi": 9.320640156374074,
       "n": 396
     },
     "utility-needed@3|all": {
-      "diff": 0.0372,
-      "lo": 0.017929960347719997,
-      "hi": 0.05843361090329503,
+      "diff": 3.2433333333333327,
+      "lo": 1.5812054990387312,
+      "hi": 5.028449544258657,
       "n": 1000
     },
-    "utility-needed@3|with parameter-free skill": {
-      "diff": 0.017549668874172183,
-      "lo": -0.0017929249553167298,
-      "hi": 0.04352173492984611,
+    "utility-needed@3|with param-free skill": {
+      "diff": 1.732891832229581,
+      "lo": 0.12724436219659155,
+      "hi": 3.9751614733350786,
       "n": 604
     },
-    "utility-needed@3|no parameter-free skill": {
-      "diff": 0.06717171717171717,
-      "lo": 0.035601766195593694,
-      "hi": 0.09748676818793812,
+    "utility-needed@3|no param-free skill": {
+      "diff": 5.547138047138047,
+      "lo": 2.730069124423963,
+      "hi": 8.248575791013366,
       "n": 396
     },
     "utility-skillrule@3|all": {
-      "diff": 0.0748,
-      "lo": 0.03590282799216624,
-      "hi": 0.11811214101761104,
+      "diff": 6.923333333333331,
+      "lo": 3.300949370491028,
+      "hi": 10.982176291891715,
       "n": 1000
     },
-    "utility-skillrule@3|with parameter-free skill": {
-      "diff": 0.008940397350993378,
-      "lo": -0.010697001214977355,
-      "hi": 0.03755717399437202,
+    "utility-skillrule@3|with param-free skill": {
+      "diff": 1.6059602649006621,
+      "lo": -0.7622987682175743,
+      "hi": 4.718389350924402,
       "n": 604
     },
-    "utility-skillrule@3|no parameter-free skill": {
-      "diff": 0.17525252525252527,
-      "lo": 0.11029240928996618,
-      "hi": 0.25884230287859816,
+    "utility-skillrule@3|no param-free skill": {
+      "diff": 15.033670033670033,
+      "lo": 8.656450412353895,
+      "hi": 22.27435134310134,
       "n": 396
     },
     "utility-similarity@3|all": {
-      "diff": 0.5117999999999999,
-      "lo": 0.4693819363573864,
-      "hi": 0.5581925845398692,
+      "diff": 50.67333333333334,
+      "lo": 46.944150025829664,
+      "hi": 54.49661453201969,
       "n": 1000
     },
-    "utility-similarity@3|with parameter-free skill": {
-      "diff": 0.4923841059602649,
-      "lo": 0.44493057574876416,
-      "hi": 0.5437287214943978,
+    "utility-similarity@3|with param-free skill": {
+      "diff": 50.36423841059603,
+      "lo": 45.98675573985451,
+      "hi": 55.609262336113154,
       "n": 604
     },
-    "utility-similarity@3|no parameter-free skill": {
-      "diff": 0.5414141414141413,
-      "lo": 0.46782003710575143,
-      "hi": 0.6078284751380187,
+    "utility-similarity@3|no param-free skill": {
+      "diff": 51.14478114478115,
+      "lo": 45.055259737740535,
+      "hi": 56.419819974773525,
+      "n": 396
+    },
+    "utility-oracle@3|all": {
+      "diff": -10.576666666666668,
+      "lo": -15.63963591585075,
+      "hi": -6.436379569096669,
+      "n": 1000
+    },
+    "utility-oracle@3|with param-free skill": {
+      "diff": -4.1887417218543055,
+      "lo": -6.746069041749387,
+      "hi": -2.388480405103232,
+      "n": 604
+    },
+    "utility-oracle@3|no param-free skill": {
+      "diff": -20.319865319865325,
+      "lo": -32.917589662447256,
+      "hi": -12.031392212076506,
       "n": 396
     },
     "utility-single@4|all": {
-      "diff": 0.004333333333333334,
-      "lo": -0.007180566195664511,
-      "hi": 0.01632418858387928,
+      "diff": 0.05000000000000013,
+      "lo": -1.1009656638410736,
+      "hi": 1.2144118430463744,
       "n": 1000
     },
-    "utility-single@4|with parameter-free skill": {
-      "diff": -0.0033112582781456954,
-      "lo": -0.013038031385984604,
-      "hi": 0.006718398349587398,
+    "utility-single@4|with param-free skill": {
+      "diff": -0.08278145695364249,
+      "lo": -0.9204369797208832,
+      "hi": 0.7743421923455108,
       "n": 604
     },
-    "utility-single@4|no parameter-free skill": {
-      "diff": 0.015993265993265993,
-      "lo": -0.007663720102996997,
-      "hi": 0.04551816909921672,
+    "utility-single@4|no param-free skill": {
+      "diff": 0.25252525252525254,
+      "lo": -2.6217774429193828,
+      "hi": 2.871073204044927,
       "n": 396
     },
     "utility-relevant@4|all": {
-      "diff": 0.09233333333333334,
-      "lo": 0.06957658326018587,
-      "hi": 0.12274370212387163,
+      "diff": 8.183333333333334,
+      "lo": 6.1181079430024585,
+      "hi": 10.968562955936301,
       "n": 1000
     },
-    "utility-relevant@4|with parameter-free skill": {
-      "diff": 0.10375275938189846,
-      "lo": 0.07105904001252838,
-      "hi": 0.1497580757449178,
+    "utility-relevant@4|with param-free skill": {
+      "diff": 10.320088300220752,
+      "lo": 7.54657617629277,
+      "hi": 14.386823436678931,
       "n": 604
     },
-    "utility-relevant@4|no parameter-free skill": {
-      "diff": 0.07491582491582492,
-      "lo": 0.049660378278441726,
-      "hi": 0.11356277056277052,
+    "utility-relevant@4|no param-free skill": {
+      "diff": 4.924242424242426,
+      "lo": 2.872216502707238,
+      "hi": 8.16351059654631,
+      "n": 396
+    },
+    "utility-needed@4|all": {
+      "diff": 2.433333333333333,
+      "lo": 1.0150155778810743,
+      "hi": 4.269582124299883,
+      "n": 1000
+    },
+    "utility-needed@4|with param-free skill": {
+      "diff": 0.6346578366445914,
+      "lo": -0.5605367535677273,
+      "hi": 2.191568420252919,
+      "n": 604
+    },
+    "utility-needed@4|no param-free skill": {
+      "diff": 5.1767676767676765,
+      "lo": 2.399155441330206,
+      "hi": 9.37566773504273,
       "n": 396
     },
     "utility-similarity@4|all": {
-      "diff": 0.48866666666666664,
-      "lo": 0.43766206770524,
-      "hi": 0.5412664883048245,
+      "diff": 48.733333333333334,
+      "lo": 44.39153016968182,
+      "hi": 53.34341623307297,
       "n": 1000
     },
-    "utility-similarity@4|with parameter-free skill": {
-      "diff": 0.42549668874172186,
-      "lo": 0.3774174487998528,
-      "hi": 0.48882190882774,
+    "utility-similarity@4|with param-free skill": {
+      "diff": 43.81898454746136,
+      "lo": 39.2367031890578,
+      "hi": 49.720471227956324,
       "n": 604
     },
-    "utility-similarity@4|no parameter-free skill": {
-      "diff": 0.585016835016835,
-      "lo": 0.5463497150997151,
-      "hi": 0.6344104560622914,
+    "utility-similarity@4|no param-free skill": {
+      "diff": 56.22895622895623,
+      "lo": 53.244569507308924,
+      "hi": 60.050757575757565,
+      "n": 396
+    },
+    "utility-oracle@4|all": {
+      "diff": -5.0166666666666675,
+      "lo": -7.960591802185624,
+      "hi": -2.73178732450735,
+      "n": 1000
+    },
+    "utility-oracle@4|with param-free skill": {
+      "diff": -1.6280353200883007,
+      "lo": -2.649705014749263,
+      "hi": -0.8803780848208563,
+      "n": 604
+    },
+    "utility-oracle@4|no param-free skill": {
+      "diff": -10.185185185185187,
+      "lo": -17.38894927536232,
+      "hi": -5.291983053765087,
       "n": 396
     },
     "utility-single@5|all": {
-      "diff": -0.008399999999999998,
-      "lo": -0.018419690729914708,
-      "hi": 0.0005556804493957847,
+      "diff": -1.0866666666666667,
+      "lo": -2.256251747185443,
+      "hi": -0.1772990779199985,
       "n": 1000
     },
-    "utility-single@5|with parameter-free skill": {
-      "diff": -0.0076158940397351,
-      "lo": -0.015305402496771415,
-      "hi": -0.0013582150896142714,
+    "utility-single@5|with param-free skill": {
+      "diff": -0.5187637969094921,
+      "lo": -1.1058152887139108,
+      "hi": -0.019234721538680423,
       "n": 604
     },
-    "utility-single@5|no parameter-free skill": {
-      "diff": -0.009595959595959595,
-      "lo": -0.03315485515280053,
-      "hi": 0.015242781155015173,
+    "utility-single@5|no param-free skill": {
+      "diff": -1.952861952861953,
+      "lo": -4.8151489117983965,
+      "hi": 0.20671284264762202,
       "n": 396
     },
     "utility-relevant@5|all": {
-      "diff": 0.0444,
-      "lo": 0.026535114660114663,
-      "hi": 0.0672140734349535,
+      "diff": 4.403333333333333,
+      "lo": 2.6864582472451204,
+      "hi": 6.654742914616646,
       "n": 1000
     },
-    "utility-relevant@5|with parameter-free skill": {
-      "diff": 0.061258278145695365,
-      "lo": 0.03907045277127244,
-      "hi": 0.09406286959753994,
+    "utility-relevant@5|with param-free skill": {
+      "diff": 6.070640176600442,
+      "lo": 3.903389095896083,
+      "hi": 9.299590653249192,
       "n": 604
     },
-    "utility-relevant@5|no parameter-free skill": {
-      "diff": 0.018686868686868682,
-      "lo": -0.0007507187239172815,
-      "hi": 0.04512750567789076,
+    "utility-relevant@5|no param-free skill": {
+      "diff": 1.8602693602693603,
+      "lo": -0.061004362212335655,
+      "hi": 4.987781954887216,
       "n": 396
     },
     "utility-needed@5|all": {
-      "diff": 0.01,
-      "lo": -0.00023478419877719605,
-      "hi": 0.02382259512549304,
+      "diff": 1.05,
+      "lo": 0.14271703661544297,
+      "hi": 2.153469009284106,
       "n": 1000
     },
-    "utility-needed@5|with parameter-free skill": {
-      "diff": -0.000662251655629139,
-      "lo": -0.0072679420487713016,
-      "hi": 0.006507945864378003,
+    "utility-needed@5|with param-free skill": {
+      "diff": 0.10485651214128039,
+      "lo": -0.4398722750666918,
+      "hi": 0.7269962133926936,
       "n": 604
     },
-    "utility-needed@5|no parameter-free skill": {
-      "diff": 0.02626262626262626,
-      "lo": 0.0035709753444525,
-      "hi": 0.06367008429901765,
+    "utility-needed@5|no param-free skill": {
+      "diff": 2.4915824915824913,
+      "lo": 0.5139079135939826,
+      "hi": 5.7339620758483,
       "n": 396
     },
     "utility-skillrule@5|all": {
-      "diff": 0.008400000000000001,
-      "lo": -0.008233710840477967,
-      "hi": 0.02843934797423552,
+      "diff": 0.6866666666666665,
+      "lo": -1.2194841747899694,
+      "hi": 2.7092287420276686,
       "n": 1000
     },
-    "utility-skillrule@5|with parameter-free skill": {
-      "diff": -0.010264900662251655,
-      "lo": -0.019834951924622955,
-      "hi": -0.002630830124090718,
+    "utility-skillrule@5|with param-free skill": {
+      "diff": -0.6512141280353202,
+      "lo": -2.062108308767333,
+      "hi": 0.6778605769230764,
       "n": 604
     },
-    "utility-skillrule@5|no parameter-free skill": {
-      "diff": 0.03686868686868686,
-      "lo": -0.0013472439823386964,
-      "hi": 0.09969047619047616,
+    "utility-skillrule@5|no param-free skill": {
+      "diff": 2.727272727272727,
+      "lo": -1.6348546917434454,
+      "hi": 8.616609589041087,
       "n": 396
     },
     "utility-similarity@5|all": {
-      "diff": 0.4474,
-      "lo": 0.3987085485852742,
-      "hi": 0.5,
+      "diff": 44.28666666666667,
+      "lo": 39.87933616562649,
+      "hi": 49.08834705473233,
       "n": 1000
     },
-    "utility-similarity@5|with parameter-free skill": {
-      "diff": 0.3788079470198676,
-      "lo": 0.3359135985409781,
-      "hi": 0.4334732943764016,
+    "utility-similarity@5|with param-free skill": {
+      "diff": 38.58719646799117,
+      "lo": 34.26604445231602,
+      "hi": 44.24911711258219,
       "n": 604
     },
-    "utility-similarity@5|no parameter-free skill": {
-      "diff": 0.552020202020202,
-      "lo": 0.4891989643367856,
-      "hi": 0.6378061846689895,
+    "utility-similarity@5|no param-free skill": {
+      "diff": 52.97979797979797,
+      "lo": 47.334023212129345,
+      "hi": 61.347689088635484,
+      "n": 396
+    },
+    "utility-oracle@5|all": {
+      "diff": -2.5633333333333335,
+      "lo": -4.206378617581582,
+      "hi": -1.2484567847530543,
+      "n": 1000
+    },
+    "utility-oracle@5|with param-free skill": {
+      "diff": -0.8167770419426049,
+      "lo": -1.548681242408468,
+      "hi": -0.23013569636404926,
+      "n": 604
+    },
+    "utility-oracle@5|no param-free skill": {
+      "diff": -5.227272727272728,
+      "lo": -9.173934149430139,
+      "hi": -2.4109868267095886,
       "n": 396
     }
   }
