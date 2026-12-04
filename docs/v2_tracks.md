@@ -1,0 +1,32 @@
+# V2 work tracks (Fri Dec 4 – Mon Dec 7)
+
+Title: **Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely.** Plan: `docs/v2_plan.pdf`.
+Results so far (learner seed 0): `experiments/2026-12-03_matched/`, figure `paper/figures/budget_curve.png`.
+The math of the labels and losses: `docs/losses.pdf`.
+
+The paper is split into one file per section under `paper/sections/`. Each person edits only their own files, on their own branch off `paper-first-draft`. Jack merges.
+
+## Jack — branch `v2-results`
+- **Abstract and introduction.** Context is a budget. Robots get one motivating sentence. Fig. 1: test query 38, where similarity picks *reverse*, relevance picks *swap_ends* and usefulness picks *vowel_to*. Three contributions.
+- **Results section.** The budget-curve figure and the main table (matched retrievers, intervals over seeds), the split by task type, and the single-gain tie, stated plainly. "Oracle" is renamed: the gold-needed rule and the best-subset oracle.
+- **Experiments on the M5.** Learner seed 2 (running). Pool learner seeds in `paper/matched_table.py` and `paper/plot_budget.py`. Training-curves figure (rubric).
+- **Editor.** Split sections, merge branches Sun Dec 6, cut to 8 pages Mon Dec 7.
+
+## Yuan — branch `v2-oracle`
+- **Best-subset oracle:** everything in `docs/oracle_spec.md` (code, brute-force validation, accuracy at k = 1–5, report). Due Sat Dec 5.
+- **Learner seed 1** on your Colab Pro if Jack's Colab is still refused: `bash paper/colab_seed.sh 1 /content/drive/MyDrive/icl-retrieval-draft`. It resumes after disconnects; keep a progress-printing cell running.
+
+## Manni — branch `v2-story`
+- **Setup and method.** What a task, a query, a pool and a memory are, with one worked example. Similar / relevant / needed / useful as precise definitions. The losses and labels (from `docs/losses.pdf`). What each comparison holds fixed (controls paragraph). Pseudocode for labeling and retriever training. No internal names (learner C, run S, script names).
+- **Related work, 2 pages, with a comparison table.** Columns: label source, one memory or sets, ground-truth need, generalizes to new queries. Robot retrieval by similarity (STRAP, RA-VLA, Li et al. 2026). Retrievers trained on model feedback (EPR, UDR, LLM-R, REPLUG, Atlas, SCARLet). Scoring examples as sets (datamodels, ContextCite, Chang & Jia 2023, Nguyen & Wong 2023, CEIL, which V1 described wrongly, Se2). Read each PDF before citing it.
+
+## Arda — branch `v2-repro`
+- **Discussion.** A verdict table for each hypothesis. Limitations: one testbed, one model, only the relevant-but-redundant direction of relevant ≠ useful, the single-gain tie, feature choice used needed labels. Next steps: the sequential (greedy) retriever, a natural-language task, then robot policies.
+- **Appendix.** Move the first testbed, first learner and frozen-model pilot here, as one short "design history". Refresh the hyperparameter table with a column for the visible learner, the τ rule and retriever settings.
+- **Reproducibility.** README "Reproduce the paper" with one command per table and figure (`paper/matched_table.py`, `paper/plot_budget.py`, `paper/label_analysis.py`, `paper/colab_seed.sh`). A tiny end-to-end run on the test fixture. A GitHub release with the labels and `models/visible_learner_seed0`. Merge into `main`.
+
+## Timeline
+- **Fri Dec 4:** everyone drafts their sections. Seed 2 finishes. Yuan runs the oracle.
+- **Sat Dec 5:** oracle report. Seed 1 if available. Second drafts.
+- **Sun Dec 6:** Jack merges. Arda checks every number against `paper/results/*.json`.
+- **Mon Dec 7:** a clarity read by someone who didn't write the section. Cut to 8 pages. Submit.

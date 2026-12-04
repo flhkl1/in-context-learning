@@ -1,0 +1,56 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{times,amsmath,amssymb,enumitem}
+\setlength{\parindent}{0pt}\setlength{\parskip}{5pt}
+\pagestyle{empty}
+\newcommand{\sect}[1]{\vspace{6pt}{\large\bfseries #1}\par\vspace{2pt}}
+
+\begin{document}
+{\Large\bfseries The losses behind the utility and single-gain retrievers}\\[2pt]
+\textit{Code: \texttt{learner.losses}, \texttt{utility.fit\_utility}, \texttt{utility.single\_gain}, \texttt{retriever.kl\_loss}}
+
+There are two losses. The \textbf{model's loss} produces the labels. The \textbf{retriever's loss} fits the retriever to them.
+
+\sect{1. The model's loss on a query, given a set of memories $S$}
+For a query with input $x$ and target continuation $y = (y_1,\dots,y_T)$ (every intermediate string and the final answer),
+the model $p_\theta$ (Qwen2.5-0.5B, fine-tuned) is scored by its mean per-token negative log-likelihood with the memories
+in $S$ placed before the query:
+\[
+L(S) \;=\; -\frac{1}{T}\sum_{t=1}^{T} \log p_\theta\!\left(y_t \,\middle|\, S,\ x,\ y_{<t}\right).
+\]
+
+\sect{2. Labels: how much each memory lowers that loss}
+Each query has a pool of $n = 16$ memories, indexed $i = 1,\dots,n$.
+
+\textbf{(a) Utility} (ours). Draw $R = 128$ random subsets, each memory kept independently with probability $\tfrac12$:
+$z^{(r)} \in \{0,1\}^{n}$, $z^{(r)}_i \sim \mathrm{Bernoulli}(\tfrac12)$. Measure $L$ on each subset and fit by least squares
+\[
+(\hat b_0, \hat u) \;=\; \arg\min_{b_0,\,u}\ \sum_{r=1}^{R}\Big(L\big(z^{(r)}\big) - b_0 + \sum_{i=1}^{n} u_i\, z^{(r)}_i\Big)^{2}.
+\]
+$u_i$ is the average drop in loss from adding memory $i$, \emph{averaged over random companions}.
+
+\textbf{(b) Single gain} (EPR-style baseline). One pass with no memories and one with each memory alone ($n+1 = 17$ passes):
+\[
+g_i \;=\; L(\varnothing) - L(\{i\}).
+\]
+$g_i$ is the drop in loss from memory $i$ shown \emph{alone}.
+
+\sect{3. The retriever's loss}
+The retriever $f_\phi$ (a small set transformer over the learner's hidden states) gives each memory a score
+$s_i = f_\phi(q, m_i)$. Its predicted distribution over the pool is $\operatorname{softmax}(s)$. The label vector is turned into a
+target distribution with temperature $\tau$, and training minimizes the KL divergence, averaged over the $N = 600$ training queries:
+\[
+\mathcal{L}_{\text{retriever}}(\phi) \;=\; \frac{1}{N}\sum_{q=1}^{N}\mathrm{KL}\!\Big(\operatorname{softmax}\!\big(v^{(q)}/\tau\big)\ \Big\|\ \operatorname{softmax}\!\big(s^{(q)}\big)\Big).
+\]
+\begin{itemize}
+\item Utility retriever: $v = u$, $\tau = 0.0114$.
+\item Single-gain retriever: $v = g$, $\tau = 0.0231$.
+\item Relevance and needed retrievers (baselines): the target is uniform over the memories with that label; same KL loss.
+\end{itemize}
+In both cases $\tau$ is the median, over validation queries, of the standard deviation of the labels within a pool, fixed
+before any test run. At test time the retriever puts its top-$k$ memories, by $s$, in the prompt.
+
+\sect{In one line}
+Both retrievers learn which memories lower the model's loss on the correct answer; they differ only in whether that drop is
+measured \emph{alone} ($g$) or \emph{among random companions} ($u$).
+\end{document}
