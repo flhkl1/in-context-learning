@@ -1,0 +1,114 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{array,times,booktabs,enumitem,tabularx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\pagestyle{empty}
+\newcommand{\sect}[1]{\vspace{4pt}{\large\bfseries #1}\par\vspace{1pt}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+{\Large\bfseries Plan to V2 and beyond}\\[2pt]
+\textit{Jack Yang, to Manni, Yuan and Arda --- Dec 3, 2026}
+
+This plan replaces sections 2--6 of the Dec 3 memo. Section 1 of that memo still holds. Peers scored V1 3, 4, 4, 4, 4, 4, 4. The repo is
+public. On the visible skill set, the learner answers 97\% of queries with the right memories and 15\% without them. The usefulness
+retriever (picks memories by how much they lower the model's loss) beats the relevance retriever (picks memories that show a skill the query needs) by 22.4 points on all 1,000 test queries (95\% interval [13.9, 30.9]). Seven expert
+reviewers then read the paper, the code and our saved results, and debated for one round.
+
+\sect{1. What the panel found}
+\begin{enumerate}
+\item \textbf{The gain over relevance comes from how we built the testbed.} In every query, the needed memories are the relevant ones minus the 4 skills that take no parameter, so
+  the +22.4 splits into +35.9 [29.7, 42.3] on the 604 queries whose task has a parameter-free skill, and +1.8 [$-4.9$, 9.9] on the other 396.
+\item \textbf{Our baselines did not get the same training data.} We trained utility on 600 queries and relevance and needed on 3,000. After retraining all of them on the same 600
+  queries (3 seeds, coverage at $k=|\mathcal N|$), the scores are utility 0.86, single-memory gain 0.87, needed 0.84, relevance 0.62.
+\item \textbf{Memories do not help only in combination.} The loss adds up across skills (interaction +0.0008 nats/token, against a main effect
+  of 0.030). So the claim that memories help only together, and the complementary memories in our simulation, do not describe the real learner.
+\item \textbf{The real interaction is redundancy among memories.} 81\% of needed parameters appear in several memories. At
+  $k=|\mathcal N|$, 16.3\% of utility queries miss a skill because two picks show the same parameter. Greedy selection (adding one memory at a time) from the
+  saved subsets covers every need in 0.99 of queries, against 0.81 for taking the top $k$ by utility and 0.69 for single gain. This is measured on the labels and uses the answer.
+\item \textbf{The statistics are thin.} The 22.4 comes from retriever seed 0, the largest of three gaps (24.8, 22.2, 13.2; mean 20.1 [10.5, 29.8]).
+  Similarity and BM25 fail by construction, because memories never name skills or reuse query inputs.
+\item \textbf{The method already exists.} It combines ContextCite-style labels with a REPLUG-style loss. SCARLet (EMNLP 2025) already trains a
+  utility retriever from attribution scores. V1 describes CEIL incorrectly. Li et al.\ (arXiv 2611.22295) report that similar examples are not useful
+  on a real vision-language-action (VLA) robot model. Our contribution is the measurement, not the method.
+\end{enumerate}
+
+\sect{2. The claim we will make}
+Working title: \emph{Relevant but Redundant}. A relevant memory deserves a context slot only if it tells the model something it does not already have.
+A relevant memory can fail this test in two ways. It can be redundant with the \emph{weights}: it shows a skill the model already knows, and any label based on the loss detects this.
+Or it can be redundant with the \emph{context}: it repeats a parameter that another chosen memory already shows, and only labels measured on sets of memories detect this.
+Our testbed has ground truth for both. So it can tell us which kind of label detects which kind of redundancy. The +35.9/+1.8 split is a
+control by design. We wrote H2 and its mechanism before we had the result (commit a2ba233), and task structure fixes the split. We computed the split after the fact, and the paper will say so. All gaps use matched training, are averaged over seeds and use a fixed $k$. We no longer claim
+that memories help only together, that the method needs no labels (we chose the features using needed labels), that it carries over to VLAs,
+that beating similarity is a finding, that utility recovers ``90\% of the needed-label gain'', or that the method is new.
+
+\sect{3. What V2 contains (due Mon Dec 7)}
+The body is eight pages. Everything else goes to the appendix: the first testbed, the pilot, the first learner, hyperparameters and the reproduction guide.\par
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+Section & Pages & Contents \\
+\midrule
+Introduction & 1 & The claim. Fig.~1 left shows test query 38, where similarity picks \textit{reverse}, relevance picks \textit{swap\_ends} and usefulness picks
+  \textit{vowel\_to}. Fig.~1 right shows accuracy vs $k$ in the two strata. Robots get one motivating sentence. \\
+Related work & 2 & Similarity retrieval (including robots, Li et al.). Retrievers trained on model feedback (EPR, UDR, LLM-R, REPLUG, Atlas,
+  SCARLet). Scoring examples as sets (datamodels, ContextCite, Chang \& Jia, Nguyen \& Wong, CEIL corrected, Se2). A comparison
+  table with four columns: label source, one memory or sets, ground-truth need, generalizes to new queries. \\
+Setup, method & 1.5 & Visible skill set. Similar, relevant, needed and useful memories, defined as nested filters. One equation and pseudocode. What each
+  comparison holds fixed. Learner training and validation curves. \\
+Results & 2.5 & Main table: every matched retriever at $k=|\mathcal N|$, 3, 5, with seed intervals. Stratified table. An analysis of the labels
+  (interactions, credit per extra copy, greedy coverage, reported as exploratory) that replaces the simulation. Similarity as one sanity-check line. \\
+Discussion & 1 & A verdict for each hypothesis. Limitations in the main text. Which results we predicted and which we computed after the fact. Next steps. \\
+\bottomrule
+\end{tabularx}
+\textbf{Experiments.} (1) Overnight Dec 3--4 on Jack's M5 we train utility, single-memory gain, needed, relevance and a skill rule, each
+on the same 600 queries with 5 seeds. We measure accuracy on all 1,000 test queries at $k=|\mathcal N|$, 3, 5. Similarity and BM25 are
+sanity-check lines. (2) On CPU, from saved data, we run the stratified split, interaction tests, substitutes and greedy coverage. Arda commits the
+analysis plan \emph{before} the overnight run. (3) Learner seed 1 is an exact replication on Colab. It enters V2 only if it finishes by Dec 5.
+Otherwise V2 marks it as in progress. V2 depends on no other new run. If single gain ties utility on accuracy, the paper says so.
+
+\sect{4. After V2}
+\textbf{Final, Sat Dec 12.} Answer the Dec 9 reviews. Add seed 1 if it missed V2. \emph{Make ``needed'' the wrong label}: use queries that state
+some parameters, so a memory is useful for one query and redundant for the next. We do one run on seed 2's compute, only if validation passes
+by Dec 9, and we register the prediction first: the utility-trained retriever beats the needed-trained one at $k<|\mathcal N|$. Release the adapter (34 MB) and the labels,
+with one command per table, a pinned environment and an end-to-end smoke run. A half page on robots, with costs, replaces ``VLM then VLA''.
+
+\textbf{ICML (abstract $\sim$Jan 14, paper $\sim$Jan 22).} Method candidate: a sequential retriever (it picks one memory at a time, given the memories already picked), trained on the conditional
+utilities the saved subsets already give, so it needs no new labels. We register the test before any run. We test on fresh queries against taking the top $k$ by single gain,
+using queries with several needed memories. If the gain is under +3 points, we report that subsets are unnecessary. Second testbed: MuSiQue distractor pools
+with a frozen 1.5--3B model and a 300-question pilot. \textbf{Go/no-go Sun Dec 20.} We go only if (a) gold paragraphs lower the answer loss
+compared with no context, (b) supporting paragraphs interact measurably on the pilot's subsets, and (c) the sequential retriever clears the
++3-point bar. Otherwise we send the course paper to a workshop. If we go, the baselines are EPR, CEIL, Se2, SCARLet, BM25 and a dense retriever, and we use three learner seeds on the synthetic set.
+
+\sect{5. Who does what}
+\begin{tabularx}{\linewidth}{@{}lXL{4.3cm}@{}}
+\toprule
+Who & Owns & Why \\
+\midrule
+Jack & Lead editor (largest share). Overnight matched retrievers; abstract, introduction, Fig.~1, results; merging branches, final cuts.
+  After V2: sequential retriever runs, ICML draft. & Labels, adapter and caches are on the M5, and Jack knows the visible-set results best. \\
+Manni & Setup and definitions, the controls paragraph, Discussion with the verdict table and limitations, the robot half page.
+  After V2: designs the stated-parameter queries and the MuSiQue pilot protocol. & Designed the original experiment, so is best placed to explain and redesign it. \\
+Yuan & Fixes \textit{colab\_full.sh} (hardcodes seed 0 and 1,500 steps), runs seed 1, plots curves and accuracy vs $k$; related work
+  and its comparison table, reading the SCARLet and Li et al.\ PDFs; clarity read Dec 7. After V2: stated-parameter learner, MuSiQue
+  pilot. & Has Colab Pro and ran the learner diagnostics. \\
+Arda & Analysis plan (committed first), paired cluster bootstrap, stratified and label-level tables, reproduction README and merge into
+  \textit{main}. After V2: registered test and sequential-retriever code. & Wrote the pipeline and tests, and is strongest at statistics. \\
+\bottomrule
+\end{tabularx}\par
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Thu Dec 3} & Arda commits the analysis plan; Jack starts the overnight runs. Yuan fixes the script and starts seed 1. Manni drafts definitions. \\
+\textbf{Fri Dec 4} & Arda runs the saved-data analyses on the overnight output. Jack drafts abstract, introduction, Fig.~1; Yuan related work; Manni setup. \\
+\textbf{Sat Dec 5} & Seed 1 cutoff. Jack writes results; Manni the Discussion; Yuan plots curves. \\
+\textbf{Sun Dec 6} & Arda fills final numbers and checks the README reproduces the main table. Jack merges. \\
+\textbf{Mon Dec 7} & Yuan reads the whole paper for clarity. Jack cuts to 8 pages and submits. \\
+\end{tabularx}
+
+\textit{Calls on disagreements.} Headline: we chose ``relevant but redundant'' (editor, stats, robotics reviewers) because matched data
+support it. The ICL reviewer and the grader wanted ``90\% of the needed gain'', but the matched rerun no longer backs that. Greedy: we treat it as exploratory in V2 and as a
+method candidate for ICML (stats, AC reviewers), because the 0.99 uses the answer and has not yet transferred to a retriever. The attribution and robotics reviewers
+would call it the method now. Making ``needed'' the wrong label: we chose stated parameters (editor, ICL, stats reviewers) because it is cheapest and makes need vary per query.
+The attribution and AC reviewers prefer a redundancy dial first, and the robotics reviewer prefers mixed skills. ICML path: we chose MuSiQue, not HotpotQA (SCARLet's home benchmark)
+and not RICL LIBERO (no ground truth, and Li et al.\ come first). The robotics reviewer dissents.
+\end{document}

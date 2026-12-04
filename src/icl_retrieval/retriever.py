@@ -57,7 +57,7 @@ def make_targets(kind: str, queries: list[dict], labels: dict | None = None, tau
     """Target distributions (N, M) and the indices of queries that have one."""
     rows, keep = [], []
     for i, q in enumerate(queries):
-        if kind == "utility":
+        if kind in ("utility", "single"):
             if q["id"] in labels:
                 rows.append(F.softmax(torch.tensor(labels[q["id"]]) / tau, -1))
                 keep.append(i)

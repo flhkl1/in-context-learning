@@ -1,0 +1,115 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.65in]{geometry}
+\usepackage{array,times,booktabs,enumitem,tabularx,xcolor}
+\usepackage[hidelinks]{hyperref}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt,parsep=0pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\pagestyle{empty}
+\newcommand{\sect}[1]{\vspace{4pt}{\large\bfseries #1}\par\vspace{1pt}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+\begin{document}
+{\Large\bfseries 4-day push to V2 (Thursday to Monday)}\\[2pt]
+\textit{Jack Yang, to Manni, Yuan and Arda \quad Dec 3, 2026 \quad V2 due Dec 7; second-round reviews Dec 9; final Dec 12}
+
+\sect{1. Feedback from Peer Review}
+We scored 3, 4, 4, 4, 4, 4, 4. The base idea we had was good but there were some execution issues
+
+Our reviewers liked the idea of (relevant vs.\ needed vs.\ useful memories), as well as our transparency about our experiment process and failures. Also well-received was the estimator
+simulation (Fig.~5), and the controlled comparisons. Below are their critiques, ranked roughly in order of how serious they are.
+\begin{enumerate}
+\item \textbf{The paper is hard to read.} Research communication should be elegant and concise. Right now our paper is dense and full of jargon.
+Furthermore because we wrote this chronologically, the main result arrives on page 9.
+Other issues: Lab-notebook names (learner C, run S, commit hashes, flags) that are unclear to readers leak into the text, and symbols referencing different variables are reused ($k$, $r$, $M$).
+\item \textbf{The headline is narrow.} Our best result is weak and in a narrow regime. It exists in the context of a very narrow regime, with one skill, 68 of 1,000 queries, one seed, and a statistical tie with the relevance-trained retriever.
+\item \textbf{A baseline is missing.} Four reviewers asked for a retriever trained on usefulness measured \emph{one memory at a time}. Without it,
+  we cannot say whether scoring memories in groups matters.
+\item \textbf{Too little uncertainty.} They want more learner seeds, intervals on every number, label stability, and training curves.
+\item \textbf{The repo returned a 404.} This is fixed right now. flhkl1/in-context-learning is public.
+\item \textbf{The discussion is thin.} No verdict per hypothesis, the limitations sit in an appendix, and H3 and the VLA goal go nowhere.
+\end{enumerate}
+
+\sect{2. Proposed story for V2}
+\textbf{Our original thought process.} We wanted better memory retrieval for robot policies (VLAs). These policies usually pick
+past demonstrations by \emph{similarity}, meaning how much a memory looks like the current task. We thought the right target is
+\emph{usefulness}, meaning whether a memory makes the model's answer more likely. VLAs are expensive to run and we cannot know which
+memories they truly need, so we used a small language model on string puzzles to test the idea first.
+
+\textbf{What we did.} We measured usefulness by running the model many times, each time with a random handful of memories, and fitting
+which memories lower its loss. We trained a retriever to predict these scores and compared it with retrievers based on similarity and on
+\emph{relevance} (whether a memory shows a skill the task uses). In V1 the model could only use memories for one skill, so our best
+result covered 68 queries and tied with relevance. After submitting V1 we built the visible skill set, in which every hidden parameter
+can be copied from a memory. There the model answers 97\% of queries with the right memories and 15\% without, and the usefulness
+retriever beats the relevance retriever by 22.4 points on all 1,000 test queries (95\% interval [13.9, 30.9]).
+
+\textbf{What the feedback said.} Reviewers liked the distinction between similar, relevant and useful memories, but could not find it
+in the paper. The writing followed our project history, the main result was narrow, and the link back to robots was lost.
+
+\textbf{The simplest fix, while keeping our original intention.} Tell one story built on the visible skill set: retrieving by usefulness
+beats similarity by about 50 points, and beats relevance when only a few memories fit, because it skips relevant memories that tell the
+model nothing new. What remains is the missing baseline and more learner seeds. Open the paper with the robot motivation, and close
+it with how the method carries over to vision-language models and then VLAs, since it needs only the model's loss. Every section of
+V2 should support this story. Anything that does not should go to the appendix.
+
+\sect{3. Outline for V2 (main body about 6 pages)}
+\begin{tabularx}{\linewidth}{@{}lcX@{}}
+\toprule
+Section & Pages & Contents \\
+\midrule
+Introduction & 1 & Why robots need better memory retrieval. One example task with a similar memory, a relevant memory and a useful memory (new Fig.~1). Our three contributions. \\
+Related work & 1.5 & Three parts: robot systems that retrieve by similarity; language-model retrievers trained on model feedback, which score one memory at a time;
+  methods that score examples in groups (datamodels, ContextCite, Chang \& Jia 2023, Nguyen \& Wong 2023). Each part ends with how we differ. \\
+Setup and method & 1.5 & The visible skill set as our only main testbed. Definitions of similar, relevant and useful. One equation and pseudocode for the method. What we hold fixed in each comparison. Training curves. \\
+Results & 1.5 & One main table: every retriever, picking $|\mathcal N|$, 3 or 5 memories, with intervals over seeds. What the usefulness scores find. The surface-overlap stress test. \\
+Discussion & 0.5 & Whether each hypothesis holds. Limitations. Next steps: vision-language models, then robot policies in simulation. \\
+\bottomrule
+\end{tabularx}
+The appendix holds the first testbed, the first learner, the pilot with the untrained model, the original skills, the
+hyperparameters and the reproduction guide. Three rules for everyone: no internal names (learner C, run S, script names); define
+each term once or drop it; use each symbol for one thing only.
+
+\sect{4. Experiments before V2}
+\begin{tabularx}{\linewidth}{@{}L{5.2cm}lX@{}}
+\toprule
+Run & Time & Why \\
+\midrule
+Retriever trained on single-memory usefulness & 2--3 h & The baseline reviewers asked for. Same model, data and memory budgets as ours. \\
+Learner seeds 1 and 2, full pipeline & 4--5 h each & Error bars on the main table that include learner variation. \\
+Quick analyses on CPU & minutes & How often retrievers find step memories versus composite memories; how stable the usefulness scores are; the estimator simulation rerun at the noise level we actually measured. \\
+\bottomrule
+\end{tabularx}
+A pilot with a vision-language model may fit before Dec 12. A robot policy in simulation will not. In V2 both appear only as
+proposed experiments in the Discussion.
+
+\sect{5. Who does what}
+I take the largest share, because the visible-skill data and models are on my machine and I know those results best. The other
+roles follow from what each of you has already built.\par
+\begin{tabularx}{\linewidth}{@{}lL{2.3cm}X@{}}
+\toprule
+Who & Branch & Owns \\
+\midrule
+Jack & \texttt{v2-experiments} & The single-memory baseline (code and run). The abstract, introduction, Fig.~1, method and results.
+  As lead editor: splitting the paper into section files, keeping the story consistent, merging branches and final cuts. \\
+Manni & \texttt{v2-design} & You designed the original experiment, so you are best placed to explain it. Setup: why the testbed is built
+  this way, and formal definitions of similar, relevant and useful (the reviewers' main confusion). Discussion: what we controlled, the
+  limitations, and the vision-language and robot follow-ups written as concrete experiment designs. \\
+Yuan & \texttt{v2-seeds} & Learner seeds 1 and 2 on your Colab Pro, one per session, with training and validation curves. While they
+  run: the related work, and a short appendix on what the small learner cannot do. On Dec 7, a final read of the whole paper for
+  clarity, since you will have written the least of the main text. \\
+Arda & \texttt{v2-stats-repro} & You wrote the pipeline and tests, and statistics is your strength. Combine results across seeds with
+  paired bootstrap intervals, measure how stable the usefulness scores are, rerun the simulation, and build the table of hypothesis
+  verdicts. Then the README section ``Reproduce the paper'' (one command per table and figure), a tiny dataset that runs end to end,
+  the hyperparameter appendix, and the merge into \texttt{main}. \\
+\bottomrule
+\end{tabularx}
+There is one dependency. My baseline and Yuan's seeds must finish by Dec 5, so Arda can build the final table on Dec 6. Everything
+else can run in parallel.
+
+\sect{6. Timeline}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{Thu Dec 3} & I split \texttt{main.tex} into one file per section and push. Everyone creates their branch. Yuan starts both seeds and I start the baseline. \\
+\textbf{Fri--Sat Dec 4--5} & Everyone drafts their sections. The baseline and seeds finish. \\
+\textbf{Sun Dec 6} & Arda adds the final numbers. I merge the branches and integrate the results. We check that the README reproduces the main table. \\
+\textbf{Mon Dec 7} & Yuan reads the full paper for clarity. I make the cuts, check the page count, and submit. \\
+\end{tabularx}
+\end{document}

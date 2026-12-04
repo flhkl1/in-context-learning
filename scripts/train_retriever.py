@@ -3,6 +3,10 @@
   --target utility    the method: match softmax(u / tau) from the learner's loss.
   --target relevant   the GT baseline: same architecture trained on relevance.
   --target needed     the feature check (see below).
+  --target single     baseline: match softmax(gain / tau), where gain is each memory's
+                      loss drop when shown alone (EPR-style; saved by label_utility.py).
+  --matched           train every target on only the retriever-split queries that have
+                      utility labels, so all targets see the same training queries.
 
 Model selection uses validation KL against the same kind of target, so the utility
 retriever never sees ground truth.
@@ -30,7 +34,8 @@ from icl_retrieval.tasks import file_hash, read_jsonl
 p = argparse.ArgumentParser()
 p.add_argument("--data_dir", default="data")
 p.add_argument("--run", default="runs/seed0")
-p.add_argument("--target", default="utility", choices=["utility", "relevant", "needed"])
+p.add_argument("--target", default="utility", choices=["utility", "single", "relevant", "needed"])
+p.add_argument("--matched", action="store_true", help="train on the labeled retriever queries only")
 p.add_argument("--features", default="learner", choices=FEATURES)
 p.add_argument("--layer", type=int, default=-1, help="hidden layer to read features from")
 p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
@@ -61,13 +66,18 @@ def load_split(split):
     data = Path(args.data_dir) / f"{split}.jsonl"
     queries = read_jsonl(data)
     labels = None
-    if args.target == "utility":
+    if args.target in ("utility", "single") or (args.matched and split == "retriever"):
         meta = json.loads((run / f"labels_{split}.meta.json").read_text())
         if meta["data_hash"] != file_hash(data):
             raise SystemExit(f"labels_{split} were made from different data; relabel")
-        labels = {r["id"]: r["u"] for r in read_jsonl(run / f"labels_{split}.jsonl")}
+        field = "gain" if args.target == "single" else "u"
+        labels = {r["id"]: r[field] for r in read_jsonl(run / f"labels_{split}.jsonl")}
     q_emb, m_emb = cached_features(run, data, args.features, args.layer, args.model, adapter, load_learner)
     target, keep = make_targets(args.target, queries, labels, args.tau)
+    if args.matched and split == "retriever":
+        keep_set = set(labels)
+        sub = [j for j, i in enumerate(keep) if queries[i]["id"] in keep_set]
+        target, keep = target[sub], [keep[j] for j in sub]
     return q_emb[keep], m_emb[keep], target, [queries[i] for i in keep]
 
 

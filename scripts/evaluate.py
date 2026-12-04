@@ -7,6 +7,9 @@ are shuffled (as in training and labeling) and the learner answers.
   random, bm25, similarity, alignment (demo mode), oracle
   learned     the utility-trained retriever ({run}/retriever_utility.pt)
   gt          the same architecture trained on relevance ({run}/retriever_relevant.pt)
+  skillrule   no query context: each memory scores the mean utility label, over the
+              labeled retriever queries, of memories showing the same set of task skills
+  --ckpt NAME=PATH (repeatable) adds any trained retriever under its own name
 
 --k takes several values; "n" means each query's number of needed skills.
 Results are grouped by surface-overlap tertile, task length and number of needed
@@ -28,13 +31,14 @@ from icl_retrieval.metrics import overlap, skill_hit_rate, summarize, top_k
 from icl_retrieval.retriever import cached_features, load_retriever
 from icl_retrieval.tasks import build_prompt, combo, final_answer, read_jsonl, spaced, target_text, write_jsonl
 
-ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt"]
+ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt", "skillrule"]
 
 p = argparse.ArgumentParser()
 p.add_argument("--data_dir", default="data")
 p.add_argument("--run", default="runs/seed0")
 p.add_argument("--split", default="test", choices=["val", "test", "stress"])
-p.add_argument("--retrievers", nargs="+", default=None, choices=ALL,
+p.add_argument("--ckpt", action="append", default=[], help="NAME=PATH of an extra trained retriever")
+p.add_argument("--retrievers", nargs="+", default=None,
                help="default: all that apply (learned / gt only if their checkpoints exist)")
 p.add_argument("--learned", default=None, help="default: {run}/retriever_utility.pt")
 p.add_argument("--gt", default=None, help="default: {run}/retriever_relevant.pt")
@@ -51,11 +55,12 @@ run = Path(args.run)
 out = Path(args.out or run / f"results_{args.split}")
 ckpts = {"learned": Path(args.learned or run / "retriever_utility.pt"),
          "gt": Path(args.gt or run / "retriever_relevant.pt")}
+ckpts.update({c.split("=", 1)[0]: Path(c.split("=", 1)[1]) for c in args.ckpt})
 data = Path(args.data_dir) / f"{args.split}.jsonl"
 queries = read_jsonl(data)
 mode = queries[0]["mode"]
 names = args.retrievers or [n for n in ALL if (n not in ckpts or ckpts[n].exists())
-                            and (n != "alignment" or mode == "demo")]
+                            and (n != "alignment" or mode == "demo") and n != "skillrule"]
 
 adapter = None if args.adapter == "none" else (args.adapter or str(run / "learner"))
 learner = HFLearner.load(args.model, adapter=adapter, batch_size=args.batch_size)
@@ -75,6 +80,24 @@ scorers = {
     "alignment": lambda: [baselines.alignment_scores(q) for q in queries],
     "oracle": lambda: [baselines.oracle_scores(q) for q in queries],
 }
+def skill_key(q, m):
+    return tuple(sorted(set(m["skills"]) & set(q["task"])))
+
+
+def skillrule():
+    train = {q["id"]: q for q in read_jsonl(Path(args.data_dir) / "retriever.jsonl")}
+    sums, counts = {}, {}
+    for r in read_jsonl(run / "labels_retriever.jsonl"):
+        q = train[r["id"]]
+        for m, u in zip(q["memories"], r["u"]):
+            key = skill_key(q, m)
+            sums[key] = sums.get(key, 0.0) + u
+            counts[key] = counts.get(key, 0) + 1
+    table = {key: sums[key] / counts[key] for key in sums}
+    return [np.array([table.get(skill_key(q, m), 0.0) for m in q["memories"]]) for q in queries]
+
+
+scorers["skillrule"] = skillrule
 for name, path in ckpts.items():
     def score(path=path):
         model, meta = load_retriever(path)
@@ -94,6 +117,7 @@ rows = []
 for name in names:
     scores = None if name == "none" else scorers[name]()
     for k in (["0"] if name == "none" else args.k):
+        rng = np.random.default_rng([args.seed, sum(map(ord, name)), len(k), ord(k[0])])  # order-independent shuffles
         sel = []
         for i, q in enumerate(queries):
             kk = len(q["needed"]) if k == "n" else int(k)
