@@ -35,6 +35,8 @@ Jack is splitting the paper into one file per section under `paper/sections/` (p
 - **Appendix.** Move the first testbed, first learner and frozen-model pilot here, as one short "design history". Refresh the hyperparameter table with a column for the visible learner, the τ rule and retriever settings.
 - **Reproducibility.** README "Reproduce the paper" with one command per table and figure (`paper/matched_table.py`, `paper/plot_budget.py`, `paper/label_analysis.py`, `paper/colab_seed.sh`). A tiny end-to-end run on the test fixture. A GitHub release with the labels and `models/visible_learner_seed0`. Merge into `main`.
 
+- **Second priority, after the README and appendix drafts: the loss-variants study** in `docs/loss_variants_spec.md` (do utility labels depend on the loss? due Sun Dec 6).
+
 ## Timeline
 - **Fri Dec 4:** everyone drafts their sections. Learner 2 finishes. Yuan runs the oracle.
 - **Sat Dec 5:** oracle report. Learner 3 lands. Second drafts.
