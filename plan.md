@@ -11,12 +11,18 @@ Jack is splitting the paper into one file per section under `paper/sections/` (p
 ## Jack — branch `v2-results`
 - **Abstract and introduction.** Context is a budget. Robots get one motivating sentence. Fig. 1: test query 38, where similarity picks *reverse*, relevance picks *swap_ends* and usefulness picks *vowel_to*. Three contributions.
 - **Results section.** The budget-curve figure and the main table (matched retrievers, intervals over seeds), the split by task type, and the single-gain tie, stated plainly. "Oracle" is renamed: the gold-needed rule and the best-subset oracle.
-- **Experiments on the M5.** Learner seed 2 (running). Pool learner seeds in `paper/matched_table.py` and `paper/plot_budget.py`. Training-curves figure (rubric).
+- **Experiments on the M5.** Learner seed 2 (running; with seed 0 and Yuan's seed 3 that makes 3 learner seeds). Pool learner seeds in `paper/matched_table.py` and `paper/plot_budget.py`. Training-curves figure (rubric).
 - **Editor.** Split sections, merge branches Sun Dec 6, cut to 8 pages Mon Dec 7.
 
 ## Yuan — branch `v2-oracle`
-- **Best-subset oracle:** everything in `docs/oracle_spec.md` (code, brute-force validation, accuracy at k = 1–5, report). Due Sat Dec 5.
-- **Learner seed 1** on your Colab Pro if Jack's Colab is still refused: `bash paper/colab_seed.sh 1 /content/drive/MyDrive/icl-retrieval-draft`. It resumes after disconnects; keep a progress-printing cell running.
+- **Tonight: learner seed 3** on your Colab Pro (T4, ~12 h). In a new notebook with a T4 runtime:
+  ```
+  from google.colab import drive; drive.mount('/content/drive')
+  !cd /content && git clone -q https://github.com/flhkl1/in-context-learning.git icl && cd icl && pip install -q -e .
+  !cd /content/icl && setsid nohup bash paper/colab_seed.sh 3 /content/drive/MyDrive/icl-retrieval-draft > /content/drive/MyDrive/icl-retrieval-draft/log_learner3.txt 2>&1 &
+  ```
+  Then keep one cell running that prints `tail -2` of the log every few minutes, so Colab does not drop the session for inactivity. If it disconnects, rerun the last two lines: every finished step is skipped. When it ends, copy `runs/visible_learner3/matched/results_*` and `learner/curve.json` into `experiments/2026-12-03_matched/learner3/` (gzip each `per_query.jsonl`), and push on your branch.
+- **Then: the best-subset oracle**, exactly as in `docs/oracle_spec.md` (code, brute-force check, accuracy at k = 1–5, report). Due Sat Dec 5.
 
 ## Manni — branch `v2-story`
 - **Setup and method.** What a task, a query, a pool and a memory are, with one worked example. Similar / relevant / needed / useful as precise definitions. The losses and labels (from `docs/losses.pdf`). What each comparison holds fixed (controls paragraph). Pseudocode for labeling and retriever training. No internal names (learner C, run S, script names).
