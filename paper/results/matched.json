@@ -8,6 +8,86 @@
       "coverage": 0.0,
       "duplicate_rate": 0.0
     },
+    "oracle@1": {
+      "acc": 0.514,
+      "min": 0.514,
+      "max": 0.514,
+      "seeds": 1,
+      "coverage": 0.6566666666666667,
+      "duplicate_rate": 0.0
+    },
+    "relevant@1": {
+      "acc": 0.359,
+      "min": 0.318,
+      "max": 0.384,
+      "seeds": 3,
+      "coverage": 0.43266666666666664,
+      "duplicate_rate": 0.0
+    },
+    "similarity@1": {
+      "acc": 0.22,
+      "min": 0.22,
+      "max": 0.22,
+      "seeds": 1,
+      "coverage": 0.13716666666666666,
+      "duplicate_rate": 0.0
+    },
+    "single@1": {
+      "acc": 0.5503333333333332,
+      "min": 0.541,
+      "max": 0.566,
+      "seeds": 3,
+      "coverage": 0.6825555555555556,
+      "duplicate_rate": 0.0
+    },
+    "utility@1": {
+      "acc": 0.523,
+      "min": 0.52,
+      "max": 0.527,
+      "seeds": 3,
+      "coverage": 0.6438888888888888,
+      "duplicate_rate": 0.0
+    },
+    "oracle@2": {
+      "acc": 0.87,
+      "min": 0.87,
+      "max": 0.87,
+      "seeds": 1,
+      "coverage": 0.9493333333333333,
+      "duplicate_rate": 0.304
+    },
+    "relevant@2": {
+      "acc": 0.5876666666666667,
+      "min": 0.559,
+      "max": 0.623,
+      "seeds": 3,
+      "coverage": 0.6903888888888889,
+      "duplicate_rate": 0.29
+    },
+    "similarity@2": {
+      "acc": 0.283,
+      "min": 0.283,
+      "max": 0.283,
+      "seeds": 1,
+      "coverage": 0.266,
+      "duplicate_rate": 0.022
+    },
+    "single@2": {
+      "acc": 0.7536666666666667,
+      "min": 0.746,
+      "max": 0.766,
+      "seeds": 3,
+      "coverage": 0.858,
+      "duplicate_rate": 0.5276666666666666
+    },
+    "utility@2": {
+      "acc": 0.7796666666666668,
+      "min": 0.772,
+      "max": 0.792,
+      "seeds": 3,
+      "coverage": 0.8586111111111112,
+      "duplicate_rate": 0.402
+    },
     "bm25@3": {
       "acc": 0.324,
       "min": 0.324,
@@ -79,6 +159,46 @@
       "seeds": 5,
       "coverage": 0.9321666666666668,
       "duplicate_rate": 0.6914
+    },
+    "oracle@4": {
+      "acc": 0.975,
+      "min": 0.975,
+      "max": 0.975,
+      "seeds": 1,
+      "coverage": 1.0,
+      "duplicate_rate": 0.928
+    },
+    "relevant@4": {
+      "acc": 0.8353333333333333,
+      "min": 0.819,
+      "max": 0.861,
+      "seeds": 3,
+      "coverage": 0.9095,
+      "duplicate_rate": 0.7356666666666667
+    },
+    "similarity@4": {
+      "acc": 0.439,
+      "min": 0.439,
+      "max": 0.439,
+      "seeds": 1,
+      "coverage": 0.4913333333333333,
+      "duplicate_rate": 0.115
+    },
+    "single@4": {
+      "acc": 0.9233333333333335,
+      "min": 0.921,
+      "max": 0.925,
+      "seeds": 3,
+      "coverage": 0.9724444444444443,
+      "duplicate_rate": 0.8526666666666667
+    },
+    "utility@4": {
+      "acc": 0.9276666666666666,
+      "min": 0.922,
+      "max": 0.932,
+      "seeds": 3,
+      "coverage": 0.9692222222222222,
+      "duplicate_rate": 0.789
     },
     "bm25@5": {
       "acc": 0.462,
@@ -316,6 +436,114 @@
       "hi": 0.6241509522469275,
       "n": 396
     },
+    "utility-single@1|all": {
+      "diff": -0.027333333333333334,
+      "lo": -0.04456922164237414,
+      "hi": -0.010572799814673527,
+      "n": 1000
+    },
+    "utility-single@1|with parameter-free skill": {
+      "diff": -0.03421633554083885,
+      "lo": -0.061619278915506295,
+      "hi": -0.01041442555938039,
+      "n": 604
+    },
+    "utility-single@1|no parameter-free skill": {
+      "diff": -0.016835016835016838,
+      "lo": -0.03465524347877289,
+      "hi": 0.006539215686274497,
+      "n": 396
+    },
+    "utility-relevant@1|all": {
+      "diff": 0.164,
+      "lo": 0.08968872207441195,
+      "hi": 0.23840086836768754,
+      "n": 1000
+    },
+    "utility-relevant@1|with parameter-free skill": {
+      "diff": 0.2555187637969096,
+      "lo": 0.1686472256358429,
+      "hi": 0.32399447624431715,
+      "n": 604
+    },
+    "utility-relevant@1|no parameter-free skill": {
+      "diff": 0.024410774410774414,
+      "lo": -0.01750303563203952,
+      "hi": 0.072864383053363,
+      "n": 396
+    },
+    "utility-similarity@1|all": {
+      "diff": 0.30299999999999994,
+      "lo": 0.21689183803048628,
+      "hi": 0.38806361142233325,
+      "n": 1000
+    },
+    "utility-similarity@1|with parameter-free skill": {
+      "diff": 0.39790286975717437,
+      "lo": 0.2799809941520468,
+      "hi": 0.48121775025799784,
+      "n": 604
+    },
+    "utility-similarity@1|no parameter-free skill": {
+      "diff": 0.15824915824915822,
+      "lo": 0.09900861179867987,
+      "hi": 0.20584401709401706,
+      "n": 396
+    },
+    "utility-single@2|all": {
+      "diff": 0.026000000000000002,
+      "lo": 0.0026622904245895695,
+      "hi": 0.05454575697090667,
+      "n": 1000
+    },
+    "utility-single@2|with parameter-free skill": {
+      "diff": 0.015452538631346576,
+      "lo": -0.0026539575740585,
+      "hi": 0.04417964651398385,
+      "n": 604
+    },
+    "utility-single@2|no parameter-free skill": {
+      "diff": 0.04208754208754209,
+      "lo": -0.015468326430248612,
+      "hi": 0.08826956888992944,
+      "n": 396
+    },
+    "utility-relevant@2|all": {
+      "diff": 0.19200000000000003,
+      "lo": 0.15982099779034645,
+      "hi": 0.2294949982986654,
+      "n": 1000
+    },
+    "utility-relevant@2|with parameter-free skill": {
+      "diff": 0.2433774834437086,
+      "lo": 0.21001238872934944,
+      "hi": 0.2872935689739814,
+      "n": 604
+    },
+    "utility-relevant@2|no parameter-free skill": {
+      "diff": 0.11363636363636363,
+      "lo": 0.06623475609756098,
+      "hi": 0.146231152202996,
+      "n": 396
+    },
+    "utility-similarity@2|all": {
+      "diff": 0.49666666666666665,
+      "lo": 0.44638620956083935,
+      "hi": 0.5451790587971269,
+      "n": 1000
+    },
+    "utility-similarity@2|with parameter-free skill": {
+      "diff": 0.5132450331125827,
+      "lo": 0.473539177738906,
+      "hi": 0.5445416106092639,
+      "n": 604
+    },
+    "utility-similarity@2|no parameter-free skill": {
+      "diff": 0.47138047138047134,
+      "lo": 0.33980324861377365,
+      "hi": 0.5683130723853599,
+      "n": 396
+    },
     "utility-single@3|all": {
       "diff": 0.005600000000000001,
       "lo": -0.006816637480268351,
@@ -404,6 +632,60 @@
       "diff": 0.5414141414141413,
       "lo": 0.46782003710575143,
       "hi": 0.6078284751380187,
+      "n": 396
+    },
+    "utility-single@4|all": {
+      "diff": 0.004333333333333334,
+      "lo": -0.007180566195664511,
+      "hi": 0.01632418858387928,
+      "n": 1000
+    },
+    "utility-single@4|with parameter-free skill": {
+      "diff": -0.0033112582781456954,
+      "lo": -0.013038031385984604,
+      "hi": 0.006718398349587398,
+      "n": 604
+    },
+    "utility-single@4|no parameter-free skill": {
+      "diff": 0.015993265993265993,
+      "lo": -0.007663720102996997,
+      "hi": 0.04551816909921672,
+      "n": 396
+    },
+    "utility-relevant@4|all": {
+      "diff": 0.09233333333333334,
+      "lo": 0.06957658326018587,
+      "hi": 0.12274370212387163,
+      "n": 1000
+    },
+    "utility-relevant@4|with parameter-free skill": {
+      "diff": 0.10375275938189846,
+      "lo": 0.07105904001252838,
+      "hi": 0.1497580757449178,
+      "n": 604
+    },
+    "utility-relevant@4|no parameter-free skill": {
+      "diff": 0.07491582491582492,
+      "lo": 0.049660378278441726,
+      "hi": 0.11356277056277052,
+      "n": 396
+    },
+    "utility-similarity@4|all": {
+      "diff": 0.48866666666666664,
+      "lo": 0.43766206770524,
+      "hi": 0.5412664883048245,
+      "n": 1000
+    },
+    "utility-similarity@4|with parameter-free skill": {
+      "diff": 0.42549668874172186,
+      "lo": 0.3774174487998528,
+      "hi": 0.48882190882774,
+      "n": 604
+    },
+    "utility-similarity@4|no parameter-free skill": {
+      "diff": 0.585016835016835,
+      "lo": 0.5463497150997151,
+      "hi": 0.6344104560622914,
       "n": 396
     },
     "utility-single@5|all": {
