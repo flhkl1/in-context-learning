@@ -9,7 +9,7 @@ ROOT=${2:-/content/drive/MyDrive/icl-retrieval-draft}
 DATA=${DATA:-$ROOT/data_visible_steps}
 RUN=${RUN:-$ROOT/runs/visible_learner$SEED}
 OUT=$RUN/matched
-BS=${BS:-32}
+BS=${BS:-16}   # T4 (15 GB); 16 avoided the OOM seen on Nov 24
 mkdir -p "$OUT"
 step() { echo "=== $(date '+%H:%M:%S') $*"; }
 
@@ -58,20 +58,21 @@ for RS in 0 1 2; do
   done
 done
 
-step test: all 1,000 queries, k = n,1,2,3,4,5
-[ -f "$OUT/results_kall_sanity/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
-    --split test --seed 0 --k n 1 2 3 4 5 --batch_size $BS --retrievers none similarity oracle --out "$OUT/results_kall_sanity"
-for RS in 0 1 2; do
-  [ -f "$OUT/results_kall_s$RS/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
-      --split test --seed 0 --k n 1 2 3 4 5 --batch_size $BS \
-      --ckpt utility=$OUT/retriever_utility_s$RS.pt --ckpt single=$OUT/retriever_single_s$RS.pt \
-      --ckpt relevant=$OUT/retriever_relevant_s$RS.pt --ckpt needed=$OUT/retriever_needed_s$RS.pt \
-      --retrievers utility single relevant needed --out "$OUT/results_kall_s$RS"
+step test: all 1,000 queries; primary k=n for every retriever seed first, then k=3,5, then k=1,2,4
+for KS in "n" "3 5" "1 2 4"; do
+  TAG=${KS// /}
+  [ -f "$OUT/results_k${TAG}_sanity/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
+      --split test --seed 0 --k $KS --batch_size $BS --retrievers none similarity oracle --out "$OUT/results_k${TAG}_sanity"
+  for RS in 0 1 2; do
+    [ -f "$OUT/results_k${TAG}_s$RS/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
+        --split test --seed 0 --k $KS --batch_size $BS \
+        --ckpt utility=$OUT/retriever_utility_s$RS.pt --ckpt single=$OUT/retriever_single_s$RS.pt \
+        --ckpt relevant=$OUT/retriever_relevant_s$RS.pt --ckpt needed=$OUT/retriever_needed_s$RS.pt \
+        --retrievers utility single relevant needed --out "$OUT/results_k${TAG}_s$RS"
+  done
+  tar czf "$ROOT/results_learner${SEED}_k${TAG}.tgz" -C "$RUN" learner/curve.json tau.txt results_val_sanity \
+      $(cd "$RUN" && ls -d matched/results_k${TAG}_* matched/*_curve.json)
 done
 
-step bundle results
-tar czf "$ROOT/results_learner$SEED.tgz" -C "$RUN" learner/curve.json tau.txt labels_retriever.meta.json \
-    labels_val.meta.json results_val_sanity matched/results_kall_sanity matched/results_kall_s0 matched/results_kall_s1 \
-    matched/results_kall_s2 $(cd "$RUN" && ls matched/*_curve.json)
 step done
 echo SEED_DONE
