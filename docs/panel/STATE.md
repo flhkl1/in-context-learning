@@ -20,3 +20,9 @@
 4. Fix colab_full.sh hardcoded seed/steps; learner seed 1 on Colab (Yuan, or Claude via Chrome).
 5. Rewrite results section around the matched table.
 - Sonnet style pass saved as v2_plan_sonnet_styled_3pages.tex: wording done, but 3 pages; trim ~1 page to reach 2.
+
+## Update Dec 3, 17:30
+- Title and direction: Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely (context is a budget; the main figure is accuracy vs k).
+- Running: paper/matched_visible.sh (log runs/local/matched.log), then paper/budget_curve.sh (k=1,2,4; log runs/local/budget.log) starts automatically.
+- Morning: .venv/bin/python paper/matched_table.py -> main table + budget curve; rewrite results.
+- Plan (docs/v2_plan.pdf) and memo updated to the new direction.

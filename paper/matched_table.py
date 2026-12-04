@@ -40,7 +40,7 @@ def duplicate(q, sel):
 def load():
     """acc[(retriever, k)][seed][qid] = row"""
     out = collections.defaultdict(dict)
-    for f in sorted((RUN / "matched").glob("results_k*_s*/per_query.jsonl")):
+    for f in sorted((RUN / "matched").glob("results_k*_s[0-9]*/per_query.jsonl")):
         seed = int(f.parent.name.rsplit("_s", 1)[1])
         for r in read_jsonl(f):
             out[(r["retriever"], r["k"])].setdefault(seed, {})[r["id"]] = r
@@ -49,6 +49,9 @@ def load():
         for r in read_jsonl(full):
             if r["retriever"] in SANITY:
                 out[(r["retriever"], r["k"])].setdefault(0, {})[r["id"]] = r
+    for f in sorted((RUN / "matched").glob("results_k*_sanity/per_query.jsonl")):
+        for r in read_jsonl(f):
+            out[(r["retriever"], r["k"])].setdefault(0, {})[r["id"]] = r
     return out
 
 
@@ -85,7 +88,7 @@ def main():
         print(f"{name:>12} {k:>2} {len(runs):>5} {np.mean(accs)*100:6.1f} "
               f"[{min(accs)*100:5.1f},{max(accs)*100:5.1f}] {cover:6.3f} {dup:5.3f}")
     print()
-    for k in ["n", "3", "5"]:
+    for k in ["n", "1", "2", "3", "4", "5"]:
         if ("utility", k) not in data:
             continue
         u = seed_mean(data[("utility", k)])

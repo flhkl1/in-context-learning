@@ -30,3 +30,6 @@ Accuracy at **k = |N|**, averaged over the 5 retriever seeds, for **utility − 
 - Every contrast is reported whatever its sign. If single ties with utility, the paper says that subset labels did not beat single-memory labels for top-k retrieval here.
 - Greedy, redundancy-aware selection from saved masks is **exploratory** in V2: label-level only, reported as an upper bound.
 - No retriever, τ or seed choice is changed after seeing test results.
+
+## Amendment (Dec 3, 2026, before any of these runs)
+The paper's framing is now the context budget (title: *Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely*). To draw accuracy against budget, we add **k = 1, 2, 4** for utility, single and relevant (retriever seeds 0–2, for time), plus similarity and oracle once (`paper/budget_curve.sh`). The prediction, stated before these runs: the gap between the loss-trained retrievers and the relevance-trained one is largest at small k and shrinks as k grows. The primary outcome is unchanged (k = |N|).

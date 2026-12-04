@@ -45,22 +45,22 @@ retriever beats the relevance retriever by 22.4 points on all 1,000 test queries
 \textbf{What the feedback said.} Reviewers liked the distinction between similar, relevant and useful memories, but could not find it
 in the paper. The writing followed our project history, the main result was narrow, and the link back to robots was lost.
 
-\textbf{The simplest fix, while keeping our original intention.} Tell one story built on the visible skill set: retrieving by usefulness
-beats similarity by about 50 points, and beats relevance when only a few memories fit, because it skips relevant memories that tell the
-model nothing new. What remains is the missing baseline and more learner seeds. Open the paper with the robot motivation, and close
-it with how the method carries over to vision-language models and then VLAs, since it needs only the model's loss. Every section of
-V2 should support this story. Anything that does not should go to the appendix.
+\textbf{The simplest fix, while keeping our original intention.} Tell one story: \emph{Relevant $\neq$ Useful: Loss-Trained Retrievers
+Spend Context Wisely}. Context is a fixed budget, and every slot spent on a memory the model does not need is a slot not given to one it does.
+Retrievers trained on the model's loss skip relevant memories that tell the model nothing new, so they win when the budget is tight; the gap
+closes as the budget grows. The main figure is accuracy against budget. Robots, where demonstrations are expensive to fit in context, are the
+motivation in one sentence and the future work. The expert-panel plan (\textit{docs/v2\_plan.pdf}) replaces sections 3--6 below.
 
 \sect{3. Outline for V2 (main body about 6 pages)}
 \begin{tabularx}{\linewidth}{@{}lcX@{}}
 \toprule
 Section & Pages & Contents \\
 \midrule
-Introduction & 1 & Why robots need better memory retrieval. One example task with a similar memory, a relevant memory and a useful memory (new Fig.~1). Our three contributions. \\
+Introduction & 1 & Context as a budget. One example task with a similar, a relevant and a useful memory (new Fig.~1). Our three contributions. \\
 Related work & 1.5 & Three parts: robot systems that retrieve by similarity; language-model retrievers trained on model feedback, which score one memory at a time;
   methods that score examples in groups (datamodels, ContextCite, Chang \& Jia 2023, Nguyen \& Wong 2023). Each part ends with how we differ. \\
 Setup and method & 1.5 & The visible skill set as our only main testbed. Definitions of similar, relevant and useful. One equation and pseudocode for the method. What we hold fixed in each comparison. Training curves. \\
-Results & 1.5 & One main table: every retriever, picking $|\mathcal N|$, 3 or 5 memories, with intervals over seeds. What the usefulness scores find. The surface-overlap stress test. \\
+Results & 1.5 & Accuracy against budget for every retriever, with intervals over seeds. Where each retriever spends its budget. The surface-overlap stress test. \\
 Discussion & 0.5 & Whether each hypothesis holds. Limitations. Next steps: vision-language models, then robot policies in simulation. \\
 \bottomrule
 \end{tabularx}
@@ -82,15 +82,14 @@ A pilot with a vision-language model may fit before Dec 12. A robot policy in si
 proposed experiments in the Discussion.
 
 \sect{5. Who does what}
-I take the largest share, because the visible-skill data and models are on my machine and I know those results best. The other
-roles follow from what each of you has already built.\par
+Roles follow from what each of us has already built.\par
 \begin{tabularx}{\linewidth}{@{}lL{2.3cm}X@{}}
 \toprule
 Who & Branch & Owns \\
 \midrule
 Jack & \texttt{v2-experiments} & The single-memory baseline (code and run). The abstract, introduction, Fig.~1, method and results.
   As lead editor: splitting the paper into section files, keeping the story consistent, merging branches and final cuts. \\
-Manni & \texttt{v2-design} & You designed the original experiment, so you are best placed to explain it. Setup: why the testbed is built
+Manni & \texttt{v2-design} & You designed the original experiment. Setup: why the testbed is built
   this way, and formal definitions of similar, relevant and useful (the reviewers' main confusion). Discussion: what we controlled, the
   limitations, and the vision-language and robot follow-ups written as concrete experiment designs. \\
 Yuan & \texttt{v2-seeds} & Learner seeds 1 and 2 on your Colab Pro, one per session, with training and validation curves. While they
