@@ -3,7 +3,9 @@
 Read this first. It is the single source for who does what until V2 is submitted on Mon Dec 7.
 
 Title: **Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely.** Plan: `docs/v2_plan.pdf`.
-Results so far (learner seed 0): `experiments/2026-12-03_matched/`, figure `paper/figures/budget_curve.png`.
+**Three trained learners (seeds):** learner 1 = random seed 0 (done), learner 2 = random seed 2 (Jack's M5, running), learner 3 = random seed 3 (Yuan's Colab, tonight). Below we use learner 1, 2, 3.
+
+Results so far (learner 1): `experiments/2026-12-03_matched/`, figure `paper/figures/budget_curve.png`.
 The math of the labels and losses: `docs/losses.pdf`.
 
 Jack is splitting the paper into one file per section under `paper/sections/` (pull before you start). Each person edits only their own files, on their own branch off `paper-first-draft`. Jack merges.
@@ -11,11 +13,11 @@ Jack is splitting the paper into one file per section under `paper/sections/` (p
 ## Jack — branch `v2-results`
 - **Abstract and introduction.** Context is a budget. Robots get one motivating sentence. Fig. 1: test query 38, where similarity picks *reverse*, relevance picks *swap_ends* and usefulness picks *vowel_to*. Three contributions.
 - **Results section.** The budget-curve figure and the main table (matched retrievers, intervals over seeds), the split by task type, and the single-gain tie, stated plainly. "Oracle" is renamed: the gold-needed rule and the best-subset oracle.
-- **Experiments on the M5.** Learner seed 2 (running; with seed 0 and Yuan's seed 3 that makes 3 learner seeds). Pool learner seeds in `paper/matched_table.py` and `paper/plot_budget.py`. Training-curves figure (rubric).
+- **Experiments on the M5.** Learner 2 (running). Pool learners 1–3 in the table and figure. Pooling is done in `paper/matched_table.py` and `paper/plot_budget.py`. Training-curves figure (rubric).
 - **Editor.** Split sections, merge branches Sun Dec 6, cut to 8 pages Mon Dec 7.
 
 ## Yuan — branch `v2-oracle`
-- **Tonight: learner seed 3** on your Colab Pro (T4, ~12 h). In a new notebook with a T4 runtime:
+- **Tonight: learner 3** (random seed 3) on your Colab Pro (T4, ~12 h). In a new notebook with a T4 runtime:
   ```
   from google.colab import drive; drive.mount('/content/drive')
   !cd /content && git clone -q https://github.com/flhkl1/in-context-learning.git icl && cd icl && pip install -q -e .
@@ -34,7 +36,7 @@ Jack is splitting the paper into one file per section under `paper/sections/` (p
 - **Reproducibility.** README "Reproduce the paper" with one command per table and figure (`paper/matched_table.py`, `paper/plot_budget.py`, `paper/label_analysis.py`, `paper/colab_seed.sh`). A tiny end-to-end run on the test fixture. A GitHub release with the labels and `models/visible_learner_seed0`. Merge into `main`.
 
 ## Timeline
-- **Fri Dec 4:** everyone drafts their sections. Seed 2 finishes. Yuan runs the oracle.
-- **Sat Dec 5:** oracle report. Seed 1 if available. Second drafts.
+- **Fri Dec 4:** everyone drafts their sections. Learner 2 finishes. Yuan runs the oracle.
+- **Sat Dec 5:** oracle report. Learner 3 lands. Second drafts.
 - **Sun Dec 6:** Jack merges. Arda checks every number against `paper/results/*.json`.
 - **Mon Dec 7:** a clarity read by someone who didn't write the section. Cut to 8 pages. Submit.
