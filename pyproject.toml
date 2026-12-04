@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "icl-retrieval"
 version = "0.1.0"
-description = "Relevant ≠ Useful: Loss-Trained Retrievers Avoid Redundant Memories"
+description = "Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely"
 requires-python = ">=3.10"
 dependencies = ["torch", "transformers>=4.56", "peft>=0.13", "numpy"]
 
