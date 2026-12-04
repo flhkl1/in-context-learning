@@ -1,6 +1,6 @@
-# Spec: does the utility label depend on the choice of loss? (owner: Arda)
+# Spec: does the utility label depend on the choice of loss? (owner: Manni)
 
-Hand this file to Claude Code. Priority: **after** the README and appendix drafts. Branch: `v2-loss-variants`. Due Sun Dec 6.
+Hand this file to Claude Code. Branch: `v2-utility`. Due Sat Dec 5.
 
 ## Question
 The method needs only "a loss", which is the argument for VLAs, since they train on different losses. Do utility labels computed from **different losses** pick the same memories? Report one table and one Discussion paragraph, either way.
