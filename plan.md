@@ -1,10 +1,12 @@
-# V2 work tracks (Fri Dec 4 – Mon Dec 7)
+# Plan: V2 work tracks (Fri Dec 4 – Mon Dec 7)
+
+Read this first. It is the single source for who does what until V2 is submitted on Mon Dec 7.
 
 Title: **Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely.** Plan: `docs/v2_plan.pdf`.
 Results so far (learner seed 0): `experiments/2026-12-03_matched/`, figure `paper/figures/budget_curve.png`.
 The math of the labels and losses: `docs/losses.pdf`.
 
-The paper is split into one file per section under `paper/sections/`. Each person edits only their own files, on their own branch off `paper-first-draft`. Jack merges.
+Jack is splitting the paper into one file per section under `paper/sections/` (pull before you start). Each person edits only their own files, on their own branch off `paper-first-draft`. Jack merges.
 
 ## Jack — branch `v2-results`
 - **Abstract and introduction.** Context is a budget. Robots get one motivating sentence. Fig. 1: test query 38, where similarity picks *reverse*, relevance picks *swap_ends* and usefulness picks *vowel_to*. Three contributions.
