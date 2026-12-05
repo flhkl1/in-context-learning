@@ -1,0 +1,329 @@
+% Bibliography for docs/vla_utility.tex (the VLA part of the Discussion): every key it cites, 29 entries.
+% Checked on Dec 5, 2026 against arXiv (title, authors, ID), Google Scholar, OpenAlex, and the publisher's
+% record (PMLR pages and PDFs, Crossref DOIs for RSS / ICRA / NeurIPS / ACL, ICLR proceedings).
+% Where a paper has a published version, the entry follows that version (title, authors, year).
+%
+% Merging into paper/references.bib (keys are kept, so the tex needs no change):
+%   NEW, add (15):     ricl, li2026similar, liu2026when, macesanu2026victr, sridhar2025regent,
+%                      vosylius2025instant, pari2022vinn, dipalo2024dinobot, lin2024flowretrieval,
+%                      dass2026datamil, agia2025cupid, pertsch2025fast, bjorck2025groot,
+%                      oquab2024dinov2, liu2023libero
+%   CORRECTED, replace the entry already there (5):
+%     datamodels     the ICML 2022 title is "Datamodels: Understanding Predictions with Data and Data with
+%                    Predictions"; "Predicting Predictions from Training Data" is the arXiv title
+%     fu2024icrt     the ICRA 2025 version: title starts with "ICRT:", authors "Max Fu" and "Will Panitch"
+%     kim2024openvla the CoRL version (PMLR 270, first page of its PDF) has 17 authors; Grace Lam is only
+%                    on the arXiv version. PMLR 270 (CoRL 2024) was published in 2025
+%     brohan2023rt2  the CoRL version (PMLR 229) lists the authors in reverse order, first author
+%                    Zitkovich; the old entry put the arXiv author order on the CoRL venue
+%     raVLA          PMLR spells the fourth author "Seong Jin Choi"; volume and pages added
+%   UNCHANGED, same as references.bib (9): black2024pi0, strap, du2023behavior, lipman2023, rubin2022,
+%                      wang2024llmr, sakoe1978dtw, contextcite, shi2024replug
+
+% ---------------------------------------------------------------- VLA policies
+
+@inproceedings{brohan2023rt2,
+  title     = {{RT-2}: Vision-Language-Action Models Transfer Web Knowledge to Robotic Control},
+  author    = {Zitkovich, Brianna and Yu, Tianhe and Xu, Sichun and Xu, Peng and Xiao, Ted and Xia, Fei and Wu, Jialin and Wohlhart, Paul and Welker, Stefan and Wahid, Ayzaan and others},
+  booktitle = {Conference on Robot Learning (CoRL)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {229},
+  pages     = {2165--2183},
+  year      = {2023},
+  eprint    = {2307.15818},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{kim2024openvla,
+  title     = {{OpenVLA}: An Open-Source Vision-Language-Action Model},
+  author    = {Kim, Moo Jin and Pertsch, Karl and Karamcheti, Siddharth and Xiao, Ted and Balakrishna, Ashwin and Nair, Suraj and Rafailov, Rafael and Foster, Ethan P. and Sanketi, Pannag R. and Vuong, Quan and Kollar, Thomas and Burchfiel, Benjamin and Tedrake, Russ and Sadigh, Dorsa and Levine, Sergey and Liang, Percy and Finn, Chelsea},
+  booktitle = {Conference on Robot Learning (CoRL 2024)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {270},
+  pages     = {2679--2713},
+  year      = {2025},
+  eprint    = {2406.09246},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{black2024pi0,
+  title     = {$\pi_0$: A Vision-Language-Action Flow Model for General Robot Control},
+  author    = {Black, Kevin and Brown, Noah and Driess, Danny and Esmail, Adnan and Equi, Michael and Finn, Chelsea and Fusai, Niccolo and Groom, Lachy and Hausman, Karol and others},
+  booktitle = {Robotics: Science and Systems (RSS)},
+  year      = {2025},
+  eprint    = {2410.24164},
+  archivePrefix = {arXiv},
+  note      = {arXiv preprint released 2024}
+}
+
+@inproceedings{pertsch2025fast,
+  title     = {{FAST}: Efficient Action Tokenization for Vision-Language-Action Models},
+  author    = {Pertsch, Karl and Stachowicz, Kyle and Ichter, Brian and Driess, Danny and Nair, Suraj and Vuong, Quan and Mees, Oier and Finn, Chelsea and Levine, Sergey},
+  booktitle = {Robotics: Science and Systems (RSS)},
+  year      = {2025},
+  doi       = {10.15607/RSS.2025.XXI.012},
+  eprint    = {2501.09747},
+  archivePrefix = {arXiv}
+}
+
+@article{bjorck2025groot,
+  title     = {{GR00T} {N1}: An Open Foundation Model for Generalist Humanoid Robots},
+  author    = {{NVIDIA} and Bjorck, Johan and Casta{\~n}eda, Fernando and Cherniadev, Nikita and Da, Xingye and Ding, Runyu and Fan, Linxi and Fang, Yu and Fox, Dieter and others},
+  journal   = {arXiv preprint arXiv:2503.14734},
+  year      = {2025},
+  eprint    = {2503.14734},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{lipman2023,
+  title     = {Flow Matching for Generative Modeling},
+  author    = {Lipman, Yaron and Chen, Ricky T. Q. and Ben-Hamu, Heli and Nickel, Maximilian and Le, Matt},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2023},
+  eprint    = {2210.02747},
+  archivePrefix = {arXiv}
+}
+
+% ---------------------------------------------------------------- policies conditioned on demonstrations
+
+@inproceedings{fu2024icrt,
+  title     = {{ICRT}: In-Context Imitation Learning via Next-Token Prediction},
+  author    = {Fu, Max and Huang, Huang and Datta, Gaurav and Chen, Lawrence Yunliang and Panitch, Will and Liu, Fangchen and Li, Hui and Goldberg, Ken},
+  booktitle = {IEEE International Conference on Robotics and Automation (ICRA)},
+  pages     = {5937--5944},
+  year      = {2025},
+  doi       = {10.1109/ICRA55743.2025.11128272},
+  eprint    = {2408.15980},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{vosylius2025instant,
+  title     = {Instant Policy: In-Context Imitation Learning via Graph Diffusion},
+  author    = {Vosylius, Vitalis and Johns, Edward},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  eprint    = {2411.12633},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{sridhar2025regent,
+  title     = {{REGENT}: A Retrieval-Augmented Generalist Agent That Can Act In-Context in New Environments},
+  author    = {Sridhar, Kaustubh and Dutta, Souradeep and Jayaraman, Dinesh and Lee, Insup},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  eprint    = {2412.04759},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{ricl,
+  title     = {{RICL}: Adding In-Context Adaptability to Pre-Trained Vision-Language-Action Models},
+  author    = {Sridhar, Kaustubh and Dutta, Souradeep and Jayaraman, Dinesh and Lee, Insup},
+  booktitle = {Conference on Robot Learning (CoRL)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {305},
+  pages     = {5022--5038},
+  year      = {2025},
+  eprint    = {2508.02062},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{raVLA,
+  title     = {{RA-VLA}: Retrieval-Augmented {VLA} for Test-Time Adaptation},
+  author    = {Jang, Sanghwan and Jeon, Minjin and Kim, Minsoo and Choi, Seong Jin and Kim, Dongha and Yu, Hwanjo},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {306},
+  pages     = {50644--50661},
+  year      = {2026},
+  eprint    = {2608.25585},
+  archivePrefix = {arXiv}
+}
+
+% ---------------------------------------------------------------- retrieval by similarity
+
+@inproceedings{pari2022vinn,
+  title     = {The Surprising Effectiveness of Representation Learning for Visual Imitation},
+  author    = {Pari, Jyothish and Shafiullah, Nur Muhammad Mahi and Arunachalam, Sridhar Pandian and Pinto, Lerrel},
+  booktitle = {Robotics: Science and Systems (RSS)},
+  year      = {2022},
+  doi       = {10.15607/RSS.2022.XVIII.010},
+  eprint    = {2112.01511},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{dipalo2024dinobot,
+  title     = {{DINOBot}: Robot Manipulation via Retrieval and Alignment with Vision Foundation Models},
+  author    = {Di Palo, Norman and Johns, Edward},
+  booktitle = {IEEE International Conference on Robotics and Automation (ICRA)},
+  pages     = {2798--2805},
+  year      = {2024},
+  doi       = {10.1109/ICRA57147.2024.10610923},
+  eprint    = {2402.13181},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{du2023behavior,
+  title     = {Behavior Retrieval: Few-Shot Imitation Learning by Querying Unlabeled Datasets},
+  author    = {Du, Maximilian and Nair, Suraj and Sadigh, Dorsa and Finn, Chelsea},
+  booktitle = {Robotics: Science and Systems (RSS)},
+  year      = {2023},
+  eprint    = {2304.08742},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{lin2024flowretrieval,
+  title     = {{FlowRetrieval}: Flow-Guided Data Retrieval for Few-Shot Imitation Learning},
+  author    = {Lin, Li-Heng and Cui, Yuchen and Xie, Amber and Hua, Tianyu and Sadigh, Dorsa},
+  booktitle = {Conference on Robot Learning (CoRL 2024)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {270},
+  pages     = {4084--4099},
+  year      = {2025},
+  eprint    = {2408.16944},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{strap,
+  title     = {{STRAP}: Robot Sub-Trajectory Retrieval for Augmented Policy Learning},
+  author    = {Memmel, Marius and Berg, Jacob and Chen, Bingqing and Gupta, Abhishek and Francis, Jonathan},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2025},
+  eprint    = {2412.15182},
+  archivePrefix = {arXiv}
+}
+
+@article{oquab2024dinov2,
+  title     = {{DINOv2}: Learning Robust Visual Features without Supervision},
+  author    = {Oquab, Maxime and Darcet, Timoth{\'e}e and Moutakanni, Th{\'e}o and Vo, Huy and Szafraniec, Marc and Khalidov, Vasil and Fernandez, Pierre and Haziza, Daniel and Massa, Francisco and El-Nouby, Alaaeldin and others},
+  journal   = {Transactions on Machine Learning Research (TMLR)},
+  year      = {2024},
+  eprint    = {2304.07193},
+  archivePrefix = {arXiv},
+  url       = {https://openreview.net/forum?id=a68SUt6zFt}
+}
+
+@article{sakoe1978dtw,
+  title     = {Dynamic Programming Algorithm Optimization for Spoken Word Recognition},
+  author    = {Sakoe, Hiroaki and Chiba, Seibi},
+  journal   = {IEEE Transactions on Acoustics, Speech, and Signal Processing},
+  volume    = {26},
+  number    = {1},
+  pages     = {43--49},
+  year      = {1978},
+  doi       = {10.1109/TASSP.1978.1163055}
+}
+
+% ---------------------------------------------------------------- utility of demonstrations
+
+@article{li2026similar,
+  title     = {Similar Is Not Useful: Selecting In-Context Demonstrations by Closed-Loop Utility},
+  author    = {Li, Jiachen and Zhao, Zhigen and Li, Shihao and Chen, Dongmei and Chen, Long and Xu, Zhuo},
+  journal   = {arXiv preprint arXiv:2611.22295},
+  year      = {2026},
+  eprint    = {2611.22295},
+  archivePrefix = {arXiv}
+}
+
+@article{liu2026when,
+  title     = {When Does Retrieval Help? {A} Study of In-Context Adaptation in Vision-Language-Action Models},
+  author    = {Liu, Zixuan and K{\"o}ster, Joris and Zheng, Zizhan and Khajavi, Siavash},
+  journal   = {arXiv preprint arXiv:2610.05492},
+  note      = {NeurIPS 2026 Workshop: From Pretrained Representations to Acting Agents (PTA)},
+  year      = {2026},
+  eprint    = {2610.05492},
+  archivePrefix = {arXiv}
+}
+
+@article{macesanu2026victr,
+  title     = {{VICTR}: Value-Informed In-Context Learning for Vision-Language-Action Models},
+  author    = {Macesanu, Luca and Zhang, Tianluo and Patil, Aditya and Sharma, Archit and Angers, Kevin and Clark, Christopher M. and Feng, Chen and Zhang, Juexiao},
+  journal   = {arXiv preprint arXiv:2611.08698},
+  year      = {2026},
+  eprint    = {2611.08698},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{liu2023libero,
+  title     = {{LIBERO}: Benchmarking Knowledge Transfer for Lifelong Robot Learning},
+  author    = {Liu, Bo and Zhu, Yifeng and Gao, Chongkai and Feng, Yihao and Liu, Qiang and Zhu, Yuke and Stone, Peter},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS), Datasets and Benchmarks Track},
+  volume    = {36},
+  pages     = {44776--44791},
+  year      = {2023},
+  eprint    = {2306.03310},
+  archivePrefix = {arXiv}
+}
+
+% ---------------------------------------------------------------- attribution and learned retrievers
+
+@inproceedings{dass2026datamil,
+  title     = {{DataMIL}: Selecting Data for Robot Imitation Learning with Datamodels},
+  author    = {Dass, Shivin and Khaddaj, Alaa and Engstrom, Logan and Madry, Aleksander and Ilyas, Andrew and Mart{\'\i}n-Mart{\'\i}n, Roberto},
+  booktitle = {International Conference on Learning Representations (ICLR)},
+  year      = {2026},
+  eprint    = {2505.09603},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{agia2025cupid,
+  title     = {{CUPID}: Curating Data your Robot Loves with Influence Functions},
+  author    = {Agia, Christopher and Sinha, Rohan and Yang, Jingyun and Antonova, Rika and Pavone, Marco and Nishimura, Haruki and Itkina, Masha and Bohg, Jeannette},
+  booktitle = {Conference on Robot Learning (CoRL)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {305},
+  pages     = {2907--2932},
+  year      = {2025},
+  eprint    = {2506.19121},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{datamodels,
+  title     = {Datamodels: Understanding Predictions with Data and Data with Predictions},
+  author    = {Ilyas, Andrew and Park, Sung Min and Engstrom, Logan and Leclerc, Guillaume and Madry, Aleksander},
+  booktitle = {International Conference on Machine Learning (ICML)},
+  series    = {Proceedings of Machine Learning Research},
+  volume    = {162},
+  pages     = {9525--9587},
+  year      = {2022},
+  eprint    = {2202.00622},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{contextcite,
+  title     = {{ContextCite}: Attributing Model Generation to Context},
+  author    = {Cohen-Wang, Benjamin and Shah, Harshay and Georgiev, Kristian and Madry, Aleksander},
+  booktitle = {Advances in Neural Information Processing Systems (NeurIPS)},
+  year      = {2024},
+  eprint    = {2409.00729},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{rubin2022,
+  title     = {Learning To Retrieve Prompts for In-Context Learning},
+  author    = {Rubin, Ohad and Herzig, Jonathan and Berant, Jonathan},
+  booktitle = {Proceedings of the 2022 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL-HLT)},
+  pages     = {2655--2671},
+  year      = {2022},
+  eprint    = {2112.08633},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{shi2024replug,
+  title     = {{REPLUG}: Retrieval-Augmented Black-Box Language Models},
+  author    = {Shi, Weijia and Min, Sewon and Yasunaga, Michihiro and Seo, Minjoon and James, Rich and Lewis, Mike and Zettlemoyer, Luke and Yih, Wen-tau},
+  booktitle = {Proceedings of the 2024 Conference of the North American Chapter of the Association for Computational Linguistics (NAACL)},
+  pages     = {8371--8384},
+  year      = {2024},
+  eprint    = {2301.12652},
+  archivePrefix = {arXiv}
+}
+
+@inproceedings{wang2024llmr,
+  title     = {Learning to Retrieve In-Context Examples for Large Language Models},
+  author    = {Wang, Liang and Yang, Nan and Wei, Furu},
+  booktitle = {Proceedings of the 18th Conference of the European Chapter of the Association for Computational Linguistics (EACL)},
+  pages     = {1752--1767},
+  year      = {2024},
+  eprint    = {2307.07164},
+  archivePrefix = {arXiv}
+}
