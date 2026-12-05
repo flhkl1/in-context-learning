@@ -177,3 +177,7 @@ python paper/oracle_report.py && python paper/matched_table.py && python paper/p
 
 The first command is the decomposed search with its validation. The second is the brute-force sweep and
 the generation check. `pytest -q tests` passes, with 11 tests in `tests/test_oracle.py`.
+
+Tested with Python 3.11, torch 2.8.0, transformers 5.12.1, peft 0.22.0 and numpy 2.4.6, on CUDA in bf16
+and on CPU in float32 (the tests). The sweep uses the `DynamicCache` layer interface of transformers, so
+run the tests first on another version.
