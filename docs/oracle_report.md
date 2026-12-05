@@ -152,8 +152,9 @@ Per learner, in `experiments/2026-12-03_matched/learner{0,2,3}/`:
 - `oracle/eval_bruteforce/` and `oracle/eval_decomposed/`: the full evaluations, with the gold-needed rule
   rerun on the same machine. They sit outside `results_*` so that the pooled tables do not count them twice.
 
-The full loss tables are not in the repository (35 MB per learner). Yuan has them and can share them.
-With them, any statistic over sets of up to 5 memories needs no new run.
+The full loss tables are not in the repository (35 MB per learner). They are the asset `oracle_tables.zip`
+of the GitHub release `oracle-loss-tables`, with a README. With them, any statistic over sets of up to 5
+memories needs no new run.
 
 - `table_k{K}.npy`: float32, shape (1000, C(16, K)), the mean token NLL of each set.
 - `exact_k{K}.npy`: uint8, same shape, 1 when the teacher-forced argmax is right at every target token.
