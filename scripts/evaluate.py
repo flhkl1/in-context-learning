@@ -10,6 +10,8 @@ are shuffled (as in training and labeling) and the learner answers.
   skillrule   no query context: each memory scores the mean utility label, over the
               labeled retriever queries, of memories showing the same set of task skills
   --ckpt NAME=PATH (repeatable) adds any trained retriever under its own name
+  best_subset the lowest-loss k-memory set per query, read from --oracle_sets
+              (scripts/oracle_search.py). It reads the answer: an upper reference, not a method.
 
 --k takes several values; "n" means each query's number of needed skills.
 Results are grouped by surface-overlap tertile, task length and number of needed
@@ -42,6 +44,8 @@ p.add_argument("--retrievers", nargs="+", default=None,
                help="default: all that apply (learned / gt only if their checkpoints exist)")
 p.add_argument("--learned", default=None, help="default: {run}/retriever_utility.pt")
 p.add_argument("--gt", default=None, help="default: {run}/retriever_relevant.pt")
+p.add_argument("--oracle_sets", default=None,
+               help="oracle_sets.jsonl from scripts/oracle_search.py; enables the retriever best_subset")
 p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
 p.add_argument("--adapter", default=None, help="default: {run}/learner; pass 'none' for the base model")
 p.add_argument("--k", nargs="+", default=["n", "3", "5"])
@@ -59,8 +63,11 @@ ckpts.update({c.split("=", 1)[0]: Path(c.split("=", 1)[1]) for c in args.ckpt})
 data = Path(args.data_dir) / f"{args.split}.jsonl"
 queries = read_jsonl(data)
 mode = queries[0]["mode"]
-names = args.retrievers or [n for n in ALL if (n not in ckpts or ckpts[n].exists())
-                            and (n != "alignment" or mode == "demo") and n != "skillrule"]
+best_sets = ({(r["id"], str(r["k"])): r["selected"] for r in read_jsonl(args.oracle_sets)}
+             if args.oracle_sets else {})
+names = args.retrievers or ([n for n in ALL if (n not in ckpts or ckpts[n].exists())
+                             and (n != "alignment" or mode == "demo") and n != "skillrule"]
+                            + (["best_subset"] if best_sets else []))
 
 adapter = None if args.adapter == "none" else (args.adapter or str(run / "learner"))
 learner = HFLearner.load(args.model, adapter=adapter, batch_size=args.batch_size)
@@ -115,13 +122,16 @@ loss_none = learner.batch_loss([build_prompt(q, []) for q in queries], targets).
 
 rows = []
 for name in names:
-    scores = None if name == "none" else scorers[name]()
+    scores = None if name in ("none", "best_subset") else scorers[name]()
     for k in (["0"] if name == "none" else args.k):
         rng = np.random.default_rng([args.seed, sum(map(ord, name)), len(k), ord(k[0])])  # order-independent shuffles
         sel = []
         for i, q in enumerate(queries):
             kk = len(q["needed"]) if k == "n" else int(k)
-            idx = [] if scores is None else top_k(scores[i], kk)
+            if name == "best_subset":  # fixed sets from the oracle search, same k labels as --k
+                idx = list(best_sets[(q["id"], k)])
+            else:
+                idx = [] if scores is None else top_k(scores[i], kk)
             rng.shuffle(idx)  # same order statistics as training and labeling
             sel.append(idx)
         prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]

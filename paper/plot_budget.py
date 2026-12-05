@@ -1,6 +1,7 @@
 """Main figure: test accuracy against context budget k for matched retrievers, pooled over learners.
 
-(a) Accuracy at k = 1..5 for utility, single gain, relevance and similarity; oracle as a reference.
+(a) Accuracy at k = 1..5 for utility, single gain, relevance and similarity. Two references that read
+    the answer: the best-subset oracle (lowest-loss k memories, scripts/oracle_search.py) and the gold-needed rule.
 (b) Utility minus relevance at each k, for tasks with and without a parameter-free skill.
 Points: mean over retriever seeds, then over learners. Bars: 95% cluster bootstrap over the 40 held-out skill
 combinations (2,000 resamples) of the seed-averaged per-query accuracy. Missing k values are
@@ -59,7 +60,14 @@ def main():
     ks = [k for k in KS if k in acc]
     xs = [int(k) for k in ks]
     orc = [boot(acc[k]["oracle"])[0] for k in ks if "oracle" in acc[k]]
-    a.plot([int(k) for k in ks if "oracle" in acc[k]], orc, color=INK2, lw=1.5, ls=(0, (4, 3)), zorder=1)
+    best = [boot(acc[k]["best_subset"])[0] for k in ks if "best_subset" in acc[k]]
+    if best:  # the upper reference; the gold-needed rule then drops to a thin dotted line
+        a.plot([int(k) for k in ks if "best_subset" in acc[k]], best, color=INK2, lw=1.5, ls=(0, (4, 3)), zorder=1,
+               label="best-subset oracle")
+        a.plot([int(k) for k in ks if "oracle" in acc[k]], orc, color=INK2, lw=1, ls=(0, (1, 2)), zorder=1,
+               label="gold-needed rule")
+    else:
+        a.plot([int(k) for k in ks if "oracle" in acc[k]], orc, color=INK2, lw=1.5, ls=(0, (4, 3)), zorder=1)
     ends = [[orc[-1], "oracle"]]
     for j, (name, label, color, marker) in enumerate(SERIES):
         pts = [(int(k), *boot(acc[k][name])) for k in ks if name in acc[k]]
@@ -68,8 +76,9 @@ def main():
         a.vlines(x, lo, hi, color=color, lw=1.3, zorder=2)
         a.plot(x, m, color=color, lw=2, marker=marker, ms=6, mec="white", mew=1.2, label=label, zorder=3)
         ends.append([m[-1], label])
-    # The legend carries identity; only the oracle reference is labeled on the plot (the top lines crowd).
-    a.text(4.35, orc[-1] + 2.5, "gold-needed rule", color=INK2, va="center", fontsize=8.5)
+    # The legend carries identity. With one reference it is labeled on the plot; two go to the legend, last.
+    if not best:
+        a.text(4.35, orc[-1] + 2.5, "gold-needed rule", color=INK2, va="center", fontsize=8.5)
     a.set_xticks(range(1, 6))
     a.set_xlim(0.7, 5.8)
     a.set_axisbelow(True)
@@ -79,7 +88,10 @@ def main():
     a.set_title("(a) Accuracy against context budget", loc="left", fontsize=10, color=INK)
     a.grid(axis="y", color=GRID, lw=0.8)
     a.spines[["top", "right"]].set_visible(False)
-    a.legend(loc="lower right", frameon=False, fontsize=8)
+    handles, labels = a.get_legend_handles_labels()
+    refs = 2 if best else 0
+    a.legend(handles[refs:] + handles[:refs], labels[refs:] + labels[:refs], loc="lower right", frameon=False,
+             fontsize=8)
 
     # (b) utility - relevance, split by whether the task has a parameter-free skill
     for part, label, color, marker, sel in [("with", "task has a known (parameter-free) skill", "#257de0", "o", has_free),
