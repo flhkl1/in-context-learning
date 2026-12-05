@@ -17,7 +17,8 @@ from pooled import ROOT, learners, pooled, read_jsonl
 
 TEST = {q["id"]: q for q in read_jsonl(ROOT / "data/visible_steps/test.jsonl")}
 KS = ["n", "1", "2", "3", "4", "5"]
-ORDER = ["utility", "single", "relevant", "needed", "skillrule", "similarity", "bm25", "random", "oracle", "none"]
+ORDER = ["utility", "single", "relevant", "needed", "skillrule", "similarity", "bm25", "random", "oracle",
+         "best_subset", "none"]
 
 
 def has_free(i):
@@ -65,7 +66,7 @@ def main():
         if "utility" not in acc.get(k, {}):
             continue
         u = acc[k]["utility"]
-        for other in ["single", "relevant", "needed", "skillrule", "similarity", "oracle"]:
+        for other in ["single", "relevant", "needed", "skillrule", "similarity", "oracle", "best_subset"]:
             if other not in acc[k]:
                 continue
             o = acc[k][other]
@@ -76,7 +77,7 @@ def main():
                 m, lo, hi = boot(diff, sub)
                 result["contrasts"][f"utility-{other}@{k}|{part}"] = {"diff": 100 * m, "lo": 100 * lo,
                                                                      "hi": 100 * hi, "n": len(sub)}
-                print(f"  k={k:>2} utility − {other:<10} {part:<22} {100 * m:+6.1f} [{100 * lo:+6.1f}, {100 * hi:+6.1f}]")
+                print(f"  k={k:>2} utility − {other:<11} {part:<22} {100 * m:+6.1f} [{100 * lo:+6.1f}, {100 * hi:+6.1f}]")
     out = ROOT / "paper/results/matched.json"
     out.write_text(json.dumps(result, indent=2))
     print(f"\nwrote {out}")

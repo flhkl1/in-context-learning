@@ -1,0 +1,468 @@
+{
+  "meta": {
+    "data_hash": "1c4a99130022",
+    "model": "Qwen/Qwen2.5-0.5B",
+    "adapter": "/home/zoudianyuan/icl182v2/root/runs/visible_learner3/learner",
+    "split": "test"
+  },
+  "k=1": {
+    "k": 1,
+    "n_queries": 200,
+    "tol": 0.0001,
+    "match_rate": 0.995,
+    "same_set_rate": 0.995,
+    "mean_gap": 0.00018123537302017212,
+    "max_gap": 0.036247074604034424,
+    "failures": [
+      {
+        "id": "test-11",
+        "decomposed": [
+          5
+        ],
+        "brute_force": [
+          1
+        ],
+        "decomposed_loss": 0.3687335252761841,
+        "brute_force_loss": 0.33248645067214966,
+        "gap": 0.036247074604034424,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant"
+        ]
+      }
+    ]
+  },
+  "k=2": {
+    "k": 2,
+    "n_queries": 200,
+    "tol": 0.0001,
+    "match_rate": 0.95,
+    "same_set_rate": 0.775,
+    "mean_gap": 0.0004439411110297442,
+    "max_gap": 0.055334120988845825,
+    "failures": [
+      {
+        "id": "test-11",
+        "decomposed": [
+          6,
+          15
+        ],
+        "brute_force": [
+          1,
+          10
+        ],
+        "decomposed_loss": 0.3936457335948944,
+        "brute_force_loss": 0.3383116126060486,
+        "gap": 0.055334120988845825,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant",
+          "irrelevant"
+        ]
+      },
+      {
+        "id": "test-35",
+        "decomposed": [
+          9,
+          12
+        ],
+        "brute_force": [
+          1,
+          12
+        ],
+        "decomposed_loss": 0.0006616560858674347,
+        "brute_force_loss": 0.00012182333011878654,
+        "gap": 0.0005398327557486482,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-73",
+        "decomposed": [
+          0,
+          1
+        ],
+        "brute_force": [
+          1,
+          7
+        ],
+        "decomposed_loss": 0.20274744927883148,
+        "brute_force_loss": 0.18720081448554993,
+        "gap": 0.015546634793281555,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "needed",
+          "irrelevant"
+        ]
+      },
+      {
+        "id": "test-78",
+        "decomposed": [
+          4,
+          8
+        ],
+        "brute_force": [
+          2,
+          4
+        ],
+        "decomposed_loss": 0.0007458197069354355,
+        "brute_force_loss": 0.00010112782911164686,
+        "gap": 0.0006446918778237887,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-109",
+        "decomposed": [
+          4,
+          15
+        ],
+        "brute_force": [
+          2,
+          15
+        ],
+        "decomposed_loss": 0.08970001339912415,
+        "brute_force_loss": 0.08072716742753983,
+        "gap": 0.00897284597158432,
+        "n_needed_memories": 3,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-124",
+        "decomposed": [
+          8,
+          13
+        ],
+        "brute_force": [
+          2,
+          8
+        ],
+        "decomposed_loss": 0.0009152077254839242,
+        "brute_force_loss": 0.00027540925657376647,
+        "gap": 0.0006397984689101577,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-152",
+        "decomposed": [
+          2,
+          6
+        ],
+        "brute_force": [
+          6,
+          14
+        ],
+        "decomposed_loss": 0.0005407554563134909,
+        "brute_force_loss": 0.000329338334267959,
+        "gap": 0.00021141712204553187,
+        "n_needed_memories": 3,
+        "brute_force_kinds": [
+          "needed",
+          "relevant"
+        ]
+      },
+      {
+        "id": "test-181",
+        "decomposed": [
+          10,
+          15
+        ],
+        "brute_force": [
+          12,
+          15
+        ],
+        "decomposed_loss": 0.0019138791831210256,
+        "brute_force_loss": 0.000552213576156646,
+        "gap": 0.0013616656069643795,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "relevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-194",
+        "decomposed": [
+          8,
+          14
+        ],
+        "brute_force": [
+          4,
+          14
+        ],
+        "decomposed_loss": 0.0011636934941634536,
+        "brute_force_loss": 0.0001481121580582112,
+        "gap": 0.0010155813361052424,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-198",
+        "decomposed": [
+          1,
+          3
+        ],
+        "brute_force": [
+          0,
+          1
+        ],
+        "decomposed_loss": 0.004773608408868313,
+        "brute_force_loss": 0.0009104598429985344,
+        "gap": 0.0038631485658697784,
+        "n_needed_memories": 2,
+        "brute_force_kinds": [
+          "relevant",
+          "needed"
+        ]
+      }
+    ]
+  },
+  "k=3": {
+    "k": 3,
+    "n_queries": 50,
+    "tol": 0.0001,
+    "match_rate": 0.8,
+    "same_set_rate": 0.46,
+    "mean_gap": 0.0021077258999685,
+    "max_gap": 0.10310369729995728,
+    "failures": [
+      {
+        "id": "test-6",
+        "decomposed": [
+          5,
+          7,
+          15
+        ],
+        "brute_force": [
+          0,
+          7,
+          15
+        ],
+        "decomposed_loss": 0.0006496677524410188,
+        "brute_force_loss": 0.0005341924843378365,
+        "gap": 0.00011547526810318232,
+        "n_needed_memories": 1,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed",
+          "irrelevant"
+        ]
+      },
+      {
+        "id": "test-11",
+        "decomposed": [
+          5,
+          6,
+          15
+        ],
+        "brute_force": [
+          2,
+          7,
+          11
+        ],
+        "decomposed_loss": 0.4449085593223572,
+        "brute_force_loss": 0.3418048620223999,
+        "gap": 0.10310369729995728,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant",
+          "irrelevant",
+          "irrelevant"
+        ]
+      },
+      {
+        "id": "test-16",
+        "decomposed": [
+          0,
+          4,
+          12
+        ],
+        "brute_force": [
+          0,
+          10,
+          12
+        ],
+        "decomposed_loss": 0.00022469175746664405,
+        "brute_force_loss": 0.00011918256495846435,
+        "gap": 0.0001055091925081797,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "needed",
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-22",
+        "decomposed": [
+          1,
+          5,
+          7
+        ],
+        "brute_force": [
+          1,
+          2,
+          7
+        ],
+        "decomposed_loss": 0.0004881292406935245,
+        "brute_force_loss": 0.00016581904492340982,
+        "gap": 0.00032231019577011466,
+        "n_needed_memories": 3,
+        "brute_force_kinds": [
+          "needed",
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-24",
+        "decomposed": [
+          10,
+          14,
+          15
+        ],
+        "brute_force": [
+          10,
+          12,
+          14
+        ],
+        "decomposed_loss": 0.00043214825564064085,
+        "brute_force_loss": 0.00025582086527720094,
+        "gap": 0.00017632739036343992,
+        "n_needed_memories": 3,
+        "brute_force_kinds": [
+          "needed",
+          "irrelevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-35",
+        "decomposed": [
+          3,
+          9,
+          12
+        ],
+        "brute_force": [
+          8,
+          10,
+          12
+        ],
+        "decomposed_loss": 0.0005175436963327229,
+        "brute_force_loss": 0.00012172533752163872,
+        "gap": 0.0003958183588110842,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant",
+          "relevant",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-36",
+        "decomposed": [
+          0,
+          1,
+          13
+        ],
+        "brute_force": [
+          0,
+          1,
+          8
+        ],
+        "decomposed_loss": 0.0005510812043212354,
+        "brute_force_loss": 0.0004208653117530048,
+        "gap": 0.00013021589256823063,
+        "n_needed_memories": 5,
+        "brute_force_kinds": [
+          "needed",
+          "needed",
+          "irrelevant"
+        ]
+      },
+      {
+        "id": "test-43",
+        "decomposed": [
+          6,
+          7,
+          9
+        ],
+        "brute_force": [
+          3,
+          6,
+          9
+        ],
+        "decomposed_loss": 0.0019592219032347202,
+        "brute_force_loss": 0.0016569707076996565,
+        "gap": 0.00030225119553506374,
+        "n_needed_memories": 6,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-44",
+        "decomposed": [
+          7,
+          12,
+          13
+        ],
+        "brute_force": [
+          2,
+          7,
+          13
+        ],
+        "decomposed_loss": 0.0005172123201191425,
+        "brute_force_loss": 0.00035237762494944036,
+        "gap": 0.00016483469516970217,
+        "n_needed_memories": 5,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed",
+          "needed"
+        ]
+      },
+      {
+        "id": "test-46",
+        "decomposed": [
+          5,
+          7,
+          15
+        ],
+        "brute_force": [
+          4,
+          5,
+          15
+        ],
+        "decomposed_loss": 0.0004323591128922999,
+        "brute_force_loss": 0.0001891090942081064,
+        "gap": 0.0002432500186841935,
+        "n_needed_memories": 4,
+        "brute_force_kinds": [
+          "irrelevant",
+          "needed",
+          "needed"
+        ]
+      }
+    ]
+  },
+  "accepted": false
+}
