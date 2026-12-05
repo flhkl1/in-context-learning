@@ -1,0 +1,74 @@
+{
+  "A full NLL": {
+    "acc": 79.47999999999999,
+    "seeds": [
+      81.2,
+      77.9,
+      78.3,
+      80.30000000000001,
+      79.7
+    ],
+    "n_queries": 1000,
+    "selects_last_step_memory": 51.21951219512195,
+    "selects_earlier_step_memory": 75.02857142857144
+  },
+  "B answer-only NLL": {
+    "acc": 46.400000000000006,
+    "seeds": [
+      46.2,
+      46.1,
+      45.5,
+      46.7,
+      47.5
+    ],
+    "n_queries": 1000,
+    "selects_last_step_memory": 74.8780487804878,
+    "selects_earlier_step_memory": 16.28571428571429
+  },
+  "main utility retriever (saved labels, shuffled order)": {
+    "acc": 79.54,
+    "seeds": [
+      79.80000000000001,
+      79.9,
+      81.6,
+      78.60000000000001,
+      77.8
+    ],
+    "n_queries": 1000,
+    "selects_last_step_memory": 50.162601626016254,
+    "selects_earlier_step_memory": 75.6952380952381
+  },
+  "B - A": {
+    "diff": -33.08,
+    "ci": [
+      -37.5196820280547,
+      -29.5650613154961
+    ],
+    "n_queries": 1000
+  },
+  "accuracy_by_steps_needing_a_memory": {
+    "only the last step": {
+      "n_queries": 170,
+      "A full NLL": 88.11764705882354,
+      "B answer-only NLL": 87.05882352941177,
+      "main utility retriever (saved labels, shuffled order)": 89.05882352941174
+    },
+    "only earlier steps": {
+      "n_queries": 262,
+      "A full NLL": 88.85496183206106,
+      "B answer-only NLL": 35.41984732824428,
+      "main utility retriever (saved labels, shuffled order)": 89.23664122137404
+    },
+    "both": {
+      "n_queries": 568,
+      "A full NLL": 72.57042253521128,
+      "B answer-only NLL": 39.29577464788732,
+      "main utility retriever (saved labels, shuffled order)": 72.21830985915494
+    }
+  },
+  "learner 1 reference": {
+    "relevant": 53.92,
+    "needed": 73.52000000000001,
+    "random": 25.5
+  }
+}
