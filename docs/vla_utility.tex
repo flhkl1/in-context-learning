@@ -1,0 +1,76 @@
+% Draft for the Discussion (owner: Manni; Arda merges into paper/sections).
+% Numbers from docs/loss_variants_report.md (learner 1, 200 queries).
+% Every citation below was checked against the paper text (Dec 5). Keys not yet in references.bib: ricl,
+% li2026similar (entries at the bottom of this file).
+
+\paragraph{What utility would mean for a VLA.}
+Utility labels need only one number per (query, set of memories): the learner's loss on the right output
+with those memories in context. For a vision-language-action policy the query is the current observation
+and instruction, and a memory is a demonstration or a segment of one. RICL places four retrieved
+demonstrations in the context of $\pi_0$-FAST~\cite{ricl}, RA-VLA retrieves a single expert segment by
+default~\cite{raVLA}, and Li et al.\ select pools of five whole demonstrations~\cite{li2026similar}.
+Our three losses have direct counterparts.
+(A,~B) \emph{Action-token NLL.} Policies that emit discrete action tokens, such as OpenVLA (256 bins per
+action dimension, trained with cross-entropy on the action tokens~\cite{kim2024openvla}) and
+$\pi_0$-FAST, give an exact NLL of an action chunk from one forward pass, as our learner does for its
+output.
+(A$'$) \emph{Flow-matching loss.} $\pi_0$ trains a velocity field over action chunks with
+$\mathbb{E}_{\tau,\epsilon}\lVert v_\theta(A^\tau, o) - (A-\epsilon)\rVert^2$, $A^\tau=\tau A+(1-\tau)\epsilon$~\cite{black2024pi0},
+and RA-VLA's backbone (GR00T N1.5) also has a flow-matching action head~\cite{raVLA}.
+This loss is an estimate: the effect of one memory on it must be read through the noise of $(\tau,\epsilon)$.
+Using the same $(\tau,\epsilon)$ draws for every subset of a query (common random numbers) removes that
+noise from the comparison between subsets.
+(C) \emph{Rollout success.} Li et al.\ measure utility in closed loop: 60 random pools of five
+demonstrations, each rolled out 10 times, so 600 rollouts per task, then a ridge regression of success on
+pool membership~\cite{li2026similar}. Pools chosen this way succeed in 66.4\% of episodes against 55.7\% for
+DINOv2 similarity and 55.5\% for random pools.
+
+\textbf{Which loss.} We relabeled 200 queries under all three losses with the same subsets
+(docs/loss\_variants\_report.md). Full-trace NLL and 0/1 success rank the memories alike (Spearman 0.57
+[0.53, 0.61]; the same top memory in 72\% of queries), and both give memories of skills the learner already
+knows near-zero utility. The answer-only NLL does not. Both NLLs give the learner the true earlier steps,
+but only the full-trace NLL scores them; the final answer alone depends only on the last step's
+parameter. So under the answer-only NLL the memories needed for earlier steps get zero utility
+($-0.0001$ [$-0.0009$, $0.0007$]), full coverage drops from 0.82 to 0.34, and a retriever trained on these
+labels reaches 46.4\% test accuracy against 79.5\% for full-trace labels. For a VLA that retrieves its
+memories once per episode, the analogue is scoring a single late action chunk given the true history,
+which cannot credit a demonstration that matters for an earlier stage. The safer label scores every chunk
+along a demonstration, each given the true observations up to it, and a small rollout check should confirm
+it agrees with success before it replaces rollouts. A policy that retrieves again at every step needs its
+memories only for the current chunk, and scoring that chunk is the analogue of the full-trace NLL.
+
+\textbf{Cost.} In our testbed a loss label costs one forward pass per subset ($R$ per query, $R=128$ here).
+For a VLA scored along a demonstration it costs one pass per action chunk of that demonstration, still
+offline, whereas a rollout calls the policy over a whole episode and needs a simulator or a robot.
+On one A40 our 0.5B learner runs about 50 NLL passes per second but only about 19 greedy
+generations, so even in our testbed a 0/1 label costs 2.6 times as much per subset and returns one bit
+instead of a real number (17 of 200 queries got no signal from 64 subsets). Three things keep a VLA's
+labeling cost down: label at the deployment budget (with one retrieved segment, as in RA-VLA, the
+single-memory gains need $n+1$ passes per query); cache each demonstration's vision-encoder tokens, which
+do not depend on the subset, and share the prompt prefix between subsets that start with the same
+demonstrations; and share flow-matching noise across subsets, as above.
+
+\textbf{What does not transfer.} Two conditions held by construction here and must be checked first on a
+robot. The policy has to read its context: RICL is fine-tuned to do so, a base $\pi_0$ is not, and our own
+learner used memories only once their parameters could be copied. And similarity is uninformative in our
+testbed by design, whereas on robots it separates scenes, so utility would re-rank a similarity shortlist
+rather than replace it. Robot demonstration sets are full of near-duplicates, which is the redundancy our
+label analysis found among memories (Section~[label analysis]); this is where a set-level label should help
+most.
+
+% Section~[label analysis] = Arda's utility-analysis section (duplicates split the credit). About 700 words, more than half a page: trim as needed.
+% New bib entries (checked against arXiv on Dec 5); add to paper/references.bib if not already there:
+% @inproceedings{ricl,
+%   title     = {{RICL}: Adding In-Context Adaptability to Pre-Trained Vision-Language-Action Models},
+%   author    = {Sridhar, Kaustubh and Dutta, Souradeep and Jayaraman, Dinesh and Lee, Insup},
+%   booktitle = {Conference on Robot Learning (CoRL)},
+%   year      = {2025},
+%   eprint    = {2508.02062},
+%   archivePrefix = {arXiv}
+% }
+% @article{li2026similar,
+%   title   = {Similar Is Not Useful: Selecting In-Context Demonstrations by Closed-Loop Utility},
+%   author  = {Li, Jiachen and Zhao, Zhigen and Li, Shihao and Chen, Dongmei and Chen, Long and Xu, Zhuo},
+%   journal = {arXiv preprint arXiv:2611.22295},
+%   year    = {2026}
+% }
