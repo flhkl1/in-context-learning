@@ -1,0 +1,12 @@
+{
+ "model": "Qwen/Qwen2.5-0.5B",
+ "adapter": "models/visible_learner_seed0",
+ "data_dir": "data/visible_steps",
+ "split": "retriever",
+ "labels_in": "experiments/2026-12-03_matched/learner0/labels/labels_retriever.jsonl.gz",
+ "limit": 200,
+ "R_success": 64,
+ "variants": "ABC",
+ "batch_size": 64,
+ "out": "runs/loss_variants"
+}
