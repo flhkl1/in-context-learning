@@ -87,6 +87,30 @@ class HFLearner(Learner):
         return nll.sum(1) / (labels != -100).sum(1)
 
     @torch.no_grad()
+    def token_nll(self, prompts: list[str], targets: list[str]) -> list[torch.Tensor]:
+        """Per-token NLL of each target given its prompt, no grad. Entry i has one value per
+        token of targets[i], in order; its mean equals losses()[i]."""
+        out = []
+        for i in range(0, len(prompts), self.batch_size):
+            ids, mask, labels = self._encode(prompts[i:i + self.batch_size], targets[i:i + self.batch_size])
+            Tt = labels.shape[1]
+            logits = self._forward(ids, mask, logits_to_keep=Tt + 1).logits[:, :-1].float()
+            nll = F.cross_entropy(logits.transpose(1, 2), labels, reduction="none")
+            out += [row[lab != -100].cpu() for row, lab in zip(nll, labels)]
+        return out
+
+    def answer_span(self, target: str) -> slice:
+        """Token positions of the final answer in `target` (tokenized alone, as in _encode):
+        the tokens after the last "->", without the closing newline. Without "->" the whole
+        answer counts."""
+        enc = self.tok(target, add_special_tokens=False, return_offsets_mapping=True)
+        arrow = target.rfind("->")
+        a0 = arrow + 2 if arrow >= 0 else 0
+        a1 = len(target.rstrip())
+        idx = [j for j, (s, e) in enumerate(enc["offset_mapping"]) if s < a1 and e > a0]
+        return slice(idx[0], idx[-1] + 1)
+
+    @torch.no_grad()
     def batch_loss(self, prompts, targets):
         bs = self.batch_size
         return torch.cat([self.losses(prompts[i:i + bs], targets[i:i + bs]).cpu()
