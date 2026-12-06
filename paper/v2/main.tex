@@ -1,0 +1,807 @@
+\documentclass{article}
+\usepackage{nips15submit_e,times}
+\usepackage[T1]{fontenc}
+\renewcommand{\ttdefault}{lmtt}\renewcommand{\sfdefault}{lmss}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{amsmath,amssymb,mathtools,bm}
+\usepackage{graphicx,xcolor,booktabs,enumitem,caption,subcaption,fancyvrb}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\nipsfinalcopy
+\graphicspath{{figures/}{./}}
+
+\definecolor{prog}{HTML}{B0471E}
+\newcommand{\inprogress}[1]{{\color{prog}[\textbf{In progress:} #1]}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\need}{\mathcal{N}}
+\newcommand{\pool}{\mathcal{M}}
+\setlist{leftmargin=*,itemsep=1pt,topsep=2pt}
+\captionsetup{font=small,labelfont=bf}
+
+\title{Relevant $\neq$ Useful: Loss-Trained Retrievers\\Spend Context Wisely}
+
+\author{
+Jack Tianxi Yang*\qquad Manni Cui*\qquad Dianyuan Zou*\qquad Arda Tuncturk* \\
+University of California, Berkeley \\
+\texttt{https://github.com/flhkl1/in-context-learning}
+}
+
+\begin{document}
+\maketitle
+
+% ===================================================================================
+\begin{abstract}
+A retriever chooses which examples, or \emph{memories}, fill a language model's limited context. Most
+retrievers rank memories by how similar or relevant they are to the query; a smaller line of work trains
+retrievers on the model's own loss. We ask when the loss signal matters. We built a synthetic
+string-transformation testbed in which every query hides skill parameters that only its memories reveal,
+and in which we know which memories each query needs. A fine-tuned Qwen2.5-0.5B answers 14\% of test
+queries without memories and 98\% with the best set of them. We train the same retriever, on the same
+queries and features, on four labels: two \emph{loss-based} labels (how much a memory lowers the model's
+loss, measured among random other memories or alone), relevance, and the ground-truth needed memories.
+On 1{,}000 queries from held-out skill combinations, pooled over three learner seeds, the loss-trained
+retrievers answer 80.0\% and 79.1\% of queries when the budget equals the number of needed memories,
+against 56.8\% when trained on relevance, 73.8\% when trained on the needed memories, and 25.9\% for
+embedding similarity. Loss-trained retrievers beat relevance at every budget from one to five memories.
+The gain comes from relevant memories the model does not need: the relevance-trained retriever spends
+17\% of its slots on them, the loss-trained ones under 1\%. The two loss-based labels tie, because in
+this testbed memories substitute for each other rather than help only together. The loss must also score
+everything a memory informs: labels that score only the final answer give a retriever that answers 46\%
+of queries instead of 80\%.
+\end{abstract}
+
+% ===================================================================================
+\section{Introduction}
+
+A retriever chooses which examples fill a language model's context. We call these examples
+\emph{memories}. The context is a fixed budget: every memory takes slots that another memory could use.
+Most retrievers decide how to spend it by similarity or relevance. They embed the query and every
+candidate and keep the nearest \citep{liu2022,karpukhin2020dpr}, and robot-learning systems retrieve
+demonstrations the same way, by visual or trajectory similarity \citep{du2023behavior,strap,raVLA}. A
+smaller line of work trains the retriever on the model's own loss: a memory is a good choice if it makes
+the right answer more likely \citep{rubin2022,shi2024replug,izacard2023atlas,li2026similar}.
+
+Relevance and usefulness differ. A memory can be relevant to the task and still tell the model nothing
+it does not already know, and it still costs a slot. Natural-language benchmarks cannot measure this,
+because nobody knows which demonstrations a query truly needs. So it is not clear when training on the
+loss is worth its cost, or why it helps when it does.
+
+We built a testbed where the answer is known. Queries are compositions of string skills, such as
+``wrap the string in a letter, then reverse it''. Each query draws its own hidden parameters (which
+letter), and only its memories reveal them. Some skills have no parameter (reverse), so a memory
+showing one is relevant but, for a model that already knows the skill, useless. We fine-tune a
+Qwen2.5-0.5B learner to use memories, and train the same retriever on four different labels. Only the
+label differs: two loss-based labels, relevance, and the ground-truth needed memories.
+
+\paragraph{Findings.}
+\begin{itemize}
+\item \textbf{Loss-trained retrievers beat relevance-trained ones at every budget} from one to five
+  memories, by 23 points when the budget equals the number of needed memories (80.0\% vs.\ 56.8\%,
+  three learner seeds, held-out skill combinations). They also beat a retriever trained on the
+  ground-truth needed memories, by 6 points, and embedding similarity by 54.
+\item \textbf{The gain comes from relevant memories the model does not need.} The relevance-trained
+  retriever spends 17\% of its slots on them; the loss-trained retrievers spend under 1\%. The gain is
+  32 points on tasks that contain a parameter-free skill and 10 points on tasks that do not.
+\item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
+  alone (single gain).} In this testbed the memories that show the same parameter substitute for each
+  other, and no memories help only together, which is the case where the two labels would differ.
+\item \textbf{The loss must score everything a memory informs.} Labels from the loss on the final answer
+  alone, given the correct earlier steps, miss the memories that earlier steps need. A retriever trained
+  on them answers 46\% of queries instead of 80\%.
+\item \textbf{Loss-trained retrievers are still 18 points below the best possible set.} They show every
+  needed parameter in 75\% of queries, against 99.5\% for the best set. They score memories one at a
+  time and often pick two copies of the same parameter.
+\end{itemize}
+
+\paragraph{Why this matters for agent harnesses.}
+The same choice sits inside every agent harness: the code around a frozen model that decides what goes
+into its context. Context engineering treats the context as a finite resource, and its goal is the
+smallest set of high-signal tokens that makes the desired outcome likely \citep{anthropic2025context}.
+Harness and prompt optimizers such as Meta-Harness and GEPA search over this code or text using the
+model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
+learned piece of such a harness: it chooses which stored memories a frozen learner sees, and we ask
+whether it should be trained on what looks relevant or on what lowers the learner's loss.
+
+Our original motivation is retrieval for vision-language-action (VLA) policies, which can be trained on
+different losses. The labels need only a loss, so the recipe carries over; Section~\ref{sec:discussion}
+says what our results imply for that setting.
+
+% ===================================================================================
+\section{Related work}
+\label{sec:related}
+
+\paragraph{Choosing demonstrations for in-context learning.}
+Large language models adapt to a task from examples in the prompt \citep{brown2020}. What they take from
+those examples is not always what the prompt's author intends: randomized labels often barely hurt
+\citep{min2022rethinking}, and accuracy swings with example order \citep{lu2022order}. Liu et al.\
+retrieved the training examples nearest to the test input in embedding space and found they beat random
+examples \citep{liu2022}. Nearest-neighbor similarity remains the standard baseline. EPR scores each
+candidate by the probability the model assigns to the correct output when that candidate alone is in the
+prompt, and trains a dense retriever contrastively on the best and worst candidates \citep{rubin2022}.
+UDR and LLM-R extend this with list-wise ranking losses and iterative training
+\citep{li2023udr,wang2024llmr}. CEIL selects \emph{sets} of examples with a determinantal point process,
+which trades relevance off against diversity \citep{ye2023ceil}. Our single-gain label is EPR's score.
+What we add is a setting where we know which examples each query needs, so we can say why the loss
+signal helps.
+
+\paragraph{Retrieval-augmented models trained on the model's feedback.}
+RAG and REALM train a retriever jointly with a generator and treat retrieved passages as latent variables
+\citep{lewis2020rag,guu2020realm}, building on dense passage retrieval \citep{karpukhin2020dpr}. Atlas
+compares several ways to train the retriever from the model's signal \citep{izacard2023atlas}. REPLUG
+keeps the model frozen and trains the retriever to match the softmax of the model's likelihood of the
+correct continuation given each document \citep{shi2024replug}. We use the same frozen-model,
+KL-to-softmax objective. BM25 \citep{robertson2009bm25} remains a strong lexical baseline and is one of
+ours.
+
+\paragraph{Data attribution.}
+Datamodels fit a linear model from which training subset was used to the trained model's output
+\citep{datamodels}. ContextCite applies this to a model's context: it drops random subsets of context
+sources, each kept with probability $\tfrac12$, and fits a linear surrogate to the log-probability of
+the response \citep{contextcite}. Our utility label is ContextCite-style, with an ordinary least-squares
+fit to the loss. Under uniform random subsets, the least-squares coefficients are the Banzhaf values
+\citep{hammer1992,wang2023banzhaf}: each memory's average marginal effect over all contexts. We use these
+attributions as \emph{training targets} for a retriever that must predict them without seeing the answer.
+
+\paragraph{Context engineering and agent harnesses.}
+An agent harness decides what a model sees: which instructions, tools, retrieved documents and past
+steps enter its context. Anthropic's guide to context engineering argues that context has diminishing
+returns as it grows, so each token should earn its place \citep{anthropic2025context}. Meta-Harness
+optimizes harness code end to end, with an agent that proposes new harnesses after reading the code,
+scores and traces of earlier ones \citep{lee2026metaharness}. GEPA evolves prompts by reflecting on
+trajectories in natural language and beats reinforcement learning with far fewer rollouts
+\citep{agrawal2026gepa}. These methods search over the whole harness and score candidates by the task
+outcome. We study one component, the choice of memories, and train it on the model's loss, which is
+cheaper than outcomes and, as Section~\ref{sec:losses} shows, broadly agrees with them.
+
+\paragraph{Retrieval for robot policies.}
+Vision-language-action (VLA) policies map an observation and an instruction to
+actions~\citep{brohan2023rt2,kim2024openvla,black2024pi0}. To adapt without fine-tuning, a growing line of
+work conditions robot policies on demonstrations given at test time~\citep{fu2024icrt,vosylius2025instant},
+and retrieval-augmented policies choose what to condition on from a larger
+memory~\citep{sridhar2025regent,ricl,raVLA}. Almost all of them choose by relevance, most often by visual
+similarity. Non-parametric policies retrieve the demonstrations closest to the current observation in a
+self-supervised or pretrained embedding and act from them~\citep{pari2022vinn,dipalo2024dinobot}.
+RICL~\citep{ricl} fine-tunes $\pi_0$-FAST~\citep{pertsch2025fast} to read the four states nearest to the
+current one under DINOv2 embeddings~\citep{oquab2024dinov2} of the top camera image, each with its images
+and action chunk. RA-VLA~\citep{raVLA} learns its retriever, but toward behavioral similarity: segments
+whose actions align under dynamic time warping~\citep{sakoe1978dtw} are pulled together.
+VICTR~\citep{macesanu2026victr} retrieves the chunk at the closest estimated task progress instead of the
+most similar one. Methods that retrieve training data from large offline datasets also rank it by
+similarity, in learned latent spaces~\citep{du2023behavior,lin2024flowretrieval} or by DINOv2 features
+matched with subsequence dynamic time warping~\citep{strap}. Two recent methods score training data by its
+effect on the policy instead, DataMIL~\citep{dass2026datamil} with datamodels fit to an offline loss and
+CUPID~\citep{agia2025cupid} with influence on rollout returns, but both choose what to train on, not what
+to put in context. Relevance is only a proxy. For a frozen RICL policy on LIBERO~\citep{liu2023libero},
+\citet{li2026similar} found that a pool of the five demonstrations with the highest measured utility
+succeeds in 66.4\% of held-out episodes, a pool of the five most similar in 55.7\%, and a random pool of
+five in 55.5\%; in a second LIBERO study of RICL, offline retrieval-quality scores did not reliably track
+success~\citep{liu2026when}. \citeauthor{li2026similar}'s utilities cost 600 rollouts per task, a direct
+search over pools still needs 100 to recover two-thirds of the gain, and either way only that task's
+demonstrations are scored.
+We train a retriever that predicts utility for new queries, from the policy's loss rather than rollouts, and use a controlled testbed to show when and why the loss signal beats relevance.
+
+% ===================================================================================
+\section{Testbed}
+\label{sec:testbed}
+
+\paragraph{Skills and tasks.}
+A skill $s$ is a string function $f_s(\,\cdot\,;\theta_s)$ with a parameter $\theta_s$. We use eleven
+skills (Table~\ref{tab:skills}). Seven are parametric, and each writes its parameter into its output:
+append a letter pair, prepend a letter pair, replace every vowel with a letter, insert a letter in the
+middle, repeat the first letter $n$ times, repeat the last letter $n$ times, and wrap the string in a
+letter. Four have no parameter: reverse, sort, atbash and swap-ends. A task is an ordered composition of
+two or three skills with at least one parametric skill.
+
+\paragraph{Queries.}
+Each query draws its own \emph{world} $w=(\theta_s)_s$, one parameter per skill, uniformly. The query
+names its skills in order and gives a new input $x$ of 6--8 distinct letters. The learner writes the
+string after every skill, $y_1\to\cdots\to y_L$, and accuracy counts only the final string $y_L$. A
+skill of the task is \emph{needed} if changing its parameter alone changes the answer:
+\begin{equation}
+  \need(q)=\{\,s\in t:\ \exists\,\theta'_s,\ f_t(x;w[s\!\leftarrow\!\theta'_s])\neq f_t(x;w)\,\}.
+\end{equation}
+Parameter-free skills are never needed. Without memories a learner can only guess the parameters.
+Guessing uniformly over the possible answers is right on 15.1\% of test queries.
+
+\paragraph{Memories.}
+Each query has a pool $\pool(q)$ of 16 memories, all generated in the query's world: one \emph{step}
+memory per skill (11) and five \emph{composite} memories, each showing a two- or three-skill task. Every
+memory shows two input--output pairs, on inputs unrelated to the query's, in one text format
+(Figure~\ref{fig:example}). We label each memory in two ways:
+\begin{itemize}
+\item \emph{relevant} if it shows a skill of the query's task, parameter-free skills included;
+\item \emph{needed} if it shows a needed skill, so it reveals a parameter the query needs. A composite
+  that contains a needed skill counts.
+\end{itemize}
+A step memory of a parameter-free task skill is relevant but not needed. A test pool holds on average
+5.3 relevant memories, 4.0 of them needed. Most needed parameters are shown by more than one memory, for
+example by a step memory and a composite (Section~\ref{sec:substitutes}).
+
+\paragraph{Splits.}
+Tasks are split by their unordered skill combination, so the retriever is tested on combinations that
+neither it nor the learner saw. The learner trains on 6{,}000 queries from 69 combinations plus 1{,}000
+single-skill queries. The retriever split has 3{,}000 queries, of which we label 600. Validation has 300
+queries and test 1{,}000, from 19 and 40 held-out combinations. Of the 1{,}000 test queries, 364 need one
+parameter, 484 two and 152 three, and 604 contain a parameter-free skill.
+
+\begin{figure}[t]
+\centering
+\begin{minipage}[t]{0.47\linewidth}\vspace{0pt}
+\begin{Verbatim}[fontsize=\scriptsize,frame=single,commandchars=\\\{\}]
+\textcolor{blue}{Example: d m h y i v -> p d m h y i v p}
+\textcolor{blue}{Example: b l o u a z -> p b l o u a z p}
+
+\textcolor{gray}{Example: y p z v s n f -> f n s v z p y}
+\textcolor{gray}{Example: x f n e v l q t -> t q l v e n f x}
+
+Example: j n h p f t m w -> j n h p y f t m w
+Example: a x h i w t p s -> a x h i y w t p s
+
+Task: wrap, reverse
+Input: l k e t w n h j ->
+  \textbf{p l k e t w n h j p -> p j h n w t e k l p}
+\end{Verbatim}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.5\linewidth}\vspace{0pt}
+\caption{A test query with three of its 16 memories. Its world wraps strings in \texttt{p}; without
+memories, three answers are possible. The blue memory shows \texttt{wrap} and reveals the parameter: it
+is \emph{needed}. The gray memory shows \texttt{reverse}, a skill of the task that has no parameter: it
+is \emph{relevant} but not needed. The third shows \texttt{insert\_mid}, which is not in the task: it is
+irrelevant. The learner's target is the bold continuation; accuracy counts its final string. Letters
+are space-separated so that each letter is one token.}
+\label{fig:example}
+\end{minipage}
+\vspace{-2mm}
+\end{figure}
+
+% ===================================================================================
+\section{Method}
+\label{sec:method}
+
+\paragraph{Learner.}
+The learner is Qwen2.5-0.5B \citep{qwen2025} with LoRA adapters \citep{hu2022lora}. For a set of memories
+$S\subseteq\pool(q)$, the prompt is the memories in random order followed by the query. The learner's
+loss is the mean per-token negative log-likelihood (NLL) of the target $y$ (every intermediate string and
+the answer):
+\begin{equation}
+  L(S) = -\frac{1}{T}\sum_{t=1}^{T}\log p_\psi\big(y_t \mid S,\,q,\,y_{<t}\big).
+  \label{eq:loss}
+\end{equation}
+We fine-tune it with this loss on random contexts: each memory of the pool is kept with probability
+$\tfrac12$, and 10\% of examples get no memories (2{,}500 steps; Appendix~\ref{app:hparams}). The
+learner never sees which memories are needed. We trained three learners with seeds 0, 2 and 3, called
+learners 1, 2 and 3. Before any retriever is trained, each must pass a check on validation: without
+memories it must reach at least half the uniform-guessing level, and with the needed memories it must
+beat no memories by at least 10 points. All three pass easily: 15--19\% without memories, 97--98\% with
+the needed ones (Appendix~\ref{app:learners}). After that the learner is frozen.
+
+\paragraph{Loss-based labels.}
+For each of 600 training queries we compute two labels for every memory $i$ in its pool.
+\begin{itemize}
+\item \textbf{Utility} $u_i$: the average drop in loss from adding memory $i$ to a random set of other
+  memories. We draw $R=128$ random subsets $z^{(r)}\in\{0,1\}^{16}$, each memory kept with probability
+  $\tfrac12$, compute $L$ on each, and fit by least squares
+  \begin{equation}
+    L\big(z^{(r)}\big) \approx b_0 - \sum_{i=1}^{16} u_i\, z^{(r)}_i .
+  \end{equation}
+\item \textbf{Single gain} $g_i = L(\varnothing) - L(\{i\})$: the drop in loss from memory $i$ shown
+  alone. This is EPR's score \citep{rubin2022} and needs 17 loss computations per query.
+\end{itemize}
+The two differ only when memories interact. If two memories show the same parameter, each has a large
+single gain, but adding one to the other helps little, so each gets a smaller utility. If two memories
+help only together, each has a small single gain but a positive utility.
+
+\paragraph{Retrievers.}
+The retriever reads the query's task description and the 16 memory texts, never the query's input or
+answer. Its features are the learner's last-layer hidden states, mean-pooled over tokens. A two-layer
+Transformer without positional encodings reads the query and all 16 memories as one set and outputs a
+score $s_i$ per memory \citep{lee2019set}. It is trained to match a target distribution over the pool by
+minimizing
+\begin{equation}
+  \mathrm{KL}\big(\operatorname{softmax}(v/\tau)\ \big\|\ \operatorname{softmax}(s)\big),
+\end{equation}
+averaged over the 600 labeled queries. We train four retrievers that differ only in the target $v$:
+\begin{itemize}
+\item \textbf{utility}: $v=u$;
+\item \textbf{single gain}: $v=g$;
+\item \textbf{relevance}: uniform over the relevant memories;
+\item \textbf{needed}: uniform over the needed memories. No deployed system has these labels; it is a
+  reference.
+\end{itemize}
+For the two loss-based targets, $\tau$ is the median within-pool standard deviation of the labels on
+validation, fixed before testing (utility 0.011--0.012, single gain 0.023--0.024). We call the utility and
+single-gain retrievers \emph{loss-trained}. At test time a retriever puts its top $k$ memories, in random
+order, before the query, and the learner answers greedily.
+
+\paragraph{Baselines and references.}
+\begin{itemize}
+\item \textbf{Similarity}: cosine similarity between the query's and each memory's embedding, from the
+  base model. We also report it with the fine-tuned learner's features, the ones our retrievers read.
+\item \textbf{BM25}, on letters and letter bigrams, and \textbf{random}.
+\item \textbf{Skill rule}: each memory scores the mean utility, over the training queries, of memories
+  that show the same set of task skills. It needs no query context.
+\item \textbf{No memories}.
+\item \textbf{Best-subset oracle}, an upper bound. For each query and budget $k$ it computes the
+  learner's loss (Eq.~\ref{eq:loss}) on \emph{every} set of $k$ memories and keeps the lowest:
+  $S^*_k=\arg\min_{|S|=k} L(S)$. It needs the correct answer, so no retriever can use it. We search all
+  6{,}885 sets of up to five memories per query.
+\item \textbf{Gold-needed rule}: the needed step memories first, then needed composites. It knows which
+  memories are needed but not which help the learner most, and it is not an upper bound
+  (Section~\ref{sec:k1}).
+\end{itemize}
+
+\paragraph{Evaluation.}
+We test on all 1{,}000 test queries at budgets $k=1,\dots,5$ and at $k=|\need(q)|$, the number of
+needed parameters, which differs by query. Every learner gets 3 retriever seeds per retriever (5 for
+learner 1 at $k=|\need|,3,5$). Per query, accuracy is averaged over retriever seeds, then over learners.
+Queries that share a skill combination are correlated, so intervals are 95\% \emph{cluster} bootstrap
+intervals \citep{efron1993,cameron2008}: we resample the 40 test combinations with replacement 2{,}000
+times. Differences between retrievers are paired by query. The comparison, outcomes and $\tau$ rule
+were registered before the test runs (\texttt{docs/analysis\_plan\_v2.md}).
+
+\paragraph{Training and validation curves.}
+Figure~\ref{fig:curves} shows the curves behind every model in the results. The three learners train
+almost identically (a). Their validation loss with the needed memories falls far below their loss
+without memories (b): by step 2{,}500 it is 0.001 against 0.087 nats per token, so the learners rely on
+their memories. All retrievers fit their training targets (c, dashed). On validation, the relevance and
+needed retrievers start to overfit after about 40 epochs, while the loss-trained ones level off. We keep
+each retriever's epoch with the lowest validation KL, so overfitting after that epoch does not reach the
+test results.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{curves.pdf}
+\caption{Training and validation curves. (a) Learner NLL during fine-tuning: training loss (mean over 50
+steps) and validation loss on random contexts, for the three learner seeds. (b) Validation NLL with no
+memories and with the needed step memories, mean over the three learners. (c) Retriever KL to its target
+on training (dashed) and validation (solid) queries, mean over 11 runs per target (5 retriever seeds for
+learner 1, 3 each for learners 2 and 3). Targets have different entropies, so compare curves within a
+target, not across targets. Printed by \texttt{paper/plot\_curves.py}.}
+\label{fig:curves}
+\vspace{-2mm}
+\end{figure}
+
+% ===================================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Loss-trained retrievers beat relevance at every budget}
+
+\begin{table}[t]
+\centering\small
+\caption{Test accuracy (\%) on 1{,}000 queries from 40 held-out skill combinations, by context budget
+$k$. Pooled over learners 1--3 and their retriever seeds. $|\need|$: the number of parameters the query
+needs (1--3). Without memories the learner answers 14.0\%; guessing uniformly gives 15.1\%.
+$^\dagger$Learner 1 only.}
+\label{tab:main}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Retriever & $k{=}1$ & $k{=}2$ & $k{=}|\need|$ & $k{=}3$ & $k{=}4$ & $k{=}5$ \\
+\midrule
+best-subset oracle (upper bound) & 65.7 & 94.1 & 97.9 & 98.1 & 98.2 & 98.1 \\
+gold-needed rule & 51.1 & 86.7 & 97.6 & 97.4 & 97.4 & 97.4 \\
+\midrule
+\textbf{utility} (loss-trained) & 51.9 & \textbf{77.9} & \textbf{80.0} & \textbf{87.7} & \textbf{92.8} & 95.1 \\
+\textbf{single gain} (loss-trained) & \textbf{54.6} & 76.4 & 79.1 & 87.2 & \textbf{92.8} & \textbf{96.0} \\
+needed-trained & 51.3 & 71.9 & 73.8 & 83.8 & 90.5 & 93.8 \\
+relevance-trained & 35.8 & 60.5 & 56.8 & 75.8 & 85.2 & 91.1 \\
+skill rule$^\dagger$ & -- & -- & 66.3 & 79.9 & -- & 94.0 \\
+similarity (base features) & 21.3 & 28.9 & 25.9 & 36.8 & 43.8 & 50.9 \\
+similarity (learner features) & \inprogress{} & & & & & \\
+BM25$^\dagger$ & -- & -- & 26.2 & 32.4 & -- & 46.2 \\
+random$^\dagger$ & -- & -- & 25.5 & 34.2 & -- & 48.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{budget_curve.pdf}
+\caption{(a) Test accuracy against the context budget $k$, pooled over three learners. (b) The utility
+retriever's gain over the relevance-trained retriever, split by whether the task contains a
+parameter-free skill. Error bars: 95\% cluster-bootstrap intervals over the 40 test skill combinations.}
+\label{fig:budget}
+\vspace{-2mm}
+\end{figure}
+
+Table~\ref{tab:main} and Figure~\ref{fig:budget} give the main result. Memories decide the answer: the
+learner answers 14.0\% of test queries without memories and 97.9\% with the best set at
+$k{=}|\need|$.
+
+\textbf{Loss-trained retrievers beat the relevance-trained one at every budget.} The utility retriever's
+gain is 16.1 points at $k{=}1$ (95\% interval [9.6, 22.5]), 17.4 at $k{=}2$ ([14.6, 20.9]), 23.2 at
+$k{=}|\need|$ ([18.1, 28.7]), 11.8 at $k{=}3$, 7.7 at $k{=}4$ and 4.0 at $k{=}5$ ([2.6, 6.0]). The gap
+shrinks as the budget grows, as we predicted before these runs: once the budget holds most relevant
+memories, choosing among them matters less. The result holds for each learner: at $k{=}|\need|$ the
+utility retriever answers 79.5, 78.1 and 82.3\%, and the relevance-trained one 53.9, 55.0 and 61.4\%.
+
+\textbf{Loss-trained retrievers also beat the needed-trained retriever}, by 6.2 points at $k{=}|\need|$
+([3.5, 9.1]) and at every budget except $k{=}1$, where they tie (0.6, [$-0.5$, 2.0]). The needed-trained
+retriever has labels that no deployed system has, yet loses. Section~\ref{sec:mechanism} shows why.
+
+\textbf{Similarity is far behind}, 54.1 points below utility at $k{=}|\need|$ ([50.1, 57.7]), and close
+to random. A needed memory is shown on inputs unrelated to the query's, so similarity has nothing to
+match. With the learner's own features, which our retrievers read, similarity does no better
+\inprogress{learner-feature similarity: 24.0\% at $k{=}|\need|$ for learner 1; learners 2 and 3
+running}. So the retrievers' advantage comes from their training target, not from better features.
+
+\textbf{Utility and single gain tie.} The utility retriever is 0.9 points ahead at $k{=}|\need|$
+([$-1.1$, 3.2]) and within 1.5 points at $k=2,3,4$, with intervals that include zero. Single gain is
+ahead at $k{=}1$ (2.7 points, [1.6, 3.6]) and $k{=}5$ (0.9, [0.2, 1.8]).
+Sections~\ref{sec:substitutes} and~\ref{sec:k1} explain both.
+
+\subsection{Why: relevance spends slots on memories the model does not need}
+\label{sec:mechanism}
+
+\textbf{The loss ignores memories the learner does not need.} Table~\ref{tab:labels} gives the mean label
+of each kind of memory in the 600 training pools. For all three learners, needed memories lower the loss
+(utility $+0.022$ nats per token), and relevant-but-not-needed memories do nothing (between $-0.0003$ and
+$-0.0001$), the same as irrelevant ones. A step memory of \texttt{reverse} is relevant to a task that
+reverses, but the learner already knows how to reverse.
+
+\begin{table}[h]
+\centering\small
+\caption{Mean label of each kind of memory in the 600 training pools (nats per token).}
+\label{tab:labels}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+Label & Learner & needed & relevant, not needed & irrelevant \\
+\midrule
+utility $u$ & 1 & $+0.0218$ & $-0.0001$ & $-0.0001$ \\
+ & 2 & $+0.0222$ & $-0.0003$ & $-0.0001$ \\
+ & 3 & $+0.0219$ & $-0.0001$ & $-0.0001$ \\
+single gain $g$ & 1 & $+0.0422$ & $-0.0009$ & $-0.0010$ \\
+ & 2 & $+0.0441$ & $-0.0016$ & $-0.0008$ \\
+ & 3 & $+0.0428$ & $-0.0000$ & $-0.0003$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The relevance-trained retriever spends one slot in six on such memories.} Table~\ref{tab:slots}
+shows where each retriever spends its $k{=}|\need|$ slots on the test set. The relevance-trained
+retriever puts 17.0\% of its picks on relevant-but-not-needed memories; the loss-trained retrievers put
+0.2--0.4\%. As a result the relevance-trained retriever shows every needed parameter in 46.2\% of
+queries, against 74.8\% for utility. The gain should then be largest on tasks that contain a
+parameter-free skill, because only those tasks have relevant memories that are not needed. It is: 32.0
+points ([27.7, 36.6]) on those 604 test queries, against 9.8 points ([7.1, 13.1]) on the other 396
+(Figure~\ref{fig:budget}b). We predicted this split in the design document, before any results; the
+split itself was first computed after the first results, so we report it as a designed control analyzed
+post hoc.
+
+\begin{table}[h]
+\centering\small
+\caption{Where retrievers spend their slots at $k{=}|\need|$ on the test set: the share of picks that are
+needed, relevant but not needed, or irrelevant, and the share of queries whose picks show every needed
+parameter. Averaged over retriever seeds, then learners.}
+\label{tab:slots}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Retriever & needed & relevant, not needed & irrelevant & shows every needed parameter \\
+\midrule
+best-subset oracle & 99.2 & 0.0 & 0.8 & 99.5 \\
+utility & 94.1 & 0.4 & 5.5 & 74.8 \\
+single gain & 96.9 & 0.2 & 2.8 & 74.4 \\
+needed-trained & 94.2 & 0.6 & 5.2 & 70.2 \\
+relevance-trained & 77.8 & 17.0 & 5.2 & 46.2 \\
+similarity & 28.4 & 3.4 & 68.3 & 8.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{The needed-trained retriever picks needed memories as often, but repeats them.} It puts 94.2\% of
+its picks on needed memories, like the utility retriever, yet shows every needed parameter less often
+(70.2\% vs.\ 74.8\%). Its label says a memory is needed, not which parameter it shows, so it often picks
+two memories that show the same parameter. The loss labels split credit between such copies
+(Section~\ref{sec:substitutes}), which pushes the retriever toward one copy of each.
+
+\subsection{Why utility does not beat single gain: memories substitute, they do not complement}
+\label{sec:substitutes}
+
+Utility and single gain differ only when memories interact (Section~\ref{sec:method}). On learner 1's
+labels we measured both kinds of interaction.
+\begin{itemize}
+\item \textbf{Substitutes are common.} 81\% of the needed parameters in the training pools are shown by
+  more than one memory: its step memory and one or more composites. Utility splits the credit between copies:
+  a parameter shown once gives its memory a mean utility of 0.057, shown twice 0.027 per copy, three
+  times 0.017.
+\item \textbf{Complements are absent.} For queries with two or three needed parameters, we fit the loss
+  on whether each needed parameter is shown, with an interaction term for each pair. The interaction is
+  $+0.0011$ ([$-0.0008$, $+0.0030$]), against a main effect of 0.042 per parameter: showing two needed
+  parameters helps as much as the sum of showing each.
+\end{itemize}
+Without complements, ranking by utility and ranking by single gain pick nearly the same memories, and the
+two retrievers perform alike. The setting where utility should win, memories that help only together, is
+absent from this testbed. The practical conclusion: here the cheaper label is enough. Single gain needs 17
+loss computations per query, utility 128. We return to this in Section~\ref{sec:discussion}.
+
+\subsection{At $k{=}1$ the best memory is a composite}
+\label{sec:k1}
+
+At $k{=}1$ the ordering changes: single gain beats utility, and the best-subset oracle beats the
+gold-needed rule by 14.6 points (65.7\% vs.\ 51.1\%). With one slot and two or
+three needed parameters, the best single memory is often a composite that shows two of them at once.
+39\% of the oracle's picks at $k{=}1$ are composites, and the gold-needed rule, which puts step memories
+first, picks none. Single gain measures exactly what helps when a memory is shown alone, and its
+retriever picks composites 39\% of the time, against 24\% for utility. Utility measures a memory among
+random companions, where a composite's parameters are often already shown by other memories.
+
+\subsection{The gap to the oracle is a coverage gap}
+\label{sec:gap}
+
+The loss-trained retrievers are 17.9 points below the best-subset oracle at $k{=}|\need|$ ([13.6,
+22.7]), and 3.0 points below at $k{=}5$. Table~\ref{tab:slots} locates the gap. Both put almost all
+picks on needed memories, but the oracle shows every needed parameter in 99.5\% of queries and the
+utility retriever in 74.8\%. The retriever scores each memory and takes the top $k$, so it can pick two
+copies of one parameter and miss another. On the labels themselves, choosing memories greedily, each
+conditioned on those already chosen, covers every needed parameter in 98.8\% of learner 1's training
+queries, against 81.3\% for the top $k$ by utility. That greedy choice reads the query's answer, so it
+is an upper bound on the labels, not a retriever. A retriever that selects sets rather than single
+memories is the clearest way to close the gap.
+
+\subsection{The loss must score everything a memory informs}
+\label{sec:losses}
+
+Our labels use the NLL of the whole target: every intermediate string and the answer. Other losses are
+possible, and a VLA would use its own. On 200 training queries of learner 1, we relabeled the same random
+subsets with two other losses:
+\begin{itemize}
+\item \textbf{0/1 success}: whether the learner's greedy answer is right (64 subsets per query);
+\item \textbf{answer-only NLL}: the NLL of the final answer only, with the correct earlier strings given.
+\end{itemize}
+Full-trace NLL and 0/1 success rank memories similarly: Spearman correlation 0.57 ([0.53, 0.61]) and the
+same top memory in 72\% of queries. Under both, relevant-but-not-needed memories score about zero. So the
+result does not hinge on the exact loss.
+
+The answer-only NLL fails. Given the correct earlier strings, the final answer depends only on the last
+skill's parameter, so memories needed for earlier steps get zero utility ($-0.0001$, [$-0.0009$,
+$+0.0007$], against $+0.039$ under the full NLL). A retriever trained on answer-only labels answers 46.4\%
+of test queries at $k{=}|\need|$, against 79.5\% for full-NLL labels (learner 1, five retriever seeds;
+difference $-33.1$, [$-37.5$, $-29.6$]), below the relevance-trained retriever (53.9\%). It loses only
+where earlier steps need a memory: on the 170 test queries where only the last step does, it answers
+87.1\% against 88.1\%; on the other 830 it answers 38.1\%, against 77.7\%. A loss-trained retriever is only as good as
+its loss's view of what the memories are for.
+
+% ===================================================================================
+\section{Discussion}
+\label{sec:discussion}
+
+\paragraph{What we learned.}
+Relevance is the wrong target for filling a fixed context. A relevant memory can carry nothing the model
+lacks, and a retriever trained on relevance spends slots on it. A retriever trained on the model's loss
+learns to skip such memories without being told which ones they are, and in our testbed this is worth
+23 points at the tightest budget. Training on the needed memories is not enough either, because it does
+not say which needed memories duplicate each other. Two conditions limit the claim. The loss must score
+everything the memories are for (Section~\ref{sec:losses}). And top-$k$ selection leaves 18 points to the
+best set, because it scores memories one at a time.
+
+\paragraph{What this implies for VLA retrieval.}
+Our method trains the retriever on the quantity relevance stands in for: how much a memory lowers the
+policy's own loss on the correct output. We put random subsets of the candidate memories in context,
+record the loss, and fit one utility per memory by least squares, a linear model in subset membership as in
+datamodels~\citep{datamodels} and ContextCite~\citep{contextcite}. A retriever is then trained on these
+labels, as retrievers for language models are trained on the model's own
+scores~\citep{rubin2022,shi2024replug,wang2024llmr}; it scores new queries without labels, and in our
+testbed it beats a relevance-trained retriever by over 20 points when the budget is tight (Section~\ref{sec:results}).
+On a VLA, a query is the observation and instruction, a memory is a demonstration segment, and the correct
+output is the expert's next action or action chunk, known at every state of a recorded demonstration.
+Policies that emit action tokens ($\pi_0$-FAST, OpenVLA~\citep{kim2024openvla}) give its NLL in one
+forward pass, and flow-matching policies such as $\pi_0$~\citep{black2024pi0} and
+GR00T~N1~\citep{bjorck2025groot} give their training loss~\citep{lipman2023}, with the same noise for
+every subset; all of it runs offline. Our loss study (Section~\ref{sec:losses}) says what to score. The full output trace and 0/1
+success rank memories alike (Spearman 0.57), but scoring only the final answer, with the earlier steps
+given, gives the memories for those steps zero utility and costs the retriever 33 points. A policy that
+retrieves once per episode must therefore be scored on chunks along the whole demonstration; one that
+retrieves at every step, like RICL and RA-VLA, only on the current chunk.
+
+\paragraph{What it could solve for VLAs.}
+Demonstrations that look right but do not help get no credit, because the label measures the policy, not
+the scene; this is the failure \citeauthor{li2026similar} report. A small context budget (RICL reads four
+retrieved states, RA-VLA one segment by default) goes to what the policy cannot yet do: in our study both
+the full-trace loss and success gave memories of skills the learner already knew near-zero utility. And
+labeling needs forward passes over recorded demonstrations instead of rollouts on every task, while the
+retriever generalizes to new queries instead of re-scoring each task's pool. Two conditions must be
+checked on a robot first. The policy must read its context: RICL and RA-VLA are trained to, a base VLA is
+not~\citep{ricl}, even a context-trained policy can fall back on its pretrained behavior~\citep{raVLA},
+and three other published checkpoints of the RICL port used by \citet{li2026similar} failed their context
+check. And the offline loss must agree with closed-loop success. DataMIL found an offline loss a noisy but
+useful proxy for choosing training data~\citep{dass2026datamil}; for context, a few rollouts per task can
+test it. We have not run this on a robot.
+
+\paragraph{Limitations.}
+\begin{itemize}
+\item One synthetic task family and one small model. The testbed makes the mechanism measurable; it does
+  not show how large the effect is on real data.
+\item The mechanism is general, but the size of the effect depends on our design. We chose how many
+  relevant-but-unneeded memories a pool contains (on average 1.3 per test pool, mostly the step
+  memories of parameter-free task skills), and the 23-point gain scales with that choice. The split by task
+  type (32 vs.\ 10 points) shows this dependence directly.
+\item We built the skills so that a 0.5B learner can read parameters from memories: each parametric skill
+  writes its parameter into its output. Our first skill set needed parameters to be computed, which the
+  learner did not learn to do (Appendix~\ref{app:history}).
+\item Similarity is uninformative here by design, because memories are shown on unrelated inputs. On
+  robots similarity separates scenes, so a loss-trained retriever would more likely re-rank a similarity
+  shortlist than replace it.
+\item The testbed has no complementary memories, so it cannot show when utility beats single gain.
+\item The loss comparison uses one learner and 200 queries.
+\end{itemize}
+
+\paragraph{Next steps.}
+(1) A retriever that selects sets, conditioned on what it has already chosen, to close the coverage gap.
+(2) A testbed variant with memories that help only together, where utility and single gain should differ.
+(3) Larger models and other task families, to test whether the gain grows with the share of relevant
+memories the model does not need. (4) The VLA setting.
+
+\small
+\bibliographystyle{plainnat}
+\bibliography{references}
+\normalsize
+
+% ===================================================================================
+\appendix
+
+\section{Skills}
+\label{app:testbed}
+\begin{table}[h]
+\centering\small
+\caption{The skills. Each parametric skill writes its parameter into its output. Worlds draw each
+parameter uniformly over the listed values.}
+\label{tab:skills}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Skill & Function & Values \\
+\midrule
+append & append a letter pair & xq, zj, vk, wy \\
+prepend & prepend a letter pair & bm, fh, gp, cn \\
+vowel\_to & replace every vowel with a letter & z, q, x, j \\
+insert\_mid & insert a letter at the middle & k, w, y, v \\
+repeat\_first & repeat the first letter $n$ times & 1, 2, 3 \\
+repeat\_last & repeat the last letter $n$ times & 1, 2, 3 \\
+wrap & add a letter at both ends & h, p, g \\
+reverse, sort, atbash, swap\_ends & parameter-free & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+Tasks are all ordered compositions of two or three skills with at least one parametric skill, minus
+those that compute the same function as a shorter or different composition. Inputs are 6--8 distinct
+random letters on which every step changes the string. Queries are resampled until at least one skill is
+needed. Data generation is seeded and deterministic
+(\texttt{make\_data.py --skills visible --steps --seed 0}).
+
+\section{Learners}
+\label{app:learners}
+All three learners use the same data and settings (Appendix~\ref{app:hparams}); only the random seed
+differs. Each passed the sanity check of Section~\ref{sec:method} before any labels were computed: without
+memories it stays near the guessing level, and with the needed memories it answers almost every query.
+\begin{table}[h]
+\centering\small
+\caption{Validation accuracy (\%) of each learner, 300 queries from 19 held-out combinations. Uniform
+guessing gives 18.1\%.}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+ & learner 1 (seed 0) & learner 2 (seed 2) & learner 3 (seed 3) \\
+\midrule
+no memories & 15.3 & 15.0 & 19.3 \\
+random, $k{=}|\need|$ & 33.0 & 28.3 & 31.3 \\
+needed step memories, $k{=}|\need|$ & 97.0 & 98.0 & 98.3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{The best-subset oracle}
+\label{app:oracle}
+We first tried a cheaper search that only examines sets of needed memories when $k$ is at most their
+number. It matched the full search on only 93--95\% of queries at $k{=}2$ and 80\% at $k{=}3$: the
+lowest-loss set sometimes includes a memory that is not needed. The loss differences in those cases are
+tiny (median $5\times10^{-4}$ nats per token, below the $1.5\times10^{-3}$ variation of the learner's
+loss across batches in half precision), and accuracy differs by under 0.5 points. We nevertheless use the
+full search. Memories in each set are placed in ascending pool order, which lets sets share their prompt
+prefix; one RTX 4090 scores about 515 sets per second, 3.7 hours per learner. The lowest-loss set is
+close to the strictest possible bound, the share of queries for which \emph{some} set of the budget makes
+the learner right: 98.4\% at $k{=}|\need|$, 69.5\% at $k{=}1$ and 96.1\% at $k{=}2$, within 0.6 points of
+the oracle at $k{=}|\need|$ and $k\ge3$. The full loss tables (35 MB per learner) are released with the
+code.
+
+\section{How we got here}
+\label{app:history}
+\begin{itemize}
+\item \textbf{First testbed.} Skills had no hidden parameters, and a demonstration in the query fixed the
+  answer for 85\% of queries, so memories were unnecessary. Memory formats and an alignment baseline also
+  leaked which memories were relevant. We added per-query hidden parameters and one memory format.
+\item \textbf{First learner.} Trained to write the answer directly, it fit its training compositions as
+  whole functions and failed on held-out combinations even with the needed memories. Writing the string
+  after every skill fixed this \citep{nye2021scratchpad,dziri2023faith}.
+\item \textbf{First skill set.} Its parameters had to be computed from a memory (for example, a shift
+  amount from a shifted string). The learner read only one such parameter, the one it could copy.
+  We therefore built the skill set above, where each parameter appears in the output.
+\item \textbf{Label design.} Before labeling with the real learner, we compared utility estimators on
+  simulated learners with known interactions (Figure~\ref{fig:estimators}). This is why we use Bernoulli
+  subsets for utility.
+\end{itemize}
+
+\section{Choosing the utility estimator}
+\label{app:estimators}
+We tested estimators on simulated learners before spending GPU time on labels. Each simulated learner has
+16 memories with small additive effects ($\mathcal{N}(0,0.03^2)$ nats), Gaussian loss noise $\sigma{=}0.1$,
+and one of three structures: \emph{additive} (three memories each lower the loss by 0.4),
+\emph{complements} (three memories lower it by 1.2 only when all are present) or \emph{substitutes} (either
+of two memories lowers it by 1.0). An estimator succeeds if the helpful memories are exactly its top
+ones. All estimators get the same budget of $R$ loss computations; single gain and leave-one-out repeat
+their 17 contexts and average. Over 400 simulated learners per point:
+\begin{itemize}
+\item \textbf{Single gain} never credits complements, at any budget.
+\item \textbf{Leave-one-out} handles complements but almost never recovers substitutes (${\le}1\%$),
+  because removing one substitute changes nothing.
+\item \textbf{Fixed-size subsets} rarely contain all three complements and reach 38\% even at $R{=}256$.
+\item \textbf{Bernoulli$(\tfrac12)$ subsets} recover complements 79\% of the time at $R{=}64$ and 99\% at
+  $R{=}128$, and recover substitutes from $R{=}64$.
+\end{itemize}
+These results hold at this signal-to-noise ratio. The real testbed turned out to have substitutes but no
+complements (Section~\ref{sec:substitutes}), which is why single gain did as well as utility there.
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{estimators.pdf}
+\caption{Utility estimators on simulated learners with known interactions. Left: the probability that the
+helpful memories are exactly the top ones at a budget of 64 loss computations. Middle and right: recovery
+as the budget grows (log axis). 400 learners per point; bars and bands are Wilson 95\% intervals.
+Printed by \texttt{paper/analysis.py}.}
+\label{fig:estimators}
+\end{figure}
+
+\section{Hyperparameters}
+\label{app:hparams}
+\begin{table}[h]
+\centering\footnotesize
+\caption{Hyperparameters.}
+\label{tab:hparams}
+\resizebox{\linewidth}{!}{\begin{tabular}{@{}lll@{}}
+\toprule
+Component & Setting & Why \\
+\midrule
+Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, all projections & fits one T4 or laptop \\
+ & AdamW, lr $2\times10^{-4}$, 2{,}500 steps, batch $2\times4$ (effective 8), bf16 & \\
+ & memories kept with prob.\ $\tfrac12$; 10\% of examples without memories & same contexts as labeling \\
+Labels & $R{=}128$ Bernoulli($\tfrac12$) subsets; 600 retriever + 300 validation queries & Appendix~\ref{app:history} \\
+Retriever & 2-layer set Transformer, $d{=}256$, 4 heads, dropout 0.1 & 16 candidates \\
+ & AdamW $3\times10^{-4}$, batch 64, 100 epochs, best epoch by validation KL & \\
+ & $\tau$: median within-pool std.\ of validation labels & fixed before testing \\
+BM25 & $k_1{=}1.5$, $b{=}0.75$ & standard defaults \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\section{Reproducibility}
+\label{app:repro}
+Code, data generation, results and checkpoints are at
+\url{https://github.com/flhkl1/in-context-learning}. Every table and figure is printed by a script from
+files in the repository, on a CPU, in seconds:
+\begin{itemize}
+\item Table~\ref{tab:main} and every contrast: \texttt{paper/matched\_table.py}.
+\item Figure~\ref{fig:budget}: \texttt{paper/plot\_budget.py}. Figure~\ref{fig:curves}:
+  \texttt{paper/plot\_curves.py}.
+\item Tables~\ref{tab:labels} and~\ref{tab:slots}: \texttt{paper/why\_analysis.py}.
+  Section~\ref{sec:substitutes}: \texttt{paper/label\_analysis.py}.
+\item Section~\ref{sec:losses}: \texttt{paper/loss\_variants.py} and \texttt{paper/loss\_variant\_retriever.py}.
+  Appendix~\ref{app:oracle}: \texttt{paper/oracle\_report.py}.
+\end{itemize}
+They read the per-query test outputs, labels and training curves archived in
+\texttt{experiments/2026-12-03\_matched/learner\{0,2,3\}/} (learners 1--3),
+\texttt{experiments/2026-12-04\_loss\_variants/}, and the oracle's sets in each learner's
+\texttt{oracle/} folder. Checkpoints: the three learner adapters are in \texttt{models/}; the retriever
+checkpoints \inprogress{GitHub release, to be uploaded} and the oracle's full loss tables (release
+\texttt{oracle-loss-tables}) are attached to GitHub releases. To rerun a learner end to end:
+\texttt{bash paper/colab\_seed.sh SEED ROOT} (data, learner, sanity check, labels, retrievers, test).
+\texttt{pytest -q tests} runs the test suite (38 tests, on a tiny random Qwen2 model).
+
+\section{Use of generative AI}
+\label{app:ai}
+\inprogress{Disclosure required by the course (post \#287). Draft: we used Claude Code (Anthropic) to
+write and debug code, run and monitor experiments, and draft and edit text. All experimental design
+decisions, results and claims were checked by the authors, and every number is printed by a script in
+the repository. Edit to match what each team member actually used.}
+
+\section{Self-review checklist}
+\label{app:checklist}
+\inprogress{Paste the course's checklist (post \#287) and answer each item.}
+
+\end{document}

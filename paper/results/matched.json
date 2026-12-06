@@ -6,7 +6,7 @@
   ],
   "accuracy": {
     "utility@n": {
-      "acc": 79.99111111111111,
+      "acc": 79.9911111111111,
       "learners": 3
     },
     "utility@1": {
@@ -22,7 +22,7 @@
       "learners": 3
     },
     "utility@4": {
-      "acc": 92.84444444444443,
+      "acc": 92.84444444444445,
       "learners": 3
     },
     "utility@5": {
@@ -30,15 +30,15 @@
       "learners": 3
     },
     "single@n": {
-      "acc": 79.07555555555555,
+      "acc": 79.07555555555554,
       "learners": 3
     },
     "single@1": {
-      "acc": 54.55555555555554,
+      "acc": 54.55555555555557,
       "learners": 3
     },
     "single@2": {
-      "acc": 76.37777777777777,
+      "acc": 76.37777777777778,
       "learners": 3
     },
     "single@3": {
@@ -50,7 +50,7 @@
       "learners": 3
     },
     "single@5": {
-      "acc": 95.96000000000001,
+      "acc": 95.96,
       "learners": 3
     },
     "relevant@n": {
@@ -58,15 +58,15 @@
       "learners": 3
     },
     "relevant@1": {
-      "acc": 35.79999999999999,
+      "acc": 35.8,
       "learners": 3
     },
     "relevant@2": {
-      "acc": 60.45555555555555,
+      "acc": 60.45555555555554,
       "learners": 3
     },
     "relevant@3": {
-      "acc": 75.8288888888889,
+      "acc": 75.82888888888888,
       "learners": 3
     },
     "relevant@4": {
@@ -90,7 +90,7 @@
       "learners": 3
     },
     "needed@3": {
-      "acc": 83.75333333333334,
+      "acc": 83.75333333333333,
       "learners": 3
     },
     "needed@4": {
@@ -198,7 +198,7 @@
       "learners": 3
     },
     "best_subset@3": {
-      "acc": 98.13333333333333,
+      "acc": 98.13333333333334,
       "learners": 3
     },
     "best_subset@4": {

@@ -4,7 +4,7 @@ Each retriever picks the top-k memories from each query's pool; the selected mem
 are shuffled (as in training and labeling) and the learner answers.
   none        demonstration / task only (H4); its accuracy is compared with the
               no-memory ceiling 1 / n_answers.
-  random, bm25, similarity, alignment (demo mode), oracle
+  random, bm25, similarity (base-model features), simlearner (same cosine on the learner's features), alignment (demo mode), oracle
   learned     the utility-trained retriever ({run}/retriever_utility.pt)
   gt          the same architecture trained on relevance ({run}/retriever_relevant.pt)
   skillrule   no query context: each memory scores the mean utility label, over the
@@ -33,7 +33,7 @@ from icl_retrieval.metrics import overlap, skill_hit_rate, summarize, top_k
 from icl_retrieval.retriever import cached_features, load_retriever
 from icl_retrieval.tasks import build_prompt, combo, final_answer, read_jsonl, spaced, target_text, write_jsonl
 
-ALL = ["none", "random", "bm25", "similarity", "alignment", "oracle", "learned", "gt", "skillrule"]
+ALL = ["none", "random", "bm25", "similarity", "simlearner", "alignment", "oracle", "learned", "gt", "skillrule"]
 
 p = argparse.ArgumentParser()
 p.add_argument("--data_dir", default="data")
@@ -66,7 +66,7 @@ mode = queries[0]["mode"]
 best_sets = ({(r["id"], str(r["k"])): r["selected"] for r in read_jsonl(args.oracle_sets)}
              if args.oracle_sets else {})
 names = args.retrievers or ([n for n in ALL if (n not in ckpts or ckpts[n].exists())
-                             and (n != "alignment" or mode == "demo") and n != "skillrule"]
+                             and (n != "alignment" or mode == "demo") and n not in ("skillrule", "simlearner")]
                             + (["best_subset"] if best_sets else []))
 
 adapter = None if args.adapter == "none" else (args.adapter or str(run / "learner"))
@@ -84,6 +84,8 @@ scorers = {
     "random": lambda: [baselines.random_scores(q, rng) for q in queries],
     "bm25": lambda: [baselines.bm25_scores(q) for q in queries],
     "similarity": lambda: [baselines.similarity_scores(qe, me) for qe, me in zip(*features("base", -1, None))],
+    # Same cosine rule on the fine-tuned learner's features, the ones the trained retrievers read.
+    "simlearner": lambda: [baselines.similarity_scores(qe, me) for qe, me in zip(*features("learner", -1, adapter))],
     "alignment": lambda: [baselines.alignment_scores(q) for q in queries],
     "oracle": lambda: [baselines.oracle_scores(q) for q in queries],
 }

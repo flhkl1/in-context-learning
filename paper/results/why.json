@@ -1,0 +1,432 @@
+{
+  "labels": {
+    "learner 1": {
+      "u": {
+        "needed": {
+          "mean": 0.021793232261075626,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -9.748731683483168e-05,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -0.00013578168528543123,
+          "n": 6422
+        }
+      },
+      "gain": {
+        "needed": {
+          "mean": 0.04215643362255892,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -0.0009200772406851373,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -0.0010048005237133565,
+          "n": 6422
+        }
+      }
+    },
+    "learner 2": {
+      "u": {
+        "needed": {
+          "mean": 0.022152751631239795,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -0.00033499730527825544,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -0.00010458869874035417,
+          "n": 6422
+        }
+      },
+      "gain": {
+        "needed": {
+          "mean": 0.04410098845052963,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -0.0016352209993022396,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -0.0007925774648029164,
+          "n": 6422
+        }
+      }
+    },
+    "learner 3": {
+      "u": {
+        "needed": {
+          "mean": 0.021942582318176748,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -0.00014960101062034796,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -6.137283059201785e-05,
+          "n": 6422
+        }
+      },
+      "gain": {
+        "needed": {
+          "mean": 0.04284977125335468,
+          "n": 2399
+        },
+        "relevant, not needed": {
+          "mean": -2.6944369575025486e-06,
+          "n": 779
+        },
+        "irrelevant": {
+          "mean": -0.0003009687526756564,
+          "n": 6422
+        }
+      }
+    }
+  },
+  "slots": {
+    "needed@1": {
+      "needed": 0.9607777777777778,
+      "relevant, not needed": 0.0057777777777777775,
+      "irrelevant": 0.03344444444444444,
+      "full coverage": 0.39477777777777784,
+      "composite": 0.38022222222222224,
+      "learners": 3
+    },
+    "needed@2": {
+      "needed": 0.8963888888888888,
+      "relevant, not needed": 0.0185,
+      "irrelevant": 0.0851111111111111,
+      "full coverage": 0.6681111111111111,
+      "composite": 0.4761666666666666,
+      "learners": 3
+    },
+    "needed@4": {
+      "needed": 0.7484722222222221,
+      "relevant, not needed": 0.042888888888888886,
+      "irrelevant": 0.2086388888888889,
+      "full coverage": 0.9224444444444445,
+      "composite": 0.556861111111111,
+      "learners": 3
+    },
+    "utility@1": {
+      "needed": 0.9598888888888889,
+      "relevant, not needed": 0.0031111111111111114,
+      "irrelevant": 0.037,
+      "full coverage": 0.37233333333333335,
+      "composite": 0.2348888888888889,
+      "learners": 3
+    },
+    "single@1": {
+      "needed": 0.9797777777777777,
+      "relevant, not needed": 0.0022222222222222222,
+      "irrelevant": 0.018,
+      "full coverage": 0.4141111111111111,
+      "composite": 0.3897777777777778,
+      "learners": 3
+    },
+    "relevant@1": {
+      "needed": 0.7174444444444444,
+      "relevant, not needed": 0.24444444444444446,
+      "irrelevant": 0.038111111111111116,
+      "full coverage": 0.19111111111111112,
+      "composite": 0.35944444444444446,
+      "learners": 3
+    },
+    "similarity@1": {
+      "needed": 0.24066666666666667,
+      "relevant, not needed": 0.042333333333333334,
+      "irrelevant": 0.717,
+      "full coverage": 0.052333333333333336,
+      "composite": 0.133,
+      "learners": 3
+    },
+    "oracle@1": {
+      "needed": 1.0,
+      "relevant, not needed": 0.0,
+      "irrelevant": 0.0,
+      "full coverage": 0.36400000000000005,
+      "composite": 0.0,
+      "learners": 3
+    },
+    "utility@2": {
+      "needed": 0.8832777777777778,
+      "relevant, not needed": 0.013222222222222224,
+      "irrelevant": 0.1035,
+      "full coverage": 0.7093333333333334,
+      "composite": 0.3315555555555556,
+      "learners": 3
+    },
+    "single@2": {
+      "needed": 0.9177222222222223,
+      "relevant, not needed": 0.00988888888888889,
+      "irrelevant": 0.07238888888888889,
+      "full coverage": 0.7053333333333334,
+      "composite": 0.42911111111111105,
+      "learners": 3
+    },
+    "relevant@2": {
+      "needed": 0.7120000000000001,
+      "relevant, not needed": 0.22716666666666666,
+      "irrelevant": 0.06083333333333333,
+      "full coverage": 0.5138888888888888,
+      "composite": 0.412,
+      "learners": 3
+    },
+    "similarity@2": {
+      "needed": 0.24349999999999997,
+      "relevant, not needed": 0.04616666666666667,
+      "irrelevant": 0.7103333333333334,
+      "full coverage": 0.11766666666666666,
+      "composite": 0.14266666666666664,
+      "learners": 3
+    },
+    "oracle@2": {
+      "needed": 0.9700000000000001,
+      "relevant, not needed": 0.03,
+      "irrelevant": 0.0,
+      "full coverage": 0.848,
+      "composite": 0.1635,
+      "learners": 3
+    },
+    "utility@3": {
+      "needed": 0.7904962962962964,
+      "relevant, not needed": 0.020688888888888892,
+      "irrelevant": 0.1888148148148148,
+      "full coverage": 0.8610666666666665,
+      "composite": 0.3915259259259259,
+      "learners": 3
+    },
+    "single@3": {
+      "needed": 0.8354592592592592,
+      "relevant, not needed": 0.01834074074074074,
+      "irrelevant": 0.14620000000000002,
+      "full coverage": 0.8604444444444445,
+      "composite": 0.4573185185185185,
+      "learners": 3
+    },
+    "relevant@3": {
+      "needed": 0.6880888888888889,
+      "relevant, not needed": 0.218562962962963,
+      "irrelevant": 0.09334814814814814,
+      "full coverage": 0.7325555555555555,
+      "composite": 0.4621703703703704,
+      "learners": 3
+    },
+    "needed@3": {
+      "needed": 0.8228666666666666,
+      "relevant, not needed": 0.030140740740740735,
+      "irrelevant": 0.1469925925925926,
+      "full coverage": 0.8346444444444444,
+      "composite": 0.5298074074074074,
+      "learners": 3
+    },
+    "utility@4": {
+      "needed": 0.7015833333333332,
+      "relevant, not needed": 0.02886111111111111,
+      "irrelevant": 0.26955555555555555,
+      "full coverage": 0.9336666666666668,
+      "composite": 0.4165277777777778,
+      "learners": 3
+    },
+    "single@4": {
+      "needed": 0.7489166666666667,
+      "relevant, not needed": 0.026888888888888893,
+      "irrelevant": 0.22419444444444445,
+      "full coverage": 0.9357777777777779,
+      "composite": 0.4726388888888889,
+      "learners": 3
+    },
+    "relevant@4": {
+      "needed": 0.6568055555555556,
+      "relevant, not needed": 0.20333333333333334,
+      "irrelevant": 0.1398611111111111,
+      "full coverage": 0.8577777777777778,
+      "composite": 0.5029444444444444,
+      "learners": 3
+    },
+    "similarity@4": {
+      "needed": 0.242,
+      "relevant, not needed": 0.058916666666666666,
+      "irrelevant": 0.6990833333333333,
+      "full coverage": 0.297,
+      "composite": 0.16166666666666665,
+      "learners": 3
+    },
+    "oracle@4": {
+      "needed": 0.8312500000000002,
+      "relevant, not needed": 0.13975,
+      "irrelevant": 0.029,
+      "full coverage": 1.0,
+      "composite": 0.453,
+      "learners": 3
+    },
+    "utility@5": {
+      "needed": 0.6252711111111111,
+      "relevant, not needed": 0.0362,
+      "irrelevant": 0.3385288888888889,
+      "full coverage": 0.9639555555555556,
+      "composite": 0.42533333333333334,
+      "learners": 3
+    },
+    "single@5": {
+      "needed": 0.6659422222222222,
+      "relevant, not needed": 0.035044444444444454,
+      "irrelevant": 0.29901333333333335,
+      "full coverage": 0.9777333333333332,
+      "composite": 0.4650888888888889,
+      "learners": 3
+    },
+    "relevant@5": {
+      "needed": 0.6176088888888889,
+      "relevant, not needed": 0.19106666666666663,
+      "irrelevant": 0.19132444444444444,
+      "full coverage": 0.9289111111111111,
+      "composite": 0.5246044444444444,
+      "learners": 3
+    },
+    "needed@5": {
+      "needed": 0.6758133333333335,
+      "relevant, not needed": 0.05024,
+      "irrelevant": 0.2739466666666666,
+      "full coverage": 0.9605777777777779,
+      "composite": 0.5703066666666666,
+      "learners": 3
+    },
+    "best_subset@n": {
+      "needed": 0.9916107382550337,
+      "relevant, not needed": 0.0003728560775540641,
+      "irrelevant": 0.008016405667412378,
+      "full coverage": 0.9950000000000001,
+      "composite": 0.19369873228933632,
+      "learners": 3
+    },
+    "best_subset@1": {
+      "needed": 0.9986666666666667,
+      "relevant, not needed": 0.0,
+      "irrelevant": 0.0013333333333333333,
+      "full coverage": 0.4633333333333334,
+      "composite": 0.387,
+      "learners": 3
+    },
+    "best_subset@2": {
+      "needed": 0.8503333333333334,
+      "relevant, not needed": 0.0205,
+      "irrelevant": 0.12916666666666668,
+      "full coverage": 0.915,
+      "composite": 0.24566666666666667,
+      "learners": 3
+    },
+    "best_subset@3": {
+      "needed": 0.6905555555555556,
+      "relevant, not needed": 0.033888888888888885,
+      "irrelevant": 0.27555555555555555,
+      "full coverage": 0.9979999999999999,
+      "composite": 0.2544444444444444,
+      "learners": 3
+    },
+    "best_subset@4": {
+      "needed": 0.5749166666666667,
+      "relevant, not needed": 0.04491666666666667,
+      "irrelevant": 0.3801666666666666,
+      "full coverage": 0.9979999999999999,
+      "composite": 0.27891666666666665,
+      "learners": 3
+    },
+    "best_subset@5": {
+      "needed": 0.4940666666666667,
+      "relevant, not needed": 0.049666666666666665,
+      "irrelevant": 0.45626666666666665,
+      "full coverage": 0.9983333333333334,
+      "composite": 0.2776,
+      "learners": 3
+    },
+    "similarity@n": {
+      "needed": 0.28392990305741983,
+      "relevant, not needed": 0.03355704697986577,
+      "irrelevant": 0.6825130499627144,
+      "full coverage": 0.08033333333333333,
+      "composite": 0.14746457867263238,
+      "learners": 3
+    },
+    "similarity@3": {
+      "needed": 0.2438888888888889,
+      "relevant, not needed": 0.054,
+      "irrelevant": 0.702111111111111,
+      "full coverage": 0.20333333333333334,
+      "composite": 0.15222222222222223,
+      "learners": 3
+    },
+    "similarity@5": {
+      "needed": 0.23739999999999997,
+      "relevant, not needed": 0.059533333333333334,
+      "irrelevant": 0.7030666666666666,
+      "full coverage": 0.38833333333333336,
+      "composite": 0.17166666666666666,
+      "learners": 3
+    },
+    "oracle@n": {
+      "needed": 1.0,
+      "relevant, not needed": 0.0,
+      "irrelevant": 0.0,
+      "full coverage": 1.0,
+      "composite": 0.0,
+      "learners": 3
+    },
+    "oracle@3": {
+      "needed": 0.9093333333333332,
+      "relevant, not needed": 0.08633333333333333,
+      "irrelevant": 0.004333333333333333,
+      "full coverage": 1.0,
+      "composite": 0.353,
+      "learners": 3
+    },
+    "oracle@5": {
+      "needed": 0.7440000000000001,
+      "relevant, not needed": 0.17380000000000004,
+      "irrelevant": 0.0822,
+      "full coverage": 1.0,
+      "composite": 0.4826,
+      "learners": 3
+    },
+    "utility@n": {
+      "needed": 0.9412130251056426,
+      "relevant, not needed": 0.0035172756649266713,
+      "irrelevant": 0.05526969922943078,
+      "full coverage": 0.7478888888888889,
+      "composite": 0.2916604523987074,
+      "learners": 3
+    },
+    "single@n": {
+      "needed": 0.9692642306736268,
+      "relevant, not needed": 0.0022619935371613223,
+      "irrelevant": 0.028473775789212032,
+      "full coverage": 0.7436444444444444,
+      "composite": 0.390454884414616,
+      "learners": 3
+    },
+    "relevant@n": {
+      "needed": 0.7775540641312454,
+      "relevant, not needed": 0.17029579915485957,
+      "irrelevant": 0.0521501367138951,
+      "full coverage": 0.46246666666666664,
+      "composite": 0.3969177230922198,
+      "learners": 3
+    },
+    "needed@n": {
+      "needed": 0.9420581655480985,
+      "relevant, not needed": 0.005543127019637086,
+      "irrelevant": 0.052398707432264484,
+      "full coverage": 0.7020888888888889,
+      "composite": 0.43774546358438976,
+      "learners": 3
+    }
+  }
+}
