@@ -52,6 +52,9 @@ p.add_argument("--k", nargs="+", default=["n", "3", "5"])
 p.add_argument("--limit", type=int, default=None)
 p.add_argument("--batch_size", type=int, default=32)
 p.add_argument("--seed", type=int, default=0)
+p.add_argument("--select", default="topk", choices=["topk", "dedup"],
+               help="dedup (exploratory): greedy in score order, skipping a memory if every skill it shows is already "
+                    "shown by a picked one (refilled from the skipped ones if fewer than k remain). Rows are named <name>_dedup")
 p.add_argument("--out", default=None, help="default: {run}/results_{split}")
 args = p.parse_args()
 
@@ -89,6 +92,20 @@ scorers = {
     "alignment": lambda: [baselines.alignment_scores(q) for q in queries],
     "oracle": lambda: [baselines.oracle_scores(q) for q in queries],
 }
+def dedup_top_k(q, scores, k):
+    picked, skipped, shown = [], [], set()
+    for i in top_k(scores, len(scores)):
+        skills = set(q["memories"][i]["skills"])
+        if skills <= shown:
+            skipped.append(i)
+            continue
+        picked.append(i)
+        shown |= skills
+        if len(picked) == k:
+            return picked
+    return picked + skipped[:k - len(picked)]
+
+
 def skill_key(q, m):
     return tuple(sorted(set(m["skills"]) & set(q["task"])))
 
@@ -133,21 +150,22 @@ for name in names:
             if name == "best_subset":  # fixed sets from the oracle search, same k labels as --k
                 idx = list(best_sets[(q["id"], k)])
             else:
-                idx = [] if scores is None else top_k(scores[i], kk)
+                idx = [] if scores is None else (dedup_top_k(q, scores[i], kk) if args.select == "dedup"
+                                                 else top_k(scores[i], kk))
             rng.shuffle(idx)  # same order statistics as training and labeling
             sel.append(idx)
         prompts = [build_prompt(q, [q["memories"][i] for i in idx]) for q, idx in zip(queries, sel)]
         loss = loss_none if name == "none" else learner.batch_loss(prompts, targets).numpy()
         preds = learner.generate(prompts, max_new_tokens=max_new)
         for i, (q, idx, pred) in enumerate(zip(queries, sel, preds)):
-            rows.append({"retriever": name, "k": k, "id": q["id"], "combo": combo(q), "sim": q["sim"],
+            rows.append({"retriever": name + ("_dedup" if args.select == "dedup" else ""), "k": k, "id": q["id"], "combo": combo(q), "sim": q["sim"],
                          "overlap": level[i], "n_skills": len(q["task"]), "n_needed": len(q["needed"]),
                          "acc": float(final_answer(pred) == spaced(q["target"])),
                          "steps_acc": float(pred == targets[i].strip()), "loss": float(loss[i]),
                          "sensitivity": float(loss_none[i] - loss[i]),
                          "hit": skill_hit_rate(q, idx) if idx else 0.0,
                          "ceiling": 1 / q["n_answers"], "pred": pred, "selected": idx})
-        print(f"{name:>10}  k={k:<2} acc {np.mean([r['acc'] for r in rows[-len(queries):]]):.3f}", flush=True)
+        print(f"{name:>10}  {args.select}  k={k:<2} acc {np.mean([r['acc'] for r in rows[-len(queries):]]):.3f}", flush=True)
 
 metrics = ["acc", "steps_acc", "loss", "sensitivity", "hit", "ceiling"]
 by = ["sim", "n_skills", "n_needed"] if args.split == "stress" else ["overlap", "n_skills", "n_needed"]

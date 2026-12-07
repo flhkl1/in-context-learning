@@ -22,7 +22,7 @@ p.add_argument("--run", default="runs/seed0")
 p.add_argument("--splits", nargs="+", default=["retriever", "val"])
 p.add_argument("--model", default="Qwen/Qwen2.5-0.5B")
 p.add_argument("--adapter", default=None, help="default: {run}/learner; pass 'none' for the base model")
-p.add_argument("--R", type=int, default=64)
+p.add_argument("--R", type=int, default=64, help="0 with --single_gain: skip the subset labels")
 p.add_argument("--p", type=float, default=0.5, help="probability of keeping each memory")
 p.add_argument("--single_gain", action="store_true", help="also record L(no memory) - L(m alone)")
 p.add_argument("--limit", type=int, default=None)
@@ -53,7 +53,8 @@ for split in args.splits:
     start = time.time()
     with open(path, "a") as f:
         for i, q in enumerate(todo, 1):
-            row = {"id": q["id"]} | subset_utility(learner, q, args.R, args.p, rng)
+            # --R 0: single gain only (17 passes per query instead of R + 17); "u" is then absent.
+            row = {"id": q["id"]} | (subset_utility(learner, q, args.R, args.p, rng) if args.R else {})
             if args.single_gain:
                 row["gain"] = single_gain(learner, q)
             f.write(json.dumps(row) + "\n")

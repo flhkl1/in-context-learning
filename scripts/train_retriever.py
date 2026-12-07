@@ -46,8 +46,14 @@ p.add_argument("--batch", type=int, default=64)
 p.add_argument("--lr", type=float, default=3e-4)
 p.add_argument("--k", type=int, default=3, help="k for the final hit-rate report")
 p.add_argument("--seed", type=int, default=0)
+p.add_argument("--n_labeled", type=int, default=None,
+               help="with --matched: train on only this many labeled queries, the first N of one fixed shuffle "
+                    "(so smaller sets are nested in larger ones); epochs scale by 600/N to keep the step count")
 p.add_argument("--out", default=None, help="checkpoint; default: {run}/retriever_{target}.pt")
 args = p.parse_args()
+if args.n_labeled:
+    assert args.matched, "--n_labeled needs --matched"
+    args.epochs = round(args.epochs * 600 / args.n_labeled)
 torch.manual_seed(args.seed)
 run = Path(args.run)
 adapter = args.adapter or str(run / "learner")
@@ -71,7 +77,11 @@ def load_split(split):
         if meta["data_hash"] != file_hash(data):
             raise SystemExit(f"labels_{split} were made from different data; relabel")
         field = "gain" if args.target == "single" else "u"
-        labels = {r["id"]: r[field] for r in read_jsonl(run / f"labels_{split}.jsonl")}
+        labels = {r["id"]: r.get(field) for r in read_jsonl(run / f"labels_{split}.jsonl")}
+        if args.n_labeled and split == "retriever":
+            ids = sorted(labels)
+            order = torch.randperm(len(ids), generator=torch.Generator().manual_seed(12345)).tolist()
+            labels = {ids[j]: labels[ids[j]] for j in order[:args.n_labeled]}
     q_emb, m_emb = cached_features(run, data, args.features, args.layer, args.model, adapter, load_learner)
     target, keep = make_targets(args.target, queries, labels, args.tau)
     if args.matched and split == "retriever":
