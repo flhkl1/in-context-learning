@@ -1,0 +1,46 @@
++ PY=.venv/bin/python
++ D=data/visible_final
++ BS=16
++ MOD=Qwen/Qwen2.5-1.5B-Instruct
++ R=runs/local/instruct15
++ B=runs/local/base05_final
++ mkdir -p runs/local/instruct15 runs/local/base05_final
++ ev runs/local/base05_final/gate_val --run runs/local/base05_final --adapter none --split val --retrievers none oracle --k n 5
++ local out=runs/local/base05_final/gate_val
++ shift
++ '[' -f runs/local/base05_final/gate_val/summary.json ']'
++ .venv/bin/python scripts/evaluate.py --data_dir data/visible_final --seed 0 --batch_size 16 --out runs/local/base05_final/gate_val --run runs/local/base05_final --adapter none --split val --retrievers none oracle --k n 5
+Loading weights:   0%|          | 0/290 [00:00<?, ?it/s]Loading weights: 100%|██████████| 290/290 [00:00<00:00, 10997.72it/s]
+      none  topk  k=0  acc 0.000
+    oracle  topk  k=n  acc 0.000
+    oracle  topk  k=5  acc 0.000
+
+val accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.181
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+        none@k=0    0.000 [0.000, 0.000]         0.000         0.000         0.000   0.000
+      oracle@k=n    0.000 [0.000, 0.000]         0.000         0.000         0.000   1.000
+      oracle@k=5    0.000 [0.000, 0.000]         0.000         0.000         0.000   1.000
++ ev runs/local/instruct15/gate_val --run runs/local/instruct15 --model Qwen/Qwen2.5-1.5B-Instruct --adapter none --split val --retrievers none oracle --k n 5
++ local out=runs/local/instruct15/gate_val
++ shift
++ '[' -f runs/local/instruct15/gate_val/summary.json ']'
++ .venv/bin/python scripts/evaluate.py --data_dir data/visible_final --seed 0 --batch_size 16 --out runs/local/instruct15/gate_val --run runs/local/instruct15 --model Qwen/Qwen2.5-1.5B-Instruct --adapter none --split val --retrievers none oracle --k n 5
+Loading weights:   0%|          | 0/338 [00:00<?, ?it/s]Loading weights: 100%|██████████| 338/338 [00:00<00:00, 11230.71it/s]
+      none  topk  k=0  acc 0.000
+    oracle  topk  k=n  acc 0.000
+    oracle  topk  k=5  acc 0.000
+
+val accuracy (95% cluster-bootstrap interval)   no-memory ceiling 0.181
+                                   all  overlap=high   overlap=low   overlap=mid     hit
+        none@k=0    0.000 [0.000, 0.000]         0.000         0.000         0.000   0.000
+      oracle@k=n    0.000 [0.000, 0.000]         0.000         0.000         0.000   1.000
+      oracle@k=5    0.000 [0.000, 0.000]         0.000         0.000         0.000   1.000
+++ .venv/bin/python -c 'import json;s=json.load(open('\''runs/local/instruct15/gate_val/summary.json'\''))['\''summary'\''];print(s['\''oracle@k=n'\'']['\''all'\'']['\''acc'\'']-s['\''none@k=0'\'']['\''all'\'']['\''acc'\''])'
++ GAIN=0.0
++ echo 'instruct gate: gold-needed minus none = 0.0'
+instruct gate: gold-needed minus none = 0.0
++ .venv/bin/python -c 'import sys;sys.exit(0 if 0.0>=0.10 else 1)'
++ echo 'instruct model fails the gate; no retrievers trained'
+instruct model fails the gate; no retrievers trained
++ echo INSTRUCT_DONE
+INSTRUCT_DONE

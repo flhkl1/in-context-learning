@@ -1,0 +1,262 @@
+{
+  "args": {
+    "data_dir": "data/visible_final",
+    "run": "runs/local/instruct15",
+    "split": "val",
+    "ckpt": [],
+    "retrievers": [
+      "none",
+      "oracle"
+    ],
+    "learned": null,
+    "gt": null,
+    "oracle_sets": null,
+    "model": "Qwen/Qwen2.5-1.5B-Instruct",
+    "adapter": "none",
+    "k": [
+      "n",
+      "5"
+    ],
+    "limit": null,
+    "batch_size": 16,
+    "seed": 0,
+    "select": "topk",
+    "out": "runs/local/instruct15/gate_val"
+  },
+  "summary": {
+    "none@k=0": {
+      "all": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.9676246345043182,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.1809722222222222,
+        "n": 300,
+        "acc_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "overlap=high": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.89941207929091,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.17376893939393936,
+        "n": 88
+      },
+      "overlap=low": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 3.0033614659309387,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.20187499999999997,
+        "n": 100
+      },
+      "overlap=mid": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.9893123283982277,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.16796875,
+        "n": 112
+      },
+      "n_skills=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.648348706563314,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.2122222222222222,
+        "n": 150
+      },
+      "n_skills=3": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 3.2869005624453225,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.1497222222222222,
+        "n": 150
+      },
+      "n_needed=1": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.932998029647335,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.27741935483870966,
+        "n": 155
+      },
+      "n_needed=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 3.004639281075576,
+        "sensitivity": 0.0,
+        "hit": 0.0,
+        "ceiling": 0.07787356321839081,
+        "n": 145
+      }
+    },
+    "oracle@k=n": {
+      "all": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.3926678454875945,
+        "sensitivity": 0.5749567896127701,
+        "hit": 1.0,
+        "ceiling": 0.1809722222222222,
+        "n": 300,
+        "acc_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "overlap=high": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.3796388777819546,
+        "sensitivity": 0.519773202186281,
+        "hit": 1.0,
+        "ceiling": 0.17376893939393936,
+        "n": 88
+      },
+      "overlap=low": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.3767756927013397,
+        "sensitivity": 0.626585773229599,
+        "hit": 1.0,
+        "ceiling": 0.20187499999999997,
+        "n": 100
+      },
+      "overlap=mid": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.4170943136726106,
+        "sensitivity": 0.5722180157899857,
+        "hit": 1.0,
+        "ceiling": 0.16796875,
+        "n": 112
+      },
+      "n_skills=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 1.88124205827713,
+        "sensitivity": 0.7671066494782766,
+        "hit": 1.0,
+        "ceiling": 0.2122222222222222,
+        "n": 150
+      },
+      "n_skills=3": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.904093632698059,
+        "sensitivity": 0.3828069297472636,
+        "hit": 1.0,
+        "ceiling": 0.1497222222222222,
+        "n": 150
+      },
+      "n_needed=1": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.4395998489472173,
+        "sensitivity": 0.4933981803155714,
+        "hit": 1.0,
+        "ceiling": 0.27741935483870966,
+        "n": 155
+      },
+      "n_needed=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.342499152134205,
+        "sensitivity": 0.6621401305856376,
+        "hit": 1.0,
+        "ceiling": 0.07787356321839081,
+        "n": 145
+      }
+    },
+    "oracle@k=5": {
+      "all": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.221689223051071,
+        "sensitivity": 0.7459354098637899,
+        "hit": 1.0,
+        "ceiling": 0.1809722222222222,
+        "n": 300,
+        "acc_ci": [
+          0.0,
+          0.0
+        ]
+      },
+      "overlap=high": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.241726802831346,
+        "sensitivity": 0.6576852730729363,
+        "hit": 1.0,
+        "ceiling": 0.17376893939393936,
+        "n": 88
+      },
+      "overlap=low": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.221343652009964,
+        "sensitivity": 0.7820178139209747,
+        "hit": 1.0,
+        "ceiling": 0.20187499999999997,
+        "n": 100
+      },
+      "overlap=mid": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.2062539559389864,
+        "sensitivity": 0.7830583708626884,
+        "hit": 1.0,
+        "ceiling": 0.16796875,
+        "n": 112
+      },
+      "n_skills=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 1.7114703408877054,
+        "sensitivity": 0.9368783632914225,
+        "hit": 1.0,
+        "ceiling": 0.2122222222222222,
+        "n": 150
+      },
+      "n_skills=3": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.731908105214437,
+        "sensitivity": 0.5549924564361572,
+        "hit": 1.0,
+        "ceiling": 0.1497222222222222,
+        "n": 150
+      },
+      "n_needed=1": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.2877021927987378,
+        "sensitivity": 0.6452958360795051,
+        "hit": 1.0,
+        "ceiling": 0.27741935483870966,
+        "n": 155
+      },
+      "n_needed=2": {
+        "acc": 0.0,
+        "steps_acc": 0.0,
+        "loss": 2.1511236347001175,
+        "sensitivity": 0.8535156439090598,
+        "hit": 1.0,
+        "ceiling": 0.07787356321839081,
+        "n": 145
+      }
+    }
+  }
+}
