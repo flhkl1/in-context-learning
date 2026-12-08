@@ -266,6 +266,12 @@ needed, that is, pools without a press demo)
 
 1. Make F2 a complement for a teacher-forced learner before spending GPU time: drop `REACH <container>` from the
    `fetch` target (then both single gains are 0, like F3), or keep it and treat F2 as a second additive control.
+   Checked afterwards by brute force in a minimal model (`exploratory/f2_teacher_forcing.py`, exploratory, not
+   part of the registered run): under teacher forcing the registered target gives each memory log 4 alone and
+   2 log 4 together (additive); with `REACH` dropped each alone gives 0 and the pair log 4; putting `OPEN`
+   before `REACH` instead stays additive. A side effect to expect, not measured: with `REACH` dropped the
+   stow-demo has no gain alone under either scoring, so sequential greedy loses its first step and F2 should
+   behave like F3 for greedy rather than reach 1.000.
 2. Run the existing pipeline on `data/tableworld` (the JSONL reads through `tasks.build_prompt` /
    `target_text` unchanged). **These commands were not run and are untested:**
    ```bash
