@@ -4,7 +4,7 @@ Draft, 2026-12-07, for `TABLEWORLD_SPEC.md` (spec v1); web check added the same 
 
 ## Verification status (read first)
 
-The draft had no web access. A later pass (2026-12-07, 19:05 to 19:25 PST) ran 39 searches and opened 25
+The draft had no web access. A later pass (2026-12-07, 19:05 to 19:19 PST) ran 39 searches and opened 29
 pages. Marks under References:
 
 - **Opened**: fetched through a tool that returns a model's answer about the page, not its raw text (long
@@ -13,8 +13,8 @@ pages. Marks under References:
 - **Not found**: no result with that title; the paper may still exist.
 
 Checked: the closest prior work, seven robot memory benchmarks, four memory VLAs, every lead, 34 of 35
-references. Not checked: method sections of CEIL, Se2 and Ye et al. (abstracts only); task lists of RMBench,
-MIKASA-Robo-VLA and RoboMME-Interference; anything tagged [V], [P], [N] or [U] without [W].
+references. Not checked: task lists of RMBench, MIKASA-Robo-VLA and RoboMME-Interference; the multi-hop QA
+papers; anything tagged [V], [P], [N] or [U] without [W].
 
 Tags: **[W]** web, tonight. **[V]** `docs/vla_utility.bib`, `.tex`. **[P]** `paper/references.bib`,
 `paper/v2/main.tex`. **[N]** panel notes, unconfirmed. **[U]** recollection.
@@ -63,9 +63,10 @@ not read. LIBERO [V] has no ground truth for which demonstration is needed [N].
 - *Per-example.* KATE retrieves nearest neighbours; EPR scores each candidate alone (our single gain); UDR
   and LLM-R add list-wise losses and iteration; REPLUG and Atlas train the retriever on the reader's signal
   [P]. Atlas's leave-one-out objective: [N].
-- *Sets and sequences* [W, abstracts only]. CEIL: subset selection with a determinantal point process,
-  trained on LM preference. Se2: sequential selection on LLM feedback, with beam search. Ye et al. 2023:
-  exemplar sets showing different reasoning skills work better together.
+- *Sets and sequences* [W]. CEIL scores whole candidate subsets with the frozen LM and trains a
+  determinantal-point-process kernel contrastively on those scores. Se2 scores each candidate given the
+  examples already chosen, with beam search. Ye et al. 2023 build exemplar sets that each show one part of
+  the reasoning and find a mixture does best (LetCat: 16.0 and 49.5 alone, 56.5 mixed).
 - *Attribution.* Datamodels and ContextCite fit a linear surrogate in subset membership; at keep-probability
   1/2 its coefficients are Banzhaf values [P]. Chang & Jia score an example by the average accuracy of random
   prompts containing it; DemoShapley averages marginal contributions over permutations [W]. SCARLet (EMNLP
@@ -73,11 +74,13 @@ not read. LIBERO [V] has no ground truth for which demonstration is needed [N].
   one score; its authors say this captures "synergy between passages"; HotpotQA is a training set [W].
   Nguyen & Wong, Faith-Shap, SHAP-IQ, SPEX: found, not opened.
 
-Does anything already show single scoring failing where set scoring succeeds? Not in what was opened: Li et
-al. and SCARLet fit a linear surrogate on random subsets and neither compares it with scoring items alone
-[W]. CEIL, Se2 and Ye et al. were read as abstracts, so it is not ruled out there. Multi-hop QA (HotpotQA,
-MuSiQue, IRCoT, MDR: found, not opened) is the likeliest place [U]. By algebra, two memories that lower the
-loss by c only together each get c/2 from the linear fit and 0 from single gain.
+Does anything already show single scoring failing where set scoring succeeds? Partly [W]. CEIL reports
+aggregate gains over per-example EPR (for example +6.4 on SMCalFlow), though training and inference change
+together; Ye et al. show mixed sets beating single-kind sets, but single-kind exemplars still help alone.
+No opened source has a constructed case of strict complements: Li et al. and SCARLet never score items
+alone, and Se2 has no ablation against independent scoring. Multi-hop QA (HotpotQA, MuSiQue, IRCoT, MDR:
+found, not opened) is the likeliest remaining place [U]. By algebra, two memories that lower the loss by c
+only together each get c/2 from the linear fit and 0 from single gain.
 
 ## 4. Theory
 
@@ -86,7 +89,7 @@ idealization, with the world as the latent. Recalled [U]: induction heads copy o
 composition is fragile and written intermediate steps help (Dziri, Nye). Guo et al. 2025 [W]: a three-layer
 transformer trained on two-hop tasks guesses at random, then switches abruptly to a sequential lookup;
 pretrained LLMs often guess when distractors are present. Sanford, Hsu & Telgarsky's "k hops need depth
-about log k" stays [U]: the abstract page does not state it. So whether Qwen2.5-0.5B chains two memories
+about log k" stays [U]: neither abstract page opened states it. So whether Qwen2.5-0.5B chains two memories
 must be measured. F2 emits its intermediate fact (`REACH <container>`) before `OPEN`, like a scratchpad; F3
 has none and should be harder (our inference).
 
@@ -104,16 +107,17 @@ Close work exists, and the check narrows the claim [W]:
   demonstrations interact.
 - SCARLet already trains a utility retriever from the same kind of random-drop linear attribution and names
   passage synergy as a motivation.
-- Ye et al. already show that complementary exemplar sets help language ICL; CEIL and Se2 already select
-  sets or sequences with model feedback.
+- Ye et al. already show, in a controlled experiment, that mixed exemplar sets beat single-kind sets in
+  language ICL; CEIL already trains on whole-subset LM scores and beats per-example EPR in aggregate; Se2
+  already scores candidates given those chosen.
 - Multi-hop QA already has F2's chain in language [U].
 - No robot memory benchmark found has F2's or F3's structure.
 
 We do not claim that set-level selection, utility from random subsets, or complementary demonstrations are
 new, that real robot demonstrations are complements, or that results transfer to robots. What the opened
 sources lack is a controlled comparison, with known needed sets, in which scoring items alone gets no signal
-by construction while subset scoring does. That is the claim; CEIL, Se2 and Ye et al. were read as abstracts
-only.
+by construction while subset scoring does: strict complements, whereas Ye et al.'s single-kind exemplars
+still help alone. That is the claim, and it is a narrow one.
 
 Spec caveat: `mech` is a permutation, so with the stow-demo in context, wrong-container open-demos help by
 elimination (P(correct `OPEN`) = 1/3, 1/2, 1 with one, two, three): partial substitutes, not pure
@@ -166,7 +170,7 @@ From `paper/references.bib` [P]:
 
 26. `liu2022` What Makes Good In-Context Examples for GPT-3? (KATE). Liu, Shen, Zhang, Dolan, Carin, Chen. DeeLIO workshop 2022. Found by search (venue not seen): https://arxiv.org/pdf/2101.06804
 27. `li2023udr` Unified Demonstration Retriever for In-Context Learning. Li, Lv, Yan, Lin, Zhu, Ni, Xie, Wang, Qiu. ACL 2023. Found by search (venue not seen): https://arxiv.org/pdf/2305.04320
-28. `ye2023ceil` Compositional Exemplars for In-context Learning. Ye, Wu, Feng, Yu, Kong. ICML 2023. Opened (arXiv abstract; title, authors match); an ICML 2023 poster page with the same title was found by search: https://arxiv.org/abs/2302.05698v3 ; https://icml.cc/virtual/2023/poster/24017
+28. `ye2023ceil` Compositional Exemplars for In-context Learning. Ye, Wu, Feng, Yu, Kong. ICML 2023. Opened (arXiv abstract and full-text HTML; title, authors match); an ICML 2023 poster page with the same title was found by search: https://arxiv.org/abs/2302.05698v3 ; https://arxiv.org/html/2302.05698v3 ; https://icml.cc/virtual/2023/poster/24017
 29. `izacard2023atlas` Atlas: Few-shot Learning with Retrieval Augmented Language Models. Izacard, Lewis, Lomeli, Hosseini, Petroni, Schick, Dwivedi-Yu, Joulin, Riedel, Grave. JMLR 2023. Found by search (JMLR volume 24 page): https://JMLR.org/papers/v24/23-0037.html
 30. `hammer1992` Approximations of Pseudo-Boolean Functions; Applications to Game Theory. Hammer, Holzman. Zeitschrift für Operations Research, 1992. Not found (two queries).
 31. `wang2023banzhaf` Data Banzhaf: A Robust Data Valuation Framework for Machine Learning. Wang, Jia. AISTATS 2023. Found by search (AISTATS not seen): https://arxiv.org/pdf/2205.15466
@@ -178,8 +182,8 @@ From `paper/references.bib` [P]:
 Moved from the leads list, or first found, tonight (in no team bib file yet; authors are given only where a page was opened):
 
 36. Training a Utility-based Retriever Through Shared Context Attribution for Retrieval-Augmented Language Models (SCARLet). Xu, Gao, Yu, Xue, Bi, Shen, Cheng. EMNLP 2025, pages 629 to 648. Opened (anthology page and arXiv HTML): https://aclanthology.org/2025.emnlp-main.33/ ; https://arxiv.org/html/2504.00573v2
-37. Se2: Sequential Example Selection for In-Context Learning. Liu, Liu, Huang, Zhan, Sun, Deng, Wei, Zhang. arXiv, 2024 (an ACL 2024 Findings anthology link was returned, not opened). Opened (arXiv abstract): https://arxiv.org/abs/2402.13874v2
-38. Complementary Explanations for Effective In-Context Learning. Ye, Iyer, Celikyilmaz, Stoyanov, Durrett, Pasunuru. arXiv, 2022 (an ACL 2023 Findings anthology link was returned, not opened). Opened (arXiv abstract): https://arxiv.org/abs/2211.13892v2
+37. Se2: Sequential Example Selection for In-Context Learning. Liu, Liu, Huang, Zhan, Sun, Deng, Wei, Zhang. arXiv, 2024 (an ACL 2024 Findings anthology link was returned, not opened). Opened (arXiv abstract and full-text HTML): https://arxiv.org/abs/2402.13874v2 ; https://arxiv.org/html/2402.13874v1
+38. Complementary Explanations for Effective In-Context Learning. Ye, Iyer, Celikyilmaz, Stoyanov, Durrett, Pasunuru. arXiv, 2022 (an ACL 2023 Findings anthology link was returned, not opened). Opened (arXiv abstract and ar5iv full text): https://arxiv.org/abs/2211.13892v2 ; https://ar5iv.labs.arxiv.org/html/2211.13892
 39. Data Curation Alone Can Stabilize In-context Learning. Chang, Jia. Venue not on the page. Opened (arXiv PDF): https://arxiv.org/pdf/2212.10378
 40. In-context Example Selection with Influences (the panel's "Nguyen & Wong"). Found by search (authors not checked): https://arxiv.org/abs/2302.11042v2
 41. DemoShapley: Valuation of Demonstrations for In-Context Learning. Xie, Luo, Stern, Du, Lu. arXiv. Opened: https://arxiv.org/html/2410.07523v2
@@ -200,7 +204,7 @@ Moved from the leads list, or first found, tonight (in no team bib file yet; aut
 56. RMBench: Memory-Dependent Robotic Manipulation Benchmark with Insights into Policy Design. Chen, Wang, Li, et al. arXiv, March 2026. Opened (abstract page only): https://arxiv.org/abs/2603.01229
 57. RoboCerebra: A Large-scale Benchmark for Long-horizon Robotic Manipulation Evaluation. Found by search (NeurIPS 2025 poster page): https://nips.cc/virtual/2025/poster/121871
 58. How Do LLMs Perform Two-Hop Reasoning in Context? Guo, Zhu, Zhang, Jiao, Mei, Jordan, Russell. arXiv, February 2025. Opened (arXiv abstract): https://arxiv.org/abs/2502.13913
-59. Transformers, parallel computation, and logarithmic depth. Sanford, Hsu, Telgarsky. ICML 2024. Opened (PMLR volume 235 page): https://proceedings.mlr.press/v235/sanford24a.html
+59. Transformers, parallel computation, and logarithmic depth. Sanford, Hsu, Telgarsky. ICML 2024. Opened (PMLR volume 235 page and arXiv abstract): https://proceedings.mlr.press/v235/sanford24a.html ; https://arxiv.org/abs/2402.09268v1
 60. Answering Complex Open-Domain Questions with Multi-Hop Dense Retrieval (MDR). Found by search (ICLR 2021 poster page): https://iclr.cc/virtual/2021/poster/2806
 61. RoboMME-Interference: Benchmarking Robot Memory Under Interference. Rathi. NeurIPS 2026 workshop poster. Opened (abstract page only): https://neurips.cc/virtual/2026/loc/atlanta/165631
 62. MAP-VLA: Memory-Augmented Prompting for Vision-Language-Action Model in Robotic Manipulation. Li, Guo, Wu, Wang, Deng, Weng, Tan, Wang. arXiv (no date on the page). Opened: https://arxiv.org/pdf/2511.09516
@@ -215,8 +219,8 @@ Moved from the leads list, or first found, tonight (in no team bib file yet; aut
 
 1. "Opened" means read through a summarizing fetch tool; before any of this is cited in the paper, the PDFs
    of Li et al. and SCARLet should be read directly.
-2. CEIL, Se2 and Ye et al.: abstracts only. Whether one of them already shows per-item scoring failing where
-   set scoring succeeds is open.
+2. CEIL, Se2 and Ye et al. were opened in full, but only through the fetch tool's answers; CEIL's gains over
+   EPR and Ye et al.'s Section 4.1 numbers should be read in the papers before they are quoted.
 3. Section 2: the task lists of RMBench, MIKASA-Robo-VLA and RoboMME-Interference, RoboCerebra, and
    household benchmarks were not read.
 4. Multi-hop QA retrievers (MDR, IRCoT) were not read; the claim that they already contain F2's chain is [U].
