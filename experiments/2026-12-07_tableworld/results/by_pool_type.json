@@ -1,0 +1,71 @@
+{
+ "F1": {
+  "F1 needed fact shown twice": {
+   "n": 880,
+   "single_gain": 0.6712121212121211,
+   "utility": 1.0,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  },
+  "clean": {
+   "n": 5120,
+   "single_gain": 1.0,
+   "utility": 1.0,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  }
+ },
+ "F2": {
+  "F2 fetch demo of another item in the pool": {
+   "n": 780,
+   "single_gain": 0.3266025641025641,
+   "utility": 0.9831196581196582,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  },
+  "F2 right open-demo duplicated": {
+   "n": 433,
+   "single_gain": 0.37509622786759045,
+   "utility": 0.9543879907621247,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  },
+  "F2 stow-demo duplicated": {
+   "n": 438,
+   "single_gain": 0.25,
+   "utility": 0.2910958904109589,
+   "utility_exact": 0.25,
+   "greedy": 1.0
+  },
+  "clean": {
+   "n": 4349,
+   "single_gain": 0.3162604430137196,
+   "utility": 0.9958227945121483,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  }
+ },
+ "F3": {
+  "F3 calibration demo duplicated": {
+   "n": 764,
+   "single_gain": 0.20523560209424083,
+   "utility": 0.9895287958115183,
+   "utility_exact": 1.0,
+   "greedy": 0.37068062827225134
+  },
+  "F3 press demo (one-memory substitute)": {
+   "n": 901,
+   "single_gain": 1.0,
+   "utility": 0.9964483906770255,
+   "utility_exact": 1.0,
+   "greedy": 1.0
+  },
+  "clean": {
+   "n": 4335,
+   "single_gain": 0.2049826989619377,
+   "utility": 1.0,
+   "utility_exact": 1.0,
+   "greedy": 0.295040369088812
+  }
+ }
+}

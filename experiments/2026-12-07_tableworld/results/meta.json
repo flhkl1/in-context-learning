@@ -1,0 +1,33 @@
+{
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "n_family": 2000,
+  "n_mixed": 2000,
+  "pool": 16,
+  "R": 64,
+  "p": 0.5,
+  "rollout_budgets": [
+    16,
+    64,
+    256
+  ],
+  "bootstrap": "1000 resamples over queries, seed 0, seeds pooled",
+  "n_queries": {
+    "F1": 6000,
+    "F2": 6000,
+    "F3": 6000,
+    "mixed": 6000,
+    "pooled": 18000
+  },
+  "n_queries_clean": {
+    "F1": 5120,
+    "F2": 4349,
+    "F3": 4335,
+    "mixed": 4177
+  },
+  "seconds": 70,
+  "command": "python experiments/2026-12-07_tableworld/run.py --seeds 0 1 2"
+}

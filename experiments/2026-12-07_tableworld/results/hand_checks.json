@@ -1,0 +1,92 @@
+{
+  "F2": {
+    "loss(empty) [log 16]": {
+      "computed": 2.772588722239781,
+      "closed_form": 2.772588722239781
+    },
+    "gain(stow) [log 4]": {
+      "computed": 1.3862943611198906,
+      "closed_form": 1.3862943611198906
+    },
+    "gain(right open-demo), marginal scoring [0]": {
+      "computed": 0.0,
+      "closed_form": 0.0
+    },
+    "gain(wrong open-demo), marginal scoring [0]": {
+      "computed": 0.0,
+      "closed_form": 0.0
+    },
+    "gain(right open-demo | stow) [log 4]": {
+      "computed": 1.3862943611198906,
+      "closed_form": 1.3862943611198906
+    },
+    "gain(wrong open-demo | stow) [log 4/3]": {
+      "computed": 0.2876820724517808,
+      "closed_form": 0.28768207245178085
+    },
+    "loss(stow + 3 wrong open-demos) [0, elimination]": {
+      "computed": 0.0,
+      "closed_form": 0.0
+    },
+    "gain(right open-demo), chain scoring [log 4]": {
+      "computed": 1.3862943611198906,
+      "closed_form": 1.3862943611198906
+    },
+    "gain(wrong open-demo), chain scoring [log 4/3]": {
+      "computed": 0.2876820724517808,
+      "closed_form": 0.28768207245178085
+    },
+    "exact utility(right open-demo) [E log(4-j)/2, j~Bin(3,1/2)]": {
+      "computed": 0.42259829805017857,
+      "closed_form": 0.4225982980502535
+    },
+    "exact utility(stow) [log 4 + log 4 - E log(4-j)/2]": {
+      "computed": 2.349990424189534,
+      "closed_form": 2.3499904241895275
+    },
+    "exact utility(wrong open-demo) [(log(4/3) + 2 log(3/2) + log 2)/16]": {
+      "computed": 0.11198496682659487,
+      "closed_form": 0.11198496682675343
+    }
+  },
+  "F3": {
+    "loss(empty) [log 5]": {
+      "computed": 1.6094379124341003,
+      "closed_form": 1.6094379124341003
+    },
+    "gain(calib_cam) [0]": {
+      "computed": 0.0,
+      "closed_form": 0.0
+    },
+    "gain(calib_tool) [0]": {
+      "computed": 0.0,
+      "closed_form": 0.0
+    },
+    "gain(both) [log 5]": {
+      "computed": 1.6094379124341003,
+      "closed_form": 1.6094379124341003
+    },
+    "exact utility(each calibration demo) [log 5 / 2]": {
+      "computed": 0.8047189562169477,
+      "closed_form": 0.8047189562170501
+    }
+  },
+  "F1": {
+    "loss(empty) [log 12]": {
+      "computed": 2.4849066497880004,
+      "closed_form": 2.4849066497880004
+    },
+    "smaller gain [log 3]": {
+      "computed": 1.0986122886681098,
+      "closed_form": 1.0986122886681098
+    },
+    "larger gain [log 4]": {
+      "computed": 1.3862943611198906,
+      "closed_form": 1.3862943611198906
+    },
+    "gain(both) [log 12]": {
+      "computed": 2.4849066497880004,
+      "closed_form": 2.4849066497880004
+    }
+  }
+}
