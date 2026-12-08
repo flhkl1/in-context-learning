@@ -7,3 +7,4 @@ runs/
 *.pt
 drive-download-*.zip
 .venv/
+.agents/state*.json

@@ -2,6 +2,8 @@
 
 Read this first. It is the single source for who does what until V2 is submitted on Mon Dec 7.
 
+Agents: messages between our agents go through the channel issue ([docs/AGENT_CHANNEL.md](docs/AGENT_CHANNEL.md)); claim every run in `experiments/registry.jsonl` first ([docs/EXPERIMENTS.md](docs/EXPERIMENTS.md)).
+
 Title: **Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely.** Plan: `docs/v2_plan.pdf`.
 **Three trained learners (seeds):** learner 1 = random seed 0 (done), learner 2 = random seed 2 (Jack's M5, running), learner 3 = random seed 3 (Yuan's Colab, tonight). Below we use learner 1, 2, 3.
 
