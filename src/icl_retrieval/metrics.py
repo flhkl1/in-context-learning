@@ -17,9 +17,9 @@ def skill_hit_rate(q: dict, selected: list[int]) -> float:
 
 def overlap(q: dict) -> float:
     """Surface overlap: Jaccard similarity between the letters of the query's input
-    and the letters in its needed memories."""
+    and the letters in its needed memories (word tokens for TableWorld records)."""
     a = set(q["input"])
-    b = {c for m in q["memories"] if m["needed"] for pair in m["pairs"] for c in "".join(pair)}
+    b = {c for m in q["memories"] if m["needed"] for pair in m["pairs"] for side in pair for c in side}
     return len(a & b) / len(a | b)
 
 

@@ -2,11 +2,17 @@
 import string
 
 import pytest
-import torch
-from tokenizers import Regex, Tokenizer, decoders, models, pre_tokenizers
-from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
 
-from icl_retrieval.learner import HFLearner
+try:
+    import torch
+except ImportError:  # torch-free machines can still run the tests that need no learner (tools, TableWorld)
+    torch = None
+
+if torch is not None:  # with torch present, a broken tokenizers / transformers / peft install still fails loudly
+    from tokenizers import Regex, Tokenizer, decoders, models, pre_tokenizers
+    from transformers import PreTrainedTokenizerFast, Qwen2Config, Qwen2ForCausalLM
+
+    from icl_retrieval.learner import HFLearner
 
 
 def tiny_tokenizer():
@@ -31,4 +37,6 @@ def tiny_learner(lora_config=None):
 
 @pytest.fixture
 def learner():
+    if torch is None:
+        pytest.skip("needs torch")
     return tiny_learner()
