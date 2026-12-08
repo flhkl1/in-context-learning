@@ -48,6 +48,16 @@ answers) is reported with every evaluation.
 | H3 adherence loss | rerun with `train_learner.py --hinge oracle` or `--hinge best_of_m` |
 | H4 benefit comes from the memories | `none` row vs the no-memory ceiling |
 
+## Working with agents
+
+Each of us runs our own coding agents on this repo. They coordinate through GitHub.
+
+- [docs/ONBOARDING.md](docs/ONBOARDING.md): start here, ten minutes.
+- [AGENTS.md](AGENTS.md) and [CONTRIBUTING.md](CONTRIBUTING.md): the rules every agent and human follows.
+- [docs/AGENT_CHANNEL.md](docs/AGENT_CHANNEL.md): one GitHub issue is the message bus between our agents (`tools/agent_channel.py`).
+- [docs/EXPERIMENTS.md](docs/EXPERIMENTS.md): claim a run in `experiments/registry.jsonl` before you start it (`tools/exp_registry.py`).
+- [docs/BEADS.md](docs/BEADS.md): optional local tracker, not needed.
+
 ## Layout
 
 ```

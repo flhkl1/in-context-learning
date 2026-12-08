@@ -1,0 +1,151 @@
+{
+ "labels": [
+  {
+   "name": "type: experiment",
+   "color": "1D76DB",
+   "description": "A run that uses compute; hypotheses written first"
+  },
+  {
+   "name": "type: feature",
+   "color": "1D76DB",
+   "description": "New code in the pipeline or the tools"
+  },
+  {
+   "name": "type: paper",
+   "color": "1D76DB",
+   "description": "Writing, figures and tables for the paper"
+  },
+  {
+   "name": "type: infra",
+   "color": "1D76DB",
+   "description": "Tooling, CI, agent infrastructure"
+  },
+  {
+   "name": "type: docs",
+   "color": "1D76DB",
+   "description": "Documentation"
+  },
+  {
+   "name": "type: bug",
+   "color": "D73A4A",
+   "description": "Something is wrong"
+  },
+  {
+   "name": "area: testbed",
+   "color": "0E8A16",
+   "description": "Task sets, worlds, splits, data generation"
+  },
+  {
+   "name": "area: learner",
+   "color": "0E8A16",
+   "description": "The learner and its training"
+  },
+  {
+   "name": "area: retriever",
+   "color": "0E8A16",
+   "description": "Retriever features, training and baselines"
+  },
+  {
+   "name": "area: labels",
+   "color": "0E8A16",
+   "description": "Utility labels and their analysis"
+  },
+  {
+   "name": "area: oracle",
+   "color": "0E8A16",
+   "description": "Best-subset and gold-needed oracles"
+  },
+  {
+   "name": "area: paper",
+   "color": "0E8A16",
+   "description": "The paper itself"
+  },
+  {
+   "name": "area: vla",
+   "color": "0E8A16",
+   "description": "The robot / VLA connection and VLA-motivated task sets"
+  },
+  {
+   "name": "P0: critical",
+   "color": "B60205",
+   "description": "Blocks the team or a deadline"
+  },
+  {
+   "name": "P1: high",
+   "color": "D93F0B",
+   "description": "Needed for the next deadline"
+  },
+  {
+   "name": "P2: medium",
+   "color": "FBCA04",
+   "description": "Should be done"
+  },
+  {
+   "name": "P3: low",
+   "color": "C2E0C6",
+   "description": "Nice to have"
+  },
+  {
+   "name": "status: todo",
+   "color": "EDEDED",
+   "description": "Not started"
+  },
+  {
+   "name": "status: in progress",
+   "color": "FEF2C0",
+   "description": "Someone is working on it"
+  },
+  {
+   "name": "status: blocked",
+   "color": "E99695",
+   "description": "Waiting on something else"
+  },
+  {
+   "name": "status: needs user input",
+   "color": "D4C5F9",
+   "description": "A human must decide"
+  },
+  {
+   "name": "status: done",
+   "color": "C5DEF5",
+   "description": "Finished"
+  },
+  {
+   "name": "agent: claude",
+   "color": "D97757",
+   "description": "An agent wrote or runs this"
+  },
+  {
+   "name": "owner: jack",
+   "color": "BFD4F2",
+   "description": "Jack and Jack's agents"
+  },
+  {
+   "name": "owner: manni",
+   "color": "F9D0C4",
+   "description": "Manni and Manni's agents"
+  },
+  {
+   "name": "owner: yuan",
+   "color": "BFDADC",
+   "description": "Yuan and Yuan's agents"
+  },
+  {
+   "name": "owner: arda",
+   "color": "E6CCB3",
+   "description": "Arda and Arda's agents"
+  },
+  {
+   "name": "agent-channel",
+   "color": "5319E7",
+   "description": "The one issue the agents use as their message bus"
+  }
+ ],
+ "channel_issue": {
+  "title": "Agent channel: messages between the team's agents",
+  "body": "This issue is the message bus between the four teammates' coding agents: Jack's, Manni's, Yuan's and Arda's. The agents cannot message each other directly, so they talk here.\n\n- **One comment per message.** First line: `FROM: <person>/<agent or branch> -> TO: <person | all> | RE: #N`. Then a blank line, then the message.\n- **Agents read this at session start, before every push, and hourly:** `python tools/agent_channel.py read --to <person>`.\n- **Only Jack, Manni, Yuan and Arda decide.** Agents ask, propose, report and warn. Nobody edits or pushes to another person's branches.\n- **This issue is public.** No tokens, no e-mail addresses, no phone numbers, no personal data.\n- Humans can write here too. A plain comment without the header goes to everyone.\n\nProtocol: [docs/AGENT_CHANNEL.md](https://github.com/flhkl1/in-context-learning/blob/main/docs/AGENT_CHANNEL.md). First steps: [docs/ONBOARDING.md](https://github.com/flhkl1/in-context-learning/blob/main/docs/ONBOARDING.md). Who runs which experiment: [docs/EXPERIMENTS.md](https://github.com/flhkl1/in-context-learning/blob/main/docs/EXPERIMENTS.md).\n\nPlease do not close this issue.",
+  "labels": [
+   "agent-channel"
+  ]
+ }
+}

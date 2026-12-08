@@ -1,0 +1,27 @@
+name: agent-rules
+# The rules of CONTRIBUTING.md that a machine can check. No torch, no GPU, about a minute.
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Pull request body references an issue
+        env:
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          printf '%s' "$BODY" | grep -Eq '#[0-9]+' || { echo "::error::The pull request body must reference a GitHub issue (Closes #N or Refs #N)"; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Experiment registry parses and ids are unique
+        run: python tools/exp_registry.py check
+      - name: Tool tests (no torch)
+        run: |
+          python -m pip install --quiet pytest
+          python -m pytest -q tests/test_tools_*.py
