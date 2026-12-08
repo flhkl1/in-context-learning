@@ -1,0 +1,69 @@
+% ---------------------------------------------------------------------------------------------------
+% New appendix section. Suggested place: after "The best-subset oracle" (or anywhere in the appendix).
+% Numbers: paper/overnight_analysis.py; archived results: experiments/2026-12-07_overnight.
+% ---------------------------------------------------------------------------------------------------
+\section{Robustness checks}
+\label{app:robust}
+
+These runs were chosen after the main results and are not part of the registered analysis. Unless
+stated, they use learner 1, retriever seeds 0--2 and all 1{,}000 test queries. Accuracy per query is
+averaged over retriever seeds, and intervals are 95\% paired cluster-bootstrap intervals over the 40 test
+skill combinations (2{,}000 resamples).
+
+\paragraph{Relevance on 3{,}000 queries.} The relevance-trained retrievers on all 3{,}000 retriever
+queries are the ones from our first comparison (Appendix~\ref{app:history}): same architecture, features,
+100 epochs and model selection on validation KL as the matched retrievers, trained before the matched
+runs.
+
+\paragraph{Label efficiency.} The smaller training sets are the first 100, 200 and 400 queries of one fixed
+shuffle of the 600 labeled queries, so each set contains the smaller ones, and every target sees the same
+queries. To keep the number of gradient steps the same, we scale the epochs by $600/N$ (600 epochs for
+$N{=}100$); model selection still uses validation KL on all 300 validation queries, and $\tau$ is
+unchanged. Utility at $k{=}3$: 70.3, 79.5, 84.3 and 87.6\% for $N$ = 100, 200, 400 and 600; single gain
+70.9, 80.7, 83.9, 86.5; relevance-trained 48.3, 63.8, 68.9, 74.1. Labeling cost per query: 17 forward
+passes for single gain (the empty set and each of the 16 memories alone) and 128 for utility.
+
+\paragraph{Pools by number of relevant-but-unneeded memories.} Test pools hold 0 to 6 such memories (396,
+211, 219, 102, 54, 15 and 3 queries); counts with fewer than 30 queries are left out. Pooled over the three
+learners, utility minus relevance at $k{=}|\need|$: +9.8 [7.2, 12.9], +24.5 [19.9, 28.6], +32.7
+[26.7, 38.7], +39.1 [30.5, 48.3], +42.5 [37.2, 48.7] for 0--4; single gain minus relevance: +6.6, +22.0,
++34.4, +41.3, +46.5.
+
+\paragraph{Transfer across learners.} The retrievers trained on learner 1's labels and features choose the
+memories, and learner 2 or 3 answers. At $k{=}|\need|$ (in brackets, each learner's own retrievers):
+learner 2, utility 78.8 (78.1), single gain 76.8 (78.5), relevance-trained 54.1 (55.0); learner 3,
+utility 79.7 (82.3), single gain 77.5 (80.7), relevance-trained 55.0 (61.4). Utility minus relevance:
++24.7 [18.7, 30.9] for learner 2 and +24.7 [19.6, 30.2] for learner 3. Transferred minus own, for
+utility: +0.6 [$-1.7$, 2.9] and $-2.6$ [$-4.9$, $-0.4$].
+
+\paragraph{Removing redundant picks.} Top-$k$ scores each memory on its own, so it can pick two memories
+that show the same skills. A greedy variant goes down the same ranking but skips any memory whose skills
+are all shown by memories already picked, and fills the budget from the skipped ones if needed. It reads
+only which skills each memory shows, not which ones the query needs. It helps every retriever a little
+(Table~\ref{tab:dedup}), so redundancy explains only a small part of the gap to the best-subset oracle
+(18 points at $k{=}|\need|$).
+
+\begin{table}[h]
+\centering\small
+\caption{Top-$k$ against greedy selection without redundant picks, learner 1, test accuracy (\%).}
+\label{tab:dedup}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+ & \multicolumn{3}{c}{$k{=}|\need|$} & \multicolumn{3}{c}{$k{=}3$} \\
+\cmidrule(lr){2-4}\cmidrule(l){5-7}
+ & top-$k$ & greedy & difference & top-$k$ & greedy & difference \\
+\midrule
+utility & 80.4 & 82.0 & +1.5 [0.7, 2.5] & 87.6 & 88.6 & +1.0 [$-0.1$, 2.2] \\
+single gain & 77.8 & 80.9 & +3.1 [1.8, 4.5] & 86.5 & 88.5 & +2.0 [0.5, 3.5] \\
+relevance-trained & 54.7 & 57.5 & +2.8 [1.7, 4.2] & 74.1 & 77.9 & +3.8 [2.7, 5.0] \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Models without fine-tuning.} Base Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct, on the 300
+validation queries with the same pools, scored on the final answer only (they cannot know our
+step-by-step format). Both answer 0\% with no memories, with the gold-needed memories at
+$k{=}|\need|$, and at $k{=}5$. Gold-needed memories lower the per-token loss on the answer from 2.89 to
+2.38 nats (0.5B) and from 2.97 to 2.39 (1.5B-Instruct; 2.22 at $k{=}5$), so the memories carry information
+the models partly pick up, but not enough to produce the answer: they copy the input or produce unrelated
+letters. We therefore did not train retrievers for them.

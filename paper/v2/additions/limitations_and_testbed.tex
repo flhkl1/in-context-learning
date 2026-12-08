@@ -1,0 +1,23 @@
+% ---------------------------------------------------------------------------------------------------
+% (1) Add to the Limitations list in the Discussion. It replaces nothing; if the list already says the
+%     learner is fine-tuned, merge the two.
+% ---------------------------------------------------------------------------------------------------
+\item The learner is trained to read memories, and our results are about such learners. Models that were
+  never fine-tuned on the task cannot do it at all: base Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer
+  0\% of validation queries without memories and also 0\% with the gold-needed memories, scored on the
+  final answer only. The memories do carry information for them (they lower the loss on the answer by
+  0.5--0.75 nats per token), but the models copy the input or produce unrelated letters
+  (Appendix~\ref{app:robust}).
+
+% ---------------------------------------------------------------------------------------------------
+% (2) Optional sentence for the Testbed or Method section, where the learner is introduced.
+% ---------------------------------------------------------------------------------------------------
+We fine-tune the learner because a small model does not use these memories otherwise: without
+fine-tuning, Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer no validation query correctly, even with the
+gold-needed memories in context (Appendix~\ref{app:robust}). Training a model on many tasks so that it
+learns from examples in its context follows MetaICL~\citep{min2022metaicl}.
+
+% ---------------------------------------------------------------------------------------------------
+% (3) Optional sentence for the abstract, after the main result.
+% ---------------------------------------------------------------------------------------------------
+A retriever trained on loss labels for 200 queries beats one trained on relevance labels for 600.
