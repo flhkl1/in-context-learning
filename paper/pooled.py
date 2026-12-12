@@ -45,6 +45,6 @@ def pooled(by_learner):
     for k, n in keys:
         have = [a[k][n] for a in by_learner.values() if k in a and n in a[k]]
         ids = set.intersection(*(set(h) for h in have))
-        acc[k][n] = {i: sum(h[i] for h in have) / len(have) for i in ids}
+        acc[k][n] = {i: sum(h[i] for h in have) / len(have) for i in sorted(ids)}  # sorted: bootstraps do not depend on hash order
         count[(k, n)] = len(have)
     return acc, count
