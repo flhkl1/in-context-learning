@@ -634,16 +634,18 @@ not~\citep{ricl}, even a context-trained policy can fall back on its pretrained 
 and three other published checkpoints of the RICL port used by \citet{li2026similar} failed their context
 check. And the offline loss must agree with closed-loop success. DataMIL found an offline loss a noisy but
 useful proxy for choosing training data~\citep{dass2026datamil}; for context, a few rollouts per task can
-test it. We have not run this on a robot.
+test it.
 
 \paragraph{Limitations.}
 \begin{itemize}
 \item One synthetic task family and one small model. The testbed makes the mechanism measurable; it does
   not show how large the effect is on real data.
-\item The mechanism is general, but the size of the effect depends on our design. We chose how many
-  relevant-but-unneeded memories a pool contains (on average 1.3 per test pool, mostly the step
-  memories of parameter-free task skills), and the 23-point gain scales with that choice. The split by task
-  type (32 vs.\ 10 points) shows this dependence directly.
+\item The size of the effect depends on our design. We chose how many relevant-but-unneeded memories a
+  pool contains (on average 1.3 per test pool, mostly the step memories of parameter-free task skills),
+  and the 23-point gain scales with that choice. The split by task type (32 vs.\ 10 points) and the
+  split by number of such memories (9.8 to 42.5 points) both show this dependence. Both are comparisons
+  across existing pools, not controlled changes.
+  % TODO controlled-pool result: update the previous sentence when the controlled experiment is in.
 \item We built the skills so that a 0.5B learner can read parameters from memories: each parametric skill
   writes its parameter into its output. Our first skill set needed parameters to be computed, which the
   learner did not learn to do (Appendix~\ref{app:history}).
