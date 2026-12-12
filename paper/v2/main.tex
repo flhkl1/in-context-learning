@@ -849,7 +849,8 @@ checkpoints are attached to GitHub releases (learner 3: release \texttt{learner3
 adapter and a run-directory layout; learners 1 and 2: release \texttt{learner1-2-weights}), as are the
 oracle's full loss tables (release \texttt{oracle-loss-tables}). To rerun a learner end to end:
 \texttt{bash paper/colab\_seed.sh SEED ROOT} (data, learner, sanity check, labels, retrievers, test).
-\texttt{pytest -q tests} runs the test suite (38 tests, on a tiny random Qwen2 model).
+\texttt{pytest -q tests} runs the test suite (41 tests, on a tiny random Qwen2 model, in about
+10 seconds on a CPU). The repository's \texttt{README.md} lists one command per table and figure.
 
 \section{Use of generative AI}
 \label{app:ai}
