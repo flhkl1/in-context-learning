@@ -450,8 +450,9 @@ which our retrievers read, similarity does no better (23.4\%), so the retrievers
 their training target, not from better features.
 
 \textbf{Utility and single gain tie}: 0.9 points apart ([$-1.1$, 3.2]), and within 1.5 points at
-$k=2,3,4$. Single gain is ahead at $k{=}1$ (2.7 points, [1.6, 3.6]). Sections~\ref{sec:substitutes}
-and~\ref{sec:k1} explain both.
+$k=2,3,4$. Single gain is ahead at $k{=}1$ (2.7 points, [1.6, 3.6]). Section~\ref{sec:substitutes}
+explains the tie and Appendix~\ref{sec:k1} the exception at $k{=}1$: there the best single memory is often
+a composite that shows two needed parameters at once.
 
 \subsection{Why: relevance spends slots on memories the model does not need}
 \label{sec:mechanism}
@@ -536,17 +537,6 @@ Without complements, ranking by utility and ranking by single gain pick nearly t
 two retrievers perform alike. The setting where utility should win, memories that help only together, is
 absent from this testbed. The practical conclusion: here the cheaper label is enough. Single gain needs 17
 loss computations per query, utility 128. We return to this in Section~\ref{sec:discussion}.
-
-\subsection{At $k{=}1$ the best memory is a composite}
-\label{sec:k1}
-
-At $k{=}1$ the ordering changes: single gain beats utility, and the best-subset oracle beats the
-gold-needed rule by 14.6 points (65.7\% vs.\ 51.1\%). With one slot and two or
-three needed parameters, the best single memory is often a composite that shows two of them at once.
-39\% of the oracle's picks at $k{=}1$ are composites, and the gold-needed rule, which puts step memories
-first, picks none. Single gain measures exactly what helps when a memory is shown alone, and its
-retriever picks composites 39\% of the time, against 24\% for utility. Utility measures a memory among
-random companions, where a composite's parameters are often already shown by other memories.
 
 \subsection{The gap to the oracle is a coverage gap}
 \label{sec:gap}
@@ -897,6 +887,17 @@ $k{=}|\need|$, and at $k{=}5$. Gold-needed memories lower the per-token loss on 
 2.38 nats (0.5B) and from 2.97 to 2.39 (1.5B-Instruct; 2.22 at $k{=}5$), so the memories carry information
 the models partly pick up, but not enough to produce the answer: they copy the input or produce unrelated
 letters. We therefore did not train retrievers for them.
+
+\section{At $k{=}1$ the best memory is a composite}
+\label{sec:k1}
+
+At $k{=}1$ the ordering changes: single gain beats utility, and the best-subset oracle beats the
+gold-needed rule by 14.6 points (65.7\% vs.\ 51.1\%). With one slot and two or
+three needed parameters, the best single memory is often a composite that shows two of them at once.
+39\% of the oracle's picks at $k{=}1$ are composites, and the gold-needed rule, which puts step memories
+first, picks none. Single gain measures exactly what helps when a memory is shown alone, and its
+retriever picks composites 39\% of the time, against 24\% for utility. Utility measures a memory among
+random companions, where a composite's parameters are often already shown by other memories.
 
 \section{How we got here}
 \label{app:history}
