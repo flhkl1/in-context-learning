@@ -473,10 +473,14 @@ similarity & 28.4 & 3.4 & 68.3 & 8.0 \\
 \textbf{The needed-trained retriever picks needed memories as often, but covers fewer parameters.} It
 puts 94.2\% of its picks on needed memories, like the utility retriever, yet shows every needed
 parameter less often (70.2\% vs.\ 74.8\%). Its label says a memory is needed, not which parameter it
-shows, so it can pick two memories that show the same parameter. The loss labels split credit between
-such copies (Section~\ref{sec:substitutes}), which pushes a retriever toward one copy of each. Most of
-the 6.2-point gap is on tasks without a parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on
-the others).
+shows, so it can pick two memories that show the same parameter. Most of the 6.2-point gap is on tasks
+without a parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on the others). Telling the
+retriever about such copies does not close the gap. A needed target that gives each needed parameter
+equal weight and splits it among the memories that show it (added after the main results, learner 1
+only) does no better than the plain needed target
+(72.8 against 74.0\% for learner 1; difference $-1.3$ points, [$-2.9$, 0.2]) and covers no more
+parameters, and utility still beats it by 7.7 points ([4.2, 11.6]). So the loss labels carry more than
+which memories are needed and which repeat each other, and we have not isolated what that is.
 
 \subsection{Why utility does not beat single gain: memories substitute, they do not complement}
 \label{sec:substitutes}
@@ -605,8 +609,8 @@ many relevant-but-unneeded memories the pools contain, and we chose that when we
 When we change only that number on fixed queries, the gain grows from 12 to 34 points while the
 loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
 Even with none, the loss-trained retriever is ahead, because relevance does not say which of several
-relevant memories shows the needed parameter. Training uniformly on the needed memories is not enough
-either, because that target does not say which needed memories duplicate each other. Two further
+relevant memories shows the needed parameter. Training on the needed memories is not enough either,
+even when the target accounts for memories that show the same parameter (Section~\ref{sec:mechanism}). Two further
 conditions limit the claim. The loss must score everything the memories are for
 (Section~\ref{sec:losses}). And top-$k$ selection leaves 18 points to the best set, because it scores
 memories one at a time. We have not tested natural-language tasks or robots, so we make no claim about
