@@ -550,17 +550,12 @@ passes of the learner to label) beats the relevance-trained retriever trained on
 ([8.4, 22.6]) and the one trained on all 3{,}000 by 8.4 points ([0.8, 16.5]). With 100 queries it ties the
 relevance-trained retriever trained on 600 (2.0, [$-3.7$, 7.9]).
 
-\textbf{The gain grows with the number of relevant memories the model does not need.} Section~\ref{sec:mechanism}
-explains the gain by relevant-but-unneeded memories, so the gain should be larger in pools that hold more
-of them. It is (Appendix Figure~\ref{fig:robust}b): pooled over the three learners, the utility retriever's gain at
-$k{=}|\need|$ is 9.8 points in pools with none of these memories ([7.1, 13.1], 396 queries), 24.5 with
-one, 32.7 with two, 39.1 with three and 42.5 with four ([37.3, 48.8], 54 queries). The same trend holds
-at $k{=}3$ (6.6 to 25.2) and, more weakly, at $k{=}5$ (1.9 to 6.7). This is a correlation across test
-pools, not a controlled change: pools with more such memories belong to tasks with more parameter-free
-skills. It shows that the 23-point headline gain is an average over pools, and that its size follows
-the share of relevant memories a model does not need, which differs from one application to another.
-Even in pools with no such memories the loss-trained retriever is ahead, because relevance does not
-say which of several relevant memories shows the needed parameter.
+\textbf{The gain grows with the number of relevant memories the model does not need.} If
+relevant-but-unneeded memories explain the gain (Section~\ref{sec:mechanism}), it should be larger in
+pools that hold more of them. Across the test pools, pooled over the three learners, it grows from 9.8
+points with none ([7.1, 13.1], 396 queries) to 42.5 with four ([37.3, 48.8], 54 queries; Appendix
+Figure~\ref{fig:robust}b). But pools with more such memories also belong to tasks with more
+parameter-free skills, so this is a correlation.
 
 \textbf{A controlled test confirms it.} To change only the number of relevant-but-unneeded memories, we
 rebuilt the test pools of learner 1. Each pool keeps its query, its needed memories and its size of 16,
