@@ -587,8 +587,9 @@ hold such memories. We reused the trained retrievers without retraining
 from 71.9 to 48.7\%, while the utility retriever stays at about 83\% ($-0.8$ points, [$-2.5$, 1.5]).
 Its gain over relevance grows from 11.8 points ([7.4, 17.2]) to 34.1 ([26.2, 41.0]). So the size of the
 headline gain is set by how many such memories a pool holds, and the testbed design decides that number.
-With none, the utility retriever is still 11.8 points ahead. The needed-trained retriever matches utility
-at every level (within 2 points), because these pools add no copies of needed parameters.
+With none, the utility retriever is still 11.8 points ahead. On these 604 queries the needed-trained
+retriever stays within 2 points of utility at every level, with intervals that include zero, so adding
+relevant-but-unneeded memories does not hurt it either.
 % NOTE: numbers are retriever seed 0; update from paper/results/controlled_pools.json when seeds 1-2 land.
 
 \begin{figure}[t]
