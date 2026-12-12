@@ -79,7 +79,7 @@ showing one is relevant but, for a model that already knows the skill, useless. 
 \item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
   alone (single gain).} In this testbed memories that show the same parameter substitute for each
   other, and no memories help only together, which is the case where the two labels would differ.
-\item \textbf{The loss must score everything a memory informs.} Labels from the loss on the final answer
+\item \textbf{The loss must cover every step a memory helps with.} Labels from the loss on the final answer
   alone miss the memories that earlier steps need, and their retriever falls below relevance.
 \item \textbf{The order holds for a second model family}, a SmolLM2-1.7B learner (71, 66 and 52\% for utility, needed-trained and relevance-trained).
 \end{itemize}
@@ -232,7 +232,7 @@ beat no memories by at least 10 points. All three pass: 15--19\% without memorie
 the needed ones (Appendix~\ref{app:learners}). After that the learner is frozen.
 We fine-tune the learner because a small model does not use these memories otherwise: without
 fine-tuning, Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer no validation query correctly, even with the
-gold-needed memories in context (Appendix~\ref{app:robust}). Training a model on many tasks so that it
+needed memories in context (Appendix~\ref{app:robust}). Training a model on many tasks so that it
 learns from examples in its context follows MetaICL~\citep{min2022metaicl}.
 
 \paragraph{How memories interact.}
@@ -322,7 +322,7 @@ learner 1 at $k=|\need|,3,5$). Per query, accuracy is averaged over retriever se
 Queries that share a skill combination are correlated, so intervals are 95\% \emph{cluster} bootstrap
 intervals \citep{efron1993,cameron2008}: we resample the 40 test combinations with replacement 2{,}000
 times. Differences between retrievers are paired by query. The comparison, outcomes and $\tau$ rule
-were registered before the test runs (\texttt{docs/analysis\_plan\_v2.md}).
+were registered (written down and fixed) before the test runs (\texttt{docs/analysis\_plan\_v2.md}).
 
 \paragraph{Training and validation curves.}
 We keep each retriever's epoch with the lowest
@@ -401,7 +401,7 @@ a composite that shows two needed parameters at once.
 
 \textbf{The loss ignores memories the learner does not need.} Table~\ref{tab:labels} gives the mean label
 of each kind of memory in the 600 training pools. For all three learners, needed memories lower the loss
-(utility $+0.022$ nats per token), and relevant-but-not-needed memories do nothing (between $-0.0003$ and
+(utility $+0.022$ nats per token), and relevant-but-unneeded memories do nothing (between $-0.0003$ and
 $-0.0001$), the same as irrelevant ones. A step memory of \texttt{reverse} is relevant to a task that
 reverses, but the learner already knows how to reverse.
 
@@ -425,7 +425,7 @@ single gain $g$ & 1 & $+0.0422$ & $-0.0009$ & $-0.0010$ \\
 
 \textbf{The relevance-trained retriever spends one slot in six on such memories.} Table~\ref{tab:slots}
 shows where each retriever spends its $k{=}|\need|$ slots on the test set. The relevance-trained
-retriever puts 17.0\% of its picks on relevant-but-not-needed memories; the loss-trained retrievers put
+retriever puts 17.0\% of its picks on relevant-but-unneeded memories; the loss-trained retrievers put
 0.2--0.4\%. As a result the relevance-trained retriever shows every needed parameter in 46.2\% of
 queries, against 74.8\% for utility. The gain should then be largest on tasks that contain a
 parameter-free skill, because only those tasks have relevant memories that are not needed. It is: 32.0
@@ -490,7 +490,7 @@ memory alone and takes the top $k$, so it can pick two copies of one parameter a
 Skipping picks whose skills are already shown closes only 1.5 points (Appendix~\ref{app:robust}), so a
 retriever that selects sets, each memory conditioned on those already chosen, is the clearest next step.
 
-\subsection{The loss must score everything a memory informs}
+\subsection{The loss must cover every step a memory helps with}
 \label{sec:losses}
 
 Our labels use the NLL of the whole target: every intermediate string and the answer. Other losses are
@@ -500,8 +500,8 @@ subsets with two other losses:
 \item \textbf{0/1 success}: whether the learner's greedy answer is right (64 subsets per query);
 \item \textbf{answer-only NLL}: the NLL of the final answer only, with the correct earlier strings given.
 \end{itemize}
-Full-trace NLL and 0/1 success rank memories similarly: Spearman rank correlation 0.57 ([0.53, 0.61]) and the
-same top memory in 72\% of queries. Under both, relevant-but-not-needed memories score about zero. So the
+The full NLL and 0/1 success rank memories similarly: Spearman rank correlation 0.57 ([0.53, 0.61]) and the
+same top memory in 72\% of queries. Under both, relevant-but-unneeded memories score about zero. So the
 result does not hinge on the exact loss.
 
 The answer-only NLL fails. Given the correct earlier strings, the final answer depends only on the last
@@ -513,7 +513,7 @@ where earlier steps need a memory: on the 170 test queries where only the last s
 87.1\% against 88.1\%; on the other 830 it answers 38.1\%, against 77.7\%. A loss-trained retriever is only as good as
 its loss's view of what the memories are for.
 
-\subsection{Robustness: label cost, free relevance labels, and the design of the pools}
+\subsection{Robustness checks}
 \label{sec:robust}
 
 We ran these checks after the main results. They are ablations or exploratory analyses, not part of the
@@ -587,7 +587,7 @@ loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
 Even with none, the loss-trained retriever is ahead, likely because relevance does not say which of several
 relevant memories shows the needed parameter. Training on the needed memories is not enough either,
 even when the target accounts for memories that show the same parameter (Section~\ref{sec:mechanism}). The loss must
-also score everything the memories are for (Section~\ref{sec:losses}). We have not tested
+also cover every step the memories help with (Section~\ref{sec:losses}). We have not tested
 natural-language tasks or robots, so we make no claim about the size of the gain there.
 
 \paragraph{What this could mean for VLA retrieval.}
@@ -789,7 +789,7 @@ single gain ($N$) $-$ relevance (600) & +2.0 [$-3.7$, 7.9] & +15.2 [8.4, 22.6] &
 \caption{(a) Learner 1, $k{=}|\need|$: test accuracy against the number of labeled training queries;
 dashed line, the relevance-trained retriever with all 3{,}000 retriever queries. (b) Pooled over three
 learners: the utility retriever's gain over the relevance-trained one against the number of
-relevant-but-not-needed memories in the test pool (counts with at least 30 queries). Error bars: 95\%
+relevant-but-unneeded memories in the test pool (counts with at least 30 queries). Error bars: 95\%
 cluster-bootstrap intervals over the 40 test skill combinations.}
 \label{fig:robust}
 \vspace{-2mm}
