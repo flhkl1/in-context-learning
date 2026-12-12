@@ -698,18 +698,18 @@ reverse, sort, atbash, swap\_ends & parameter-free & --- \\
 Tasks are all ordered compositions of two or three skills with at least one parametric skill, minus
 those that compute the same function as a shorter or different composition. Inputs are 6--8 distinct
 random letters on which every step changes the string. Queries are resampled until at least one skill is
-needed. Data generation is seeded and deterministic
-(\texttt{make\_data.py --skills visible --steps --seed 0}).
+needed. Data generation is seeded and deterministic; Appendix~\ref{app:repro} gives the exact command.
 
 \section{Learners}
 \label{app:learners}
 All three learners use the same data and settings (Appendix~\ref{app:hparams}); only the random seed
 differs. Each passed the sanity check of Section~\ref{sec:method} before any labels were computed: without
-memories it stays near the guessing level, and with the needed memories it answers almost every query.
+memories it stays near the guessing level, and with the needed memories it answers almost every query (Table~\ref{tab:learners}).
 \begin{table}[h]
 \centering\small
 \caption{Validation accuracy (\%) of each learner, 300 queries from 19 held-out combinations. Uniform
 guessing gives 18.1\%.}
+\label{tab:learners}
 \begin{tabular}{@{}lccc@{}}
 \toprule
  & learner 1 (seed 0) & learner 2 (seed 2) & learner 3 (seed 3) \\
