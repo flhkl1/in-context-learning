@@ -729,7 +729,9 @@ with the needed memories. The registered rule set the label temperatures to 0.01
 (single gain). Test accuracy at $k{=}|\need|$, averaged over retriever seeds 0--2: utility 70.5\%,
 single gain 73.1\%, needed-trained 65.9\%, relevance-trained 52.3\%, similarity 27.4\%, the
 gold-needed rule 94.3\% and no memories 14.8\%. Single gain beats the needed-trained retriever by 7.2
-points ([4.0, 10.6]). This run was added after the main results and is not part of the registered
+points ([4.0, 10.6]). Across budgets from one to five memories, utility beats relevance at every budget (by
+12.6 points at $k{=}1$, falling to 5.8 at $k{=}5$) and ties or beats the needed-trained retriever. Single
+gain is ahead of utility at $k{=}1$ (4.9 points, [2.5, 7.3]), as it is for the Qwen learners. This run was added after the main results and is not part of the registered
 comparison.
 
 \paragraph{Training and validation curves.} Figure~\ref{fig:curves} shows the curves behind every model in the results. The three learners train
