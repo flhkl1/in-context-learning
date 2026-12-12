@@ -646,21 +646,13 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
 \end{itemize}
 
 \paragraph{Next steps.}
-Each open question has a direct test.
-\begin{itemize}
-\item \textbf{Complementary memories.} We would build a testbed variant in which a parameter can be read
-  only from two memories together, and compare the utility and single-gain retrievers there. Our
-  simulation predicts that single gain fails on such memories (Appendix~\ref{app:estimators}).
-\item \textbf{A retrieval-augmented VLA on LIBERO.} We would label demonstration segments with the
-  action loss of a policy trained to read retrieved context, such as RICL, train our retriever on these
-  labels, and compare closed-loop success with the policy's own similarity retrieval at the same budget.
-\item \textbf{A natural-language in-context-learning benchmark.} We would run the same pipeline on a
-  benchmark where demonstrations are chosen from a training set, with the model's loss on the gold
-  answer as the label, and compare test accuracy against similarity and EPR-style retrievers.
-\item \textbf{Sequential retrieval.} We would train a retriever that picks one memory at a time,
-  conditioned on the memories already picked, on the drop in loss from adding each memory to that set.
-  The test is how much of the 18-point gap to the best-subset oracle it closes.
-\end{itemize}
+Each open question has a direct test. A testbed variant where a parameter can be read only from two
+memories together would show whether utility beats single gain when memories complement each other, as
+our simulation predicts (Appendix~\ref{app:estimators}). A retrieval-augmented VLA on LIBERO, labeled
+with its own action loss, would show whether the gain over similarity holds in closed loop. A
+natural-language benchmark would show it for language models. And a retriever that picks one memory at a
+time, conditioned on those already picked, would show how much of the 18-point gap to the oracle comes
+from scoring memories one at a time.
 
 \label{end:body}
 \small
