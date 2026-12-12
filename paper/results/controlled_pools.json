@@ -9,105 +9,105 @@
   ],
   "seeds": {
     "c0": {
+      "needed": [
+        0
+      ],
       "none": [
         0
       ],
       "oracle": [
         0
       ],
-      "utility": [
+      "relevant": [
         0
       ],
       "similarity": [
         0
       ],
-      "needed": [
-        0
-      ],
-      "relevant": [
-        0
-      ],
       "single": [
+        0
+      ],
+      "utility": [
         0
       ]
     },
     "c1": {
-      "oracle": [
-        0
-      ],
-      "utility": [
-        0
-      ],
-      "similarity": [
-        0
-      ],
       "needed": [
+        0
+      ],
+      "oracle": [
         0
       ],
       "relevant": [
         0
       ],
+      "similarity": [
+        0
+      ],
       "single": [
+        0
+      ],
+      "utility": [
         0
       ]
     },
     "c2": {
-      "oracle": [
-        0
-      ],
-      "utility": [
-        0
-      ],
-      "similarity": [
-        0
-      ],
       "needed": [
+        0
+      ],
+      "oracle": [
         0
       ],
       "relevant": [
         0
       ],
+      "similarity": [
+        0
+      ],
       "single": [
+        0
+      ],
+      "utility": [
         0
       ]
     },
     "c3": {
-      "oracle": [
-        0
-      ],
-      "utility": [
-        0
-      ],
-      "similarity": [
-        0
-      ],
       "needed": [
+        0
+      ],
+      "oracle": [
         0
       ],
       "relevant": [
         0
       ],
+      "similarity": [
+        0
+      ],
       "single": [
+        0
+      ],
+      "utility": [
         0
       ]
     },
     "c4": {
-      "oracle": [
-        0
-      ],
-      "utility": [
-        0
-      ],
-      "similarity": [
-        0
-      ],
       "needed": [
+        0
+      ],
+      "oracle": [
         0
       ],
       "relevant": [
         0
       ],
+      "similarity": [
+        0
+      ],
       "single": [
+        0
+      ],
+      "utility": [
         0
       ]
     }

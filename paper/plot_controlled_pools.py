@@ -46,7 +46,7 @@ def load():
                 continue
             for r in read_jsonl(f):
                 raw[c][r["retriever"]][r["id"]].append(r["acc"])
-            for name in {r["retriever"] for r in read_jsonl(f)}:
+            for name in sorted({r["retriever"] for r in read_jsonl(f)}):
                 seeds[c][name].append(s)
     acc = {c: {n: {i: float(np.mean(v)) for i, v in d.items()} for n, d in raw[c].items()} for c in raw}
     if 0 in acc and "none" in acc[0]:  # no memories: the same prompt at every level, run once
