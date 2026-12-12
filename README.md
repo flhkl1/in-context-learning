@@ -40,6 +40,8 @@ Nothing below needs to be retrained to reproduce the paper's tables and figures.
   retriever training curves, and the best-subset oracle's sets in `oracle/`.
 - **Loss-variant labels:** `experiments/2026-12-04_loss_variants/`.
 - **Robustness runs (Dec 7):** `experiments/2026-12-07_overnight/`.
+- **SmolLM2-1.7B learner (Dec 12):** `experiments/2026-12-11_smollm2/README.md` and
+  `paper/results/smollm2.json` (summary numbers; the per-query files are on the Drive backup named there).
 - **Controlled pools and the duplicate-aware needed baseline (Dec 11):**
   `experiments/2026-12-11_controlled_pools/` and `experiments/2026-12-11_needed_dedup/`, each with a
   README. The controlled pools themselves are rebuilt by `scripts/make_controlled_pools.py`, and
