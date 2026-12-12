@@ -46,7 +46,7 @@ help only together.
 % ===================================================================================
 \section{Introduction}
 
-Our motivation is retrieval for vision-language-action (VLA) policies. Some recent robot policies read
+Our motivation is retrieval for vision-language-action (VLA) policies, which map camera images and instructions to robot actions. Some recent robot policies read
 retrieved demonstrations in their context \citep{ricl,raVLA}, and they choose those demonstrations by
 visual or trajectory similarity \citep{du2023behavior,strap,raVLA}. The context holds only a few of them
 (RICL reads four retrieved states, RA-VLA one segment by default), so a demonstration that looks right
@@ -64,9 +64,7 @@ when training on the loss is worth its cost, or why it helps when it does.
 We built a testbed where the answer is known. Queries are compositions of string skills, such as
 ``wrap the string in a letter, then reverse it''. Each query draws its own hidden parameters (which
 letter), and only its memories reveal them. Some skills have no parameter (reverse), so a memory
-showing one is relevant but, for a model that already knows the skill, useless. We fine-tune a
-Qwen2.5-0.5B learner to use memories, and train the same retriever on four different labels. Only the
-label differs: two loss-based labels, relevance, and the ground-truth needed memories.
+showing one is relevant but, for a model that already knows the skill, useless. We fine-tune a Qwen2.5-0.5B \emph{learner} (the model that reads the memories) and train the same retriever on four labels: two from its loss, relevance, and the ground-truth needed memories.
 
 \paragraph{Findings.}
 \begin{itemize}
@@ -76,20 +74,19 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
   does not close this gap.
 \item \textbf{They beat relevance-trained retrievers at every budget from one to five memories}, by
   23 points with one slot per needed memory and by 4 points at five memories. The gain comes from relevant
-  memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
-  size therefore depends on how many such memories the pools contain, which we chose: when we vary
+  memories the model does not need: the relevance-trained retriever spends one slot in six on them. The gain's size therefore depends on how many such memories the pools contain, which we chose: when we vary
   only that number on the same queries, the gain grows from 14 to 40 points.
 \item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
   alone (single gain).} In this testbed memories that show the same parameter substitute for each
   other, and no memories help only together, which is the case where the two labels would differ.
 \item \textbf{The loss must score everything a memory informs.} Labels from the loss on the final answer
   alone miss the memories that earlier steps need, and their retriever falls below relevance.
-\item \textbf{The order holds for a second model family}, a SmolLM2-1.7B learner (71, 66 and 52\%).
+\item \textbf{The order holds for a second model family}, a SmolLM2-1.7B learner (71, 66 and 52\% for utility, needed-trained and relevance-trained).
 \end{itemize}
 
 \paragraph{Why this matters beyond robots.}
 The same choice sits inside every agent harness: the code around a frozen model that decides what goes
-into its context. Context engineering treats the context as a finite resource \citep{anthropic2025context}.
+into its context. Context engineering, the practice of choosing what a model sees, treats the context as a finite resource \citep{anthropic2025context}.
 Automated harness and prompt optimizers such as Meta-Harness and GEPA propose changes to this code or
 text and keep those that improve the model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
 learned piece of such a harness. Our labels need only a loss, so the recipe carries over to a VLA's own
@@ -117,8 +114,7 @@ retriever to match the softmax of the model's likelihood of the correct continua
 \citep{shi2024replug}. We use the same frozen-model, KL-to-softmax objective.
 
 \paragraph{Data attribution.}
-Datamodels and ContextCite fit a linear model from which random subset of data or context was used to
-the model's output \citep{datamodels,contextcite}. Our utility label is ContextCite-style, with a
+Datamodels and ContextCite fit a linear model that predicts the model's output from which random subset of the training data or context was used \citep{datamodels,contextcite}. Our utility label is ContextCite-style, with a
 least-squares fit to the loss; under uniform random subsets its coefficients are the Banzhaf values
 \citep{hammer1992,wang2023banzhaf}. We use these attributions as \emph{training targets} for a retriever
 that must predict them without seeing the answer.
@@ -232,7 +228,7 @@ $\tfrac12$, and 10\% of examples get no memories (2{,}500 steps; Appendix~\ref{a
 learner never sees which memories are needed. We trained three learners with seeds 0, 2 and 3, called
 learners 1, 2 and 3. Before any retriever is trained, each must pass a check on validation: without
 memories it must reach at least half the uniform-guessing level, and with the needed memories it must
-beat no memories by at least 10 points. All three pass easily: 15--19\% without memories, 97--98\% with
+beat no memories by at least 10 points. All three pass: 15--19\% without memories, 97--98\% with
 the needed ones (Appendix~\ref{app:learners}). After that the learner is frozen.
 We fine-tune the learner because a small model does not use these memories otherwise: without
 fine-tuning, Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer no validation query correctly, even with the
@@ -242,8 +238,7 @@ learns from examples in its context follows MetaICL~\citep{min2022metaicl}.
 \paragraph{How memories interact.}
 How much a memory lowers the loss can depend on which other memories are already in the context. For
 example, suppose the query needs the letter pair that the append skill adds, and two memories show it:
-the append step memory and a composite that contains append. Each alone lowers the loss a lot. Adding
-the second to the first adds almost nothing. We call such memories \emph{substitutes}. If instead two
+the append step memory and a composite that contains append. Each alone lowers the loss a lot. Once one is shown, the other adds almost nothing. We call such memories \emph{substitutes}. If instead two
 memories helped only together, each would help little alone and much together. We call those
 \emph{complements}. The \emph{interaction} of memories $i$ and $j$ measures this: it is the extra drop
 in loss from showing them together, beyond what each gives alone,
@@ -273,7 +268,7 @@ For each of 600 training queries we compute two labels for every memory $i$ in i
   128 loss computations per query. We chose this estimator and $R$ by testing estimators on simulated
   learners with known interactions (Appendix~\ref{app:estimators}).
 \item \textbf{Single gain} $g_i = L(\varnothing) - L(\{i\})$: the drop in loss from memory $i$ shown
-  alone. This is EPR's score \citep{rubin2022} and needs 17 loss computations per query.
+  alone. It follows EPR's score \citep{rubin2022} and needs 17 loss computations per query (the empty set and each memory alone).
 \end{itemize}
 The two labels differ only when memories interact.
 
@@ -322,7 +317,7 @@ order, before the query, and the learner answers greedily, always taking its mos
 
 \paragraph{Evaluation.}
 We test on all 1{,}000 test queries at budgets $k=1,\dots,5$ and at $k=|\need(q)|$, the number of
-needed parameters, which differs by query. Every learner gets 3 retriever seeds per retriever (5 for
+needed parameters, which differs by query. We train each retriever with 3 seeds per learner (5 for
 learner 1 at $k=|\need|,3,5$). Per query, accuracy is averaged over retriever seeds, then over learners.
 Queries that share a skill combination are correlated, so intervals are 95\% \emph{cluster} bootstrap
 intervals \citep{efron1993,cameron2008}: we resample the 40 test combinations with replacement 2{,}000
@@ -380,15 +375,13 @@ parameter-free skill. Error bars: 95\% cluster-bootstrap intervals over the 40 t
 
 Table~\ref{tab:main} and Figure~\ref{fig:budget} give the main result. Memories decide the answer: the
 learner answers 14.0\% of test queries without memories and 97.9\% with the best set at
-$k{=}|\need|$. Unless stated, we compare at $k{=}|\need|$, one slot per needed memory, and give 95\%
-cluster-bootstrap intervals over the 40 test skill combinations.
+$k{=}|\need|$. Unless stated otherwise, we compare at $k{=}|\need|$, one slot per needed memory; brackets are 95\% cluster-bootstrap intervals over the 40 test skill combinations.
 
 \textbf{Loss-trained retrievers beat the needed-trained retriever}: utility by 6.2 points ([3.5, 9.1])
 and single gain by 5.3 ([3.4, 7.6]). Utility is ahead at every budget except $k{=}1$, where the two tie;
 single gain is ahead at every budget. Section~\ref{sec:mechanism} looks at where the difference comes from.
 
-\textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
-gap is 16 to 17 points at one and two slots, largest at $k{=}|\need|$, and then shrinks as the budget
+\textbf{They beat the relevance-trained retriever at every budget.} The gap is largest at $k{=}|\need|$, 23.2 points ([18.1, 28.7]); it is 16 to 17 points at one and two slots and shrinks as the budget
 grows past the number of needed memories, to 4.0 points at $k{=}5$ ([2.6, 6.0]), as we predicted before
 these runs: once the budget holds most relevant memories, choosing among them matters less. The result holds
 for each of the three learners (Appendix~\ref{app:learners}).
@@ -465,8 +458,7 @@ parameter a little less often (70.2\% vs.\ 74.8\%). Most of the 6.2-point gap is
 parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on the others). One possible reason is that
 its label says a memory is needed, not which parameter it shows, so it may pick two memories that show
 the same parameter. But a target that accounts for this, giving each needed parameter equal weight split
-among the memories that show it (learner 1, added later), does no better: $-1.3$ points
-([$-2.9$, 0.2]), also at $k{=}3$ and 5, with no more parameters covered. Utility beats it by 7.7 points. So the loss labels carry more than
+among the memories that show it (learner 1, added later), does no better than the plain needed target: $-1.3$ points ([$-2.9$, 0.2]), with similar results at $k{=}3$ and 5 and no more parameters covered. Utility beats it by 7.7 points. So the loss labels carry more than
 which memories are needed and which repeat each other, and we have not isolated what that is.
 
 \subsection{Why utility does not beat single gain: memories substitute, they do not complement}
@@ -491,7 +483,7 @@ absent from this testbed. Here the cheaper label is enough: single gain needs 17
 \subsection{The gap to the oracle is a coverage gap}
 \label{sec:gap}
 
-The loss-trained retrievers are 17.9 points below the best-subset oracle at $k{=}|\need|$ ([13.6,
+The utility retriever is 17.9 points below the best-subset oracle at $k{=}|\need|$ ([13.6,
 22.7]). Both put almost all picks on needed memories, but the oracle shows every needed parameter in
 99.5\% of queries and the utility retriever in 74.8\% (Table~\ref{tab:slots}). The retriever scores each
 memory alone and takes the top $k$, so it can pick two copies of one parameter and miss another.
@@ -600,14 +592,14 @@ natural-language tasks or robots, so we make no claim about the size of the gain
 
 \paragraph{What this could mean for VLA retrieval.}
 This paragraph is speculative; we have not run any of it on a robot. On a VLA, a query is the observation
-and instruction, a memory is a demonstration segment, and the target is the expert's next action chunk,
+and instruction, a memory is a demonstration segment, and the target is the expert's next action chunk (its next few actions),
 known at every state of a recorded demonstration. Policies that emit action tokens
-(OpenVLA~\citep{kim2024openvla}) give its NLL in one forward pass, and flow-matching policies such as
+(OpenVLA~\citep{kim2024openvla}) give the target's NLL in one forward pass, and flow-matching policies such as
 $\pi_0$~\citep{black2024pi0} and GR00T~N1~\citep{bjorck2025groot} give their training
-loss~\citep{lipman2023}, with the same noise for every subset. Labeling then needs forward passes over
+loss~\citep{lipman2023}, computed with the same noise sample for every subset of memories. Labeling then needs forward passes over
 recorded demonstrations, not rollouts. Demonstrations that look right but do not help would get no credit,
 which is the failure \citeauthor{li2026similar} report. The loss must cover the whole demonstration if the policy retrieves once per episode
-(Section~\ref{sec:losses}). And two conditions must hold first: the policy must read its context, which
+(Section~\ref{sec:losses}). Two conditions must hold first: the policy must read its context, which
 a base VLA does not~\citep{ricl,raVLA}, and the offline loss must agree with closed-loop success, which
 DataMIL found to be noisy but useful for choosing training data~\citep{dass2026datamil}.
 
