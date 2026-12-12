@@ -8,7 +8,7 @@ pool memories that show that skill (`src/icl_retrieval/retriever.py: needed_dedu
 the weight. Learner 1 (seed 0), the 600 matched labeled queries, retriever seeds 0-2, matched settings
 otherwise (`scripts/train_retriever.py --target needed_dedup`).
 
-**Files:** `results_kn_s{0,1,2}/` hold the test results at k = |N| on all 1,000 test queries (gzipped
+**Files:** `results_k{n,3,5}_s{0,1,2}/` hold the test results at k = |N|, 3 and 5 on all 1,000 test queries (gzipped
 per-query file and summary); `retriever_needed_dedup_s*_curve.json` are the training curves. The
 checkpoints (7 MB each) are not in git.
 
@@ -23,3 +23,6 @@ checkpoints (7 MB each) are not in git.
 
 needed_dedup − needed: −1.3 [−2.9, +0.2]. utility − needed_dedup: +7.7 [+4.2, +11.6].
 The duplicate-aware target does not close the gap to utility and does not cover more parameters.
+
+At k = 3 and k = 5 the picture is the same: needed_dedup − needed is −1.8 [−3.3, −0.4] and −0.6
+[−1.5, +0.1]; utility − needed_dedup is +4.8 [+2.4, +7.3] and +1.2 [−0.1, +2.9].
