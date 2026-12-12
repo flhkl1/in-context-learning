@@ -12,6 +12,8 @@ and scores each candidate. Training matches a target distribution via KL(p* || p
   utility    p* = softmax(u / tau), from the learner's loss (the method).
   relevant   p* uniform over ground-truth relevant memories (the GT baseline).
   needed     p* uniform over needed memories (the feature check).
+  needed_dedup  duplicate-aware needed: mass 1/|needed skills| per needed skill (parameter),
+             split equally among the pool memories that show that skill (Dec 11 baseline).
 """
 from __future__ import annotations
 
@@ -53,6 +55,18 @@ def kl_loss(logits: torch.Tensor, target: torch.Tensor) -> torch.Tensor:
     return F.kl_div(F.log_softmax(logits, -1), target, reduction="batchmean")
 
 
+def needed_dedup_target(q: dict) -> torch.Tensor:
+    """Equal mass per needed skill, split equally among the memories that show it. A memory that shows
+    two needed skills gets a share of both. Every query has >= 1 needed skill, and every needed skill
+    has its step memory in the pool, so the row sums to 1."""
+    target = torch.zeros(len(q["memories"]))
+    for s in q["needed"]:
+        show = [j for j, m in enumerate(q["memories"]) if s in m["skills"]]
+        for j in show:
+            target[j] += 1.0 / (len(q["needed"]) * len(show))
+    return target
+
+
 def make_targets(kind: str, queries: list[dict], labels: dict | None = None, tau: float = 0.1):
     """Target distributions (N, M) and the indices of queries that have one."""
     rows, keep = [], []
@@ -61,6 +75,9 @@ def make_targets(kind: str, queries: list[dict], labels: dict | None = None, tau
             if q["id"] in labels:
                 rows.append(F.softmax(torch.tensor(labels[q["id"]]) / tau, -1))
                 keep.append(i)
+        elif kind == "needed_dedup":
+            rows.append(needed_dedup_target(q))
+            keep.append(i)
         else:
             mask = torch.tensor([float(m[kind]) for m in q["memories"]])
             if mask.sum() > 0:

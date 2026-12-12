@@ -3,6 +3,8 @@
   --target utility    the method: match softmax(u / tau) from the learner's loss.
   --target relevant   the GT baseline: same architecture trained on relevance.
   --target needed     the feature check (see below).
+  --target needed_dedup  duplicate-aware needed (Dec 11): equal mass per needed skill, split
+                      equally among the memories that show it.
   --target single     baseline: match softmax(gain / tau), where gain is each memory's
                       loss drop when shown alone (EPR-style; saved by label_utility.py).
   --matched           train every target on only the retriever-split queries that have
@@ -34,7 +36,7 @@ from icl_retrieval.tasks import file_hash, read_jsonl
 p = argparse.ArgumentParser()
 p.add_argument("--data_dir", default="data")
 p.add_argument("--run", default="runs/seed0")
-p.add_argument("--target", default="utility", choices=["utility", "single", "relevant", "needed"])
+p.add_argument("--target", default="utility", choices=["utility", "single", "relevant", "needed", "needed_dedup"])
 p.add_argument("--matched", action="store_true", help="train on the labeled retriever queries only")
 p.add_argument("--features", default="learner", choices=FEATURES)
 p.add_argument("--layer", type=int, default=-1, help="hidden layer to read features from")
