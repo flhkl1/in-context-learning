@@ -578,6 +578,30 @@ the share of relevant memories a model does not need, which differs from one app
 Even in pools with no such memories the loss-trained retriever is ahead, because relevance does not
 say which of several relevant memories shows the needed parameter.
 
+\textbf{A controlled test confirms it.} To change only the number of relevant-but-unneeded memories, we
+rebuilt the test pools of learner 1. Each pool keeps its query, its needed memories and its size of 16,
+and we swap irrelevant memories for relevant-but-unneeded ones, from none to four. The same 604 queries
+appear at every level; the other 396 test queries have no task skill that is not needed, so they cannot
+hold such memories. We reused the trained retrievers without retraining
+(Figure~\ref{fig:controlled}). As the count goes from zero to four, the relevance-trained retriever falls
+from 71.9 to 48.7\%, while the utility retriever stays at about 83\% ($-0.8$ points, [$-2.5$, 1.5]).
+Its gain over relevance grows from 11.8 points ([7.4, 17.2]) to 34.1 ([26.2, 41.0]). So the size of the
+headline gain is set by how many such memories a pool holds, and the testbed design decides that number.
+With none, the utility retriever is still 11.8 points ahead. The needed-trained retriever matches utility
+at every level (within 2 points), because these pools add no copies of needed parameters.
+% NOTE: numbers are retriever seed 0; update from paper/results/controlled_pools.json when seeds 1-2 land.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.8\linewidth]{controlled_pools.pdf}
+\caption{Controlled pools, learner 1, $k{=}|\need|$: test accuracy as the number of
+relevant-but-unneeded memories in each pool goes from 0 to 4, with the query, its needed memories and
+the pool size fixed (604 queries). Error bars: 95\% cluster-bootstrap intervals over the 28 skill
+combinations.}
+\label{fig:controlled}
+\vspace{-2mm}
+\end{figure}
+
 \textbf{Labels from one learner work for another learner seed.} Retrievers trained on learner 1's labels
 lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix~\ref{app:robust}).
 
