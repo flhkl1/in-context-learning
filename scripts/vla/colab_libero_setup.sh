@@ -11,7 +11,7 @@ SUITES=${*:-libero_spatial libero_object libero_goal libero_10}
 DATA=/content/libero_data
 ENV=/content/libero_env
 mkdir -p "$OUT" "$DATA"
-export MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
+export MPLBACKEND=Agg MUJOCO_GL=egl PYOPENGL_PLATFORM=egl
 
 # 1. Python 3.10 env with uv (Colab's 3.12 is newer than robosuite 1.4 supports)
 command -v uv || pip install -q uv
@@ -50,7 +50,7 @@ EOF
 done
 
 # 4. Smoke rollout: first task of the first suite, its first demo's actions replayed, video saved
-$PY - "$OUT" "$DATA" $SUITES <<'EOF'
+PYTHONPATH=/content/LIBERO $PY - "$OUT" "$DATA" $SUITES <<'EOF'
 import sys, os, h5py, imageio, numpy as np
 from libero.libero import benchmark, get_libero_path
 from libero.libero.envs import OffScreenRenderEnv
