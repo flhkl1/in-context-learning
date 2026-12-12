@@ -603,7 +603,7 @@ nothing the model lacks, and a retriever trained on relevance spends slots on it
 the model's loss learns to skip such memories without being told which ones they are. With one slot per
 needed memory this is worth 23 points here. The size of this gap is not a general constant. It depends on how
 many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
-When we change only that number on fixed queries, the gain grows from 14 to 40 points while the
+When we change only that number on fixed queries, the gain grows while the
 loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
 Even with none, the loss-trained retriever is ahead, likely because relevance does not say which of several
 relevant memories shows the needed parameter. Training on the needed memories is not enough either,
