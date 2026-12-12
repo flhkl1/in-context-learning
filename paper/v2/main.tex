@@ -469,16 +469,14 @@ similarity & 28.4 & 3.4 & 68.3 & 8.0 \\
 \end{tabular}
 \end{table}
 
-\textbf{The needed-trained retriever picks needed memories as often, but covers fewer parameters.} It
+\textbf{The needed-trained retriever picks needed memories as often; why it loses is not clear.} It
 puts 94.2\% of its picks on needed memories, like the utility retriever, yet shows every needed
-parameter less often (70.2\% vs.\ 74.8\%). Its label says a memory is needed, not which parameter it
-shows, so it can pick two memories that show the same parameter. Most of the 6.2-point gap is on tasks
-without a parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on the others). Telling the
-retriever about such copies does not close the gap. A needed target that gives each needed parameter
-equal weight and splits it among the memories that show it (added after the main results, learner 1
-only) does no better than the plain needed target
-(72.8 against 74.0\% for learner 1; difference $-1.3$ points, [$-2.9$, 0.2], and no better at
-$k{=}3$ or 5) and covers no more parameters, and utility still beats it by 7.7 points ([4.2, 11.6]). So the loss labels carry more than
+parameter a little less often (70.2\% vs.\ 74.8\%). Most of the 6.2-point gap is on tasks without a
+parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on the others). One possible reason is that
+its label says a memory is needed, not which parameter it shows, so it may pick two memories that show
+the same parameter. But a target that accounts for this, giving each needed parameter equal weight split
+among the memories that show it (learner 1, added later), does no better: $-1.3$ points
+([$-2.9$, 0.2]), also at $k{=}3$ and 5, with no more parameters covered. Utility beats it by 7.7 points. So the loss labels carry more than
 which memories are needed and which repeat each other, and we have not isolated what that is.
 
 \subsection{Why utility does not beat single gain: memories substitute, they do not complement}
@@ -538,8 +536,8 @@ its loss's view of what the memories are for.
 \label{sec:robust}
 
 We ran these checks after the main results. They are ablations or exploratory analyses, not part of the
-registered comparison, and all but the last use learner 1 with retriever seeds 0--2 on all 1{,}000 test
-queries. Appendix~\ref{app:robust} gives the details.
+registered comparison. Unless a paragraph says otherwise, they use learner 1 with retriever seeds 0--2
+on all 1{,}000 test queries. Appendix~\ref{app:robust} gives the details.
 
 \textbf{Relevance does not catch up when given more labels.} Relevance labels cost nothing to make, so
 limiting the relevance-trained retriever to the 600 queries that have loss labels could be unfair to it.
@@ -577,18 +575,19 @@ retriever is not hurt by these memories either: it stays 3.1 to 3.6 points below
 \includegraphics[width=0.8\linewidth]{controlled_pools.pdf}
 \caption{Controlled pools, learner 1, $k{=}|\need|$. The number of relevant-but-unneeded memories in
 each pool goes from 0 to 4, with the query, its needed memories and the pool size fixed (604 queries).
-(a) Test accuracy. The single-gain and needed-trained retrievers stay within 4 points of utility at
-every level and are not drawn, so the lines stay apart. (b) Utility's accuracy minus relevance's and
-minus the needed-trained retriever's, per query. Error bars: 95\% cluster-bootstrap intervals over the
+(a) Test accuracy. Single gain and the needed-trained retriever stay within 4 points of utility at
+every level; we leave them out so the lines can be told apart. (b) Utility's lead over the
+relevance-trained and the needed-trained retriever. Error bars: 95\% cluster-bootstrap intervals over the
 28 skill combinations.}
 \label{fig:controlled}
 \vspace{-2mm}
 \end{figure}
 
-\textbf{A second model family gives the same result.} We trained a SmolLM2-1.7B learner
+\textbf{A second model family gives the same order.} We trained one SmolLM2-1.7B learner
 \citep{allal2025smollm2} the same way and repeated the whole pipeline (Appendix~\ref{app:learners}). At
 $k{=}|\need|$ utility answers 70.5\% of test queries and beats relevance by 18.2 points ([12.5, 24.3])
-and the needed-trained retriever by 4.7 ([0.6, 9.4]); single gain ties it (73.1\%).
+and the needed-trained retriever by 4.7 ([0.6, 9.4]); single gain ties utility (73.1\%). This is one
+learner seed, run after the main results.
 
 \textbf{Labels from one learner work for another learner seed.} Retrievers trained on learner 1's labels
 lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix~\ref{app:robust}).
@@ -606,13 +605,11 @@ needed memory this is worth 23 points here. The size of this gap is not a genera
 many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
 When we change only that number on fixed queries, the gain grows from 14 to 40 points while the
 loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
-Even with none, the loss-trained retriever is ahead, because relevance does not say which of several
+Even with none, the loss-trained retriever is ahead, likely because relevance does not say which of several
 relevant memories shows the needed parameter. Training on the needed memories is not enough either,
-even when the target accounts for memories that show the same parameter (Section~\ref{sec:mechanism}). Two further
-conditions limit the claim. The loss must score everything the memories are for
-(Section~\ref{sec:losses}). And top-$k$ selection leaves 18 points to the best set, because it scores
-memories one at a time. We have not tested natural-language tasks or robots, so we make no claim about
-the size of the gain there.
+even when the target accounts for memories that show the same parameter (Section~\ref{sec:mechanism}). The loss must
+also score everything the memories are for (Section~\ref{sec:losses}). We have not tested
+natural-language tasks or robots, so we make no claim about the size of the gain there.
 
 \paragraph{What this could mean for VLA retrieval.}
 This paragraph is speculative; we have not run any of it on a robot. On a VLA, a query is the observation
@@ -621,16 +618,16 @@ known at every state of a recorded demonstration. Policies that emit action toke
 (OpenVLA~\citep{kim2024openvla}) give its NLL in one forward pass, and flow-matching policies such as
 $\pi_0$~\citep{black2024pi0} and GR00T~N1~\citep{bjorck2025groot} give their training
 loss~\citep{lipman2023}, with the same noise for every subset. Labeling then needs forward passes over
-recorded demonstrations, not rollouts. Our results say what to expect and what to check. Demonstrations
-that look right but do not help would get no credit, which is the failure \citeauthor{li2026similar}
-report. The loss must cover the whole demonstration if the policy retrieves once per episode
+recorded demonstrations, not rollouts. Demonstrations that look right but do not help would get no credit,
+which is the failure \citeauthor{li2026similar} report. The loss must cover the whole demonstration if the policy retrieves once per episode
 (Section~\ref{sec:losses}). And two conditions must hold first: the policy must read its context, which
 a base VLA does not~\citep{ricl,raVLA}, and the offline loss must agree with closed-loop success, which
 DataMIL found to be noisy but useful for choosing training data~\citep{dass2026datamil}.
 
 \paragraph{Limitations.}
 \begin{itemize}
-\item One synthetic task family and two small models from two families. The testbed makes the mechanism measurable; it does
+\item One synthetic task family and two small models from two families, with a single learner seed for
+  the second. The testbed makes the mechanism measurable; it does
   not show how large the effect is on real data.
 \item The size of the effect depends on our design. We chose how many relevant-but-unneeded memories a
   pool contains (on average 1.3 per test pool, mostly the step memories of parameter-free task skills),
@@ -722,7 +719,7 @@ On the test set at $k{=}|\need|$, the utility retriever answers 79.5, 78.1 and 8
 learners 1, 2 and 3, and the relevance-trained one 53.9, 55.0 and 61.4\%.
 
 \paragraph{A SmolLM2-1.7B learner.} To test a second model family we ran the same pipeline with
-SmolLM2-1.7B as the base model (\texttt{MODEL=HuggingFaceTB/SmolLM2-1.7B bash paper/colab\_seed.sh 0}):
+SmolLM2-1.7B as the base model (\texttt{MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2\_1.7b bash paper/colab\_seed.sh 0 ROOT}):
 the same data, LoRA settings, 2{,}500 training steps and learner seed 0, on one L4 GPU. It passed the
 sanity check: on validation it answers 15.3\% without memories (uniform guessing: 18.1\%) and 93.3\%
 with the needed memories. The registered rule set the label temperatures to 0.0119 (utility) and 0.0245
@@ -730,7 +727,7 @@ with the needed memories. The registered rule set the label temperatures to 0.01
 single gain 73.1\%, needed-trained 65.9\%, relevance-trained 52.3\%, similarity 27.4\%, the
 gold-needed rule 94.3\% and no memories 14.8\%. Single gain beats the needed-trained retriever by 7.2
 points ([4.0, 10.6]). Across budgets from one to five memories, utility beats relevance at every budget (by
-12.6 points at $k{=}1$, falling to 5.8 at $k{=}5$) and ties or beats the needed-trained retriever. Single
+between 5.8 and 18.2 points) and ties or beats the needed-trained retriever. Single
 gain is ahead of utility at $k{=}1$ (4.9 points, [2.5, 7.3]), as it is for the Qwen learners. This run was added after the main results and is not part of the registered
 comparison.
 
