@@ -275,41 +275,66 @@ memories it must reach at least half the uniform-guessing level, and with the ne
 beat no memories by at least 10 points. All three pass easily: 15--19\% without memories, 97--98\% with
 the needed ones (Appendix~\ref{app:learners}). After that the learner is frozen.
 
+\paragraph{How memories interact.}
+How much a memory lowers the loss can depend on which other memories are already in the context. The
+\emph{interaction} of memories $i$ and $j$ is the extra drop in loss from showing them together, beyond
+what each gives alone: $\big[L(\varnothing)-L(\{i,j\})\big]-\big[L(\varnothing)-L(\{i\})\big]-\big[L(\varnothing)-L(\{j\})\big]$.
+Game theory calls this the Harsanyi dividend of the pair \citep{harsanyi1963}. For example, suppose the
+query needs the letter pair that the append skill adds, and two memories show it: the append step
+memory and a composite that contains append. Each alone lowers the loss a lot. Adding the second to the
+first adds almost nothing, so their interaction is negative. We call such memories \emph{substitutes}.
+If instead two memories helped only together, each would help little alone and much together, so their
+interaction would be positive. We call those \emph{complements}. A \emph{semivalue} turns these
+context-dependent effects into one score per memory. It averages the drop in loss from adding memory $i$
+over sets of other memories, weighted by set size \citep{wang2023banzhaf}. The weighting decides how
+interactions are counted. Single gain, defined below, puts all weight on the empty set, so it counts no
+interactions and both substitutes in the example get full credit. Weighting all sets equally gives the
+Banzhaf value, which splits each pairwise interaction equally between the two memories, so each
+substitute loses half of the overlap. Section~\ref{sec:substitutes} measures both kinds of interaction in
+our testbed.
+
 \paragraph{Loss-based labels.}
 For each of 600 training queries we compute two labels for every memory $i$ in its pool.
 \begin{itemize}
 \item \textbf{Utility} $u_i$: the average drop in loss from adding memory $i$ to a random set of other
-  memories. We draw $R=128$ random subsets $z^{(r)}\in\{0,1\}^{16}$, each memory kept with probability
-  $\tfrac12$, compute $L$ on each, and fit by least squares
+  memories. We draw $R=128$ random subsets of the pool, written as vectors $z^{(r)}\in\{0,1\}^{16}$,
+  where each memory is kept with probability $\tfrac12$. We compute the loss $L$ on each subset and fit a
+  linear model by ordinary least squares:
   \begin{equation}
     L\big(z^{(r)}\big) \approx b_0 - \sum_{i=1}^{16} u_i\, z^{(r)}_i .
   \end{equation}
+  The coefficient $u_i$ is memory $i$'s utility, and $b_0$ is the fitted loss with no memories. With
+  subsets drawn this way, the coefficients estimate the Banzhaf values \citep{hammer1992}. This costs
+  128 loss computations per query. We chose this estimator and $R$ by testing estimators on simulated
+  learners with known interactions (Appendix~\ref{app:estimators}).
 \item \textbf{Single gain} $g_i = L(\varnothing) - L(\{i\})$: the drop in loss from memory $i$ shown
   alone. This is EPR's score \citep{rubin2022} and needs 17 loss computations per query.
 \end{itemize}
-The two differ only when memories interact. If two memories show the same parameter, each has a large
-single gain, but adding one to the other helps little, so each gets a smaller utility. If two memories
-help only together, each has a small single gain but a positive utility.
+The two labels differ only when memories interact.
 
 \paragraph{Retrievers.}
 The retriever reads the query's task description and the 16 memory texts, never the query's input or
 answer. Its features are the learner's last-layer hidden states, mean-pooled over tokens. A two-layer
 Transformer without positional encodings reads the query and all 16 memories as one set and outputs a
-score $s_i$ per memory \citep{lee2019set}. It is trained to match a target distribution over the pool by
-minimizing
+score $s_i$ per memory \citep{lee2019set}. It is trained to match a target distribution $p$ over the
+pool by minimizing
 \begin{equation}
-  \mathrm{KL}\big(\operatorname{softmax}(v/\tau)\ \big\|\ \operatorname{softmax}(s)\big),
+  \mathrm{KL}\big(p\ \big\|\ \operatorname{softmax}(s)\big),
 \end{equation}
-averaged over the 600 labeled queries. We train four retrievers that differ only in the target $v$:
+averaged over the 600 labeled queries. We train four retrievers that differ only in the target $p$:
 \begin{itemize}
-\item \textbf{utility}: $v=u$;
-\item \textbf{single gain}: $v=g$;
-\item \textbf{relevance}: uniform over the relevant memories;
-\item \textbf{needed}: uniform over the needed memories. No deployed system has these labels; it is a
-  reference.
+\item \textbf{utility}: $p=\operatorname{softmax}(u/\tau)$;
+\item \textbf{single gain}: $p=\operatorname{softmax}(g/\tau)$;
+\item \textbf{relevance}: $p_i=1/n_{\text{rel}}$ if memory $i$ is relevant and 0 otherwise, where
+  $n_{\text{rel}}$ is the number of relevant memories in the pool (Section~\ref{sec:testbed});
+\item \textbf{needed}: $p_i=1/n_{\text{need}}$ if memory $i$ is needed and 0 otherwise, where
+  $n_{\text{need}}$ is the number of needed memories in the pool. Step memories and composites count
+  alike, so two memories that show the same parameter get the same weight. No deployed system has these
+  labels, so this retriever is a reference, not a baseline.
 \end{itemize}
-For the two loss-based targets, $\tau$ is the median within-pool standard deviation of the labels on
-validation, fixed before testing (utility 0.011--0.012, single gain 0.023--0.024). We call the utility and
+The temperature $\tau$ sets how sharply the loss-based targets favor the top memories. We set it to the
+median within-pool standard deviation of the labels on validation, fixed before testing (utility
+0.011--0.012, single gain 0.023--0.024). We call the utility and
 single-gain retrievers \emph{loss-trained}. At test time a retriever puts its top $k$ memories, in random
 order, before the query, and the learner answers greedily.
 
