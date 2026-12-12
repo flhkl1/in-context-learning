@@ -794,35 +794,48 @@ Printed by \texttt{paper/analysis.py}.}
 \label{app:hparams}
 \begin{table}[h]
 \centering\footnotesize
-\caption{Hyperparameters.}
+\caption{Hyperparameters. ``Default, not tuned'' means we set the value once and never compared it
+with other values.}
 \label{tab:hparams}
-\resizebox{\linewidth}{!}{\begin{tabular}{@{}lll@{}}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{1.5cm}p{5.9cm}p{5.3cm}@{}}
 \toprule
 Component & Setting & Why \\
 \midrule
-Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, all projections & fits one T4 or laptop \\
- & AdamW, lr $2\times10^{-4}$, 2{,}500 steps, batch $2\times4$ (effective 8), bf16 & \\
+Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, on all attention and MLP projections & small enough to train on one T4 or a laptop; LoRA values default, not tuned \\
+ & AdamW, lr $2\times10^{-4}$, weight decay 0.01 & default, not tuned (0.01 is PyTorch's AdamW default) \\
+ & gradient clipping at norm 1.0; linear warmup over the first 5\% of steps, then linear decay & default, not tuned; guards against large early updates \\
+ & 2{,}500 steps & all three learners pass the validation check (Section~\ref{sec:method}); not tuned further \\
+ & batch $2\times4$ (2 per pass, 4 accumulated passes; effective 8), bf16 & a micro-batch of 2 avoids running out of memory on the laptop GPU \\
  & memories kept with prob.\ $\tfrac12$; 10\% of examples without memories & same contexts as labeling \\
-Labels & $R{=}128$ Bernoulli($\tfrac12$) subsets; 600 retriever + 300 validation queries & Appendix~\ref{app:history} \\
-Retriever & 2-layer set Transformer, $d{=}256$, 4 heads, dropout 0.1 & 16 candidates \\
- & AdamW $3\times10^{-4}$, batch 64, 100 epochs, best epoch by validation KL & \\
- & $\tau$: median within-pool std.\ of validation labels & fixed before testing \\
-BM25 & $k_1{=}1.5$, $b{=}0.75$ & standard defaults \\
+Labels & $R{=}128$ Bernoulli($\tfrac12$) subsets & recovers simulated complements 99\% of the time (Appendix~\ref{app:estimators}) \\
+ & 600 retriever + 300 validation queries & not tuned \\
+Retriever & 2-layer set Transformer, $d{=}256$, 4 heads, dropout 0.1 & default, not tuned \\
+ & AdamW, lr $3\times10^{-4}$, weight decay 0.01, no gradient clipping, batch 64, 100 epochs & default, not tuned \\
+ & best epoch by validation KL & guards against the overfitting seen in Figure~\ref{fig:curves}c \\
+ & $\tau$: median within-pool std.\ of validation labels & one rule for both loss-based targets, fixed before testing \\
+BM25 & $k_1{=}1.5$, $b{=}0.75$ & standard defaults \citep{robertson2009bm25} \\
 \bottomrule
-\end{tabular}}
+\end{tabular}
 \end{table}
 
 \section{Reproducibility}
 \label{app:repro}
 Code, data generation, results and checkpoints are at
 \url{https://github.com/flhkl1/in-context-learning}. Every table and figure is printed by a script from
-files in the repository, on a CPU, in seconds:
+files in the repository, on a CPU, in seconds. The query files are not stored in git, so the first
+step is to generate them (CPU, about 3 seconds):
+\texttt{python scripts/make\_data.py --out data/visible\_steps --mode named --steps --skills visible
+--seed 0}. The generator is deterministic: this command rewrites the exact files we used, which the
+scripts below need to look up each test query's skills (for example \texttt{data/visible\_steps/test.jsonl}
+for Table~\ref{tab:main} and Figure~\ref{fig:budget}).
 \begin{itemize}
 \item Table~\ref{tab:main} and every contrast: \texttt{paper/matched\_table.py}.
 \item Figure~\ref{fig:budget}: \texttt{paper/plot\_budget.py}. Figure~\ref{fig:curves}:
   \texttt{paper/plot\_curves.py}.
 \item Tables~\ref{tab:labels} and~\ref{tab:slots}: \texttt{paper/why\_analysis.py}.
-  Section~\ref{sec:substitutes}: \texttt{paper/label\_analysis.py}.
+  Section~\ref{sec:substitutes}: \texttt{paper/label\_analysis.py} (it reads learner 1's labels from
+  \texttt{experiments/2026-12-03\_matched/learner0/labels/}).
 \item Section~\ref{sec:losses}: \texttt{paper/loss\_variants.py} and \texttt{paper/loss\_variant\_retriever.py}.
   Appendix~\ref{app:oracle}: \texttt{paper/oracle\_report.py}.
 \end{itemize}
