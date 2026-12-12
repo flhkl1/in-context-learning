@@ -539,6 +539,7 @@ queries. Appendix~\ref{app:robust} gives the details.
 \textbf{Relevance does not catch up when given more labels.} Relevance labels cost nothing to make, so
 limiting the relevance-trained retriever to the 600 queries that have loss labels could be unfair to it.
 Trained on all 3{,}000 retriever queries, it improves from 54.7 to 61.5\% at $k{=}|\need|$
+(with three retriever seeds; the five-seed figure in Appendix~\ref{app:learners} is 53.9)
 (Appendix Table~\ref{tab:robust}). The utility retriever, trained on 600, is still 18.9 points ahead
 ([12.4, 25.8]), and 5.8 points ahead at $k{=}3$ ([2.5, 9.7]). At $k{=}5$ the two tie ($-0.9$,
 [$-2.3$, 0.4]), as in the main results, where most needed memories fit in the budget anyway.
@@ -567,7 +568,7 @@ hold such memories. We reused the trained retrievers without retraining
 from 71.9 to 48.7\%, while the utility retriever stays at about 83\% ($-0.8$ points, [$-2.5$, 1.5]).
 Its gain over relevance grows from 11.8 points ([7.4, 17.2]) to 34.1 ([26.2, 41.0]). So the size of the
 headline gain is set by how many such memories a pool holds, and the testbed design decides that number.
-With none, the utility retriever is still 11.8 points ahead. On these 604 queries the needed-trained
+On these 604 queries the needed-trained
 retriever stays within 2 points of utility at every level, with intervals that include zero, so adding
 relevant-but-unneeded memories does not hurt it either.
 % NOTE: numbers are retriever seed 0; update from paper/results/controlled_pools.json when seeds 1-2 land.
