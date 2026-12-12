@@ -1,6 +1,9 @@
 """What the saved utility labels can and cannot see (visible skill set; CPU only, no new forward passes).
 
-Uses the 128 saved (mask, loss) pairs per labeled query in runs/local/visible/labels_{split}.jsonl.
+Uses the 128 saved (mask, loss) pairs per labeled query of learner 1, archived in
+experiments/2026-12-03_matched/learner0/labels/labels_{split}.jsonl.gz (the same file label_utility.py wrote to
+runs/local/visible/labels_{split}.jsonl). The queries come from data/visible_steps/, which is not in git:
+generate it with  python scripts/make_data.py --out data/visible_steps --mode named --steps --skills visible --seed 0
 1. Complements: do two needed skills lower the loss more together than the sum of each alone?
    Fit loss ~ b0 - sum_s g_s c_s - sum_{s<t} h_st c_s c_t, where c_s = 1 if any memory showing needed
    skill s is in the context. h > 0 would mean complements.
@@ -15,21 +18,31 @@ Uses the 128 saved (mask, loss) pairs per labeled query in runs/local/visible/la
   python paper/label_analysis.py      # prints, writes paper/results/label_analysis.json
 """
 import collections
+import gzip
 import itertools
 import json
 from pathlib import Path
 
 import numpy as np
 
-from icl_retrieval.tasks import read_jsonl
-
 ROOT = Path(__file__).resolve().parent.parent
-RUN = ROOT / "runs/local/visible"
+LABELS = ROOT / "experiments/2026-12-03_matched/learner0/labels"
+DATA = ROOT / "data/visible_steps"
+MAKE_DATA = "python scripts/make_data.py --out data/visible_steps --mode named --steps --skills visible --seed 0"
+
+
+def read_jsonl(path):
+    if not path.exists():
+        hint = f"Generate the queries first (CPU, a few seconds):\n  {MAKE_DATA}" if path.parent == DATA else \
+            "The labels are archived in git; check out the full repository."
+        raise SystemExit(f"missing {path.relative_to(ROOT)}. {hint}")
+    with (gzip.open if path.suffix == ".gz" else open)(path, "rt") as f:
+        return [json.loads(line) for line in f if line.strip()]
 
 
 def load(split):
-    qs = {q["id"]: q for q in read_jsonl(ROOT / f"data/visible_steps/{split}.jsonl")}
-    return [(qs[r["id"]], r) for r in read_jsonl(RUN / f"labels_{split}.jsonl")]
+    qs = {q["id"]: q for q in read_jsonl(DATA / f"{split}.jsonl")}
+    return [(qs[r["id"]], r) for r in read_jsonl(LABELS / f"labels_{split}.jsonl.gz")]
 
 
 def masks(lab, n=16):
