@@ -50,18 +50,20 @@ help only together.
 % ===================================================================================
 \section{Introduction}
 
-A retriever chooses which examples fill a language model's context. We call these examples
-\emph{memories}. The context is a fixed budget: every memory takes slots that another memory could use.
-Most retrievers decide how to spend it by similarity or relevance. They embed the query and every
-candidate and keep the nearest \citep{liu2022,karpukhin2020dpr}, and robot-learning systems retrieve
-demonstrations the same way, by visual or trajectory similarity \citep{du2023behavior,strap,raVLA}. A
-smaller line of work trains the retriever on the model's own loss: a memory is a good choice if it makes
-the right answer more likely \citep{rubin2022,shi2024replug,izacard2023atlas,li2026similar}.
+Our motivation is retrieval for vision-language-action (VLA) policies. Some recent robot policies read
+retrieved demonstrations in their context \citep{ricl,raVLA}, and they choose those demonstrations by
+visual or trajectory similarity \citep{du2023behavior,strap,raVLA}. The context holds only a few of them
+(RICL reads four retrieved states, RA-VLA one segment by default), so a demonstration that looks right
+but does not help the policy wastes a slot. Language models face the same choice. A retriever decides
+which examples fill the context, and we call these examples \emph{memories}. Most retrievers embed the
+query and every candidate and keep the nearest \citep{liu2022,karpukhin2020dpr}. A smaller line of work
+trains the retriever on the model's own loss: a memory is a good choice if it makes the right answer more
+likely \citep{rubin2022,shi2024replug,izacard2023atlas,li2026similar}.
 
 Relevance and usefulness differ. A memory can be relevant to the task and still tell the model nothing
-it does not already know, and it still costs a slot. Natural-language benchmarks cannot measure this,
-because nobody knows which demonstrations a query truly needs. So it is not clear when training on the
-loss is worth its cost, or why it helps when it does.
+it does not already know, and it still costs a slot. Natural-language benchmarks and robot datasets
+cannot measure this, because nobody knows which demonstrations a query truly needs. So it is not clear
+when training on the loss is worth its cost, or why it helps when it does.
 
 We built a testbed where the answer is known. Queries are compositions of string skills, such as
 ``wrap the string in a letter, then reverse it''. Each query draws its own hidden parameters (which
@@ -72,36 +74,31 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
 
 \paragraph{Findings.}
 \begin{itemize}
-\item \textbf{Loss-trained retrievers beat relevance-trained ones at every budget} from one to five
-  memories, by 23 points when the budget equals the number of needed memories (80.0\% vs.\ 56.8\%,
-  three learner seeds, held-out skill combinations). They also beat a retriever trained on the
-  ground-truth needed memories, by 6 points, and embedding similarity by 54.
-\item \textbf{The gain comes from relevant memories the model does not need.} The relevance-trained
-  retriever spends 17\% of its slots on them; the loss-trained retrievers spend under 1\%. The gain is
-  32 points on tasks that contain a parameter-free skill and 10 points on tasks that do not.
+\item \textbf{Loss-trained retrievers beat a retriever trained on the ground-truth needed memories.}
+  With one slot per needed memory they answer 80\% of held-out queries against 74\%, although no deployed
+  system has the needed labels. The needed label does not say which needed memories show the same
+  parameter, so its retriever often picks two copies of one.
+\item \textbf{They beat relevance-trained retrievers at every budget from one to five memories}, by
+  23 points at the tightest budget and by 4 points at five memories. The gain comes from relevant
+  memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
+  size therefore depends on how many such memories the pools contain, which we chose.
+  % TODO controlled-pool result
 \item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
-  alone (single gain).} In this testbed the memories that show the same parameter substitute for each
+  alone (single gain).} In this testbed memories that show the same parameter substitute for each
   other, and no memories help only together, which is the case where the two labels would differ.
 \item \textbf{The loss must score everything a memory informs.} Labels from the loss on the final answer
-  alone, given the correct earlier steps, miss the memories that earlier steps need. A retriever trained
-  on them answers 46\% of queries instead of 80\%.
-\item \textbf{Loss-trained retrievers are still 18 points below the best possible set.} They show every
-  needed parameter in 75\% of queries, against 99.5\% for the best set. They score memories one at a
-  time and often pick two copies of the same parameter.
+  alone miss the memories that earlier steps need, and their retriever falls below relevance.
 \end{itemize}
+% TODO SmolLM2 finding
 
-\paragraph{Why this matters for agent harnesses.}
+\paragraph{Why this matters beyond robots.}
 The same choice sits inside every agent harness: the code around a frozen model that decides what goes
 into its context. Context engineering treats the context as a finite resource, and its goal is the
 smallest set of high-signal tokens that makes the desired outcome likely \citep{anthropic2025context}.
 Harness and prompt optimizers such as Meta-Harness and GEPA search over this code or text using the
 model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
-learned piece of such a harness: it chooses which stored memories a frozen learner sees, and we ask
-whether it should be trained on what looks relevant or on what lowers the learner's loss.
-
-Our original motivation is retrieval for vision-language-action (VLA) policies, which can be trained on
-different losses. The labels need only a loss, so the recipe carries over; Section~\ref{sec:discussion}
-says what our results imply for that setting.
+learned piece of such a harness. Our labels need only a loss, so the recipe carries over to a VLA's own
+loss; Section~\ref{sec:discussion} says what our results imply there.
 
 % ===================================================================================
 \section{Related work}
