@@ -335,8 +335,7 @@ times. Differences between retrievers are paired by query. The comparison, outco
 were registered before the test runs (\texttt{docs/analysis\_plan\_v2.md}).
 
 \paragraph{Training and validation curves.}
-The learners come to rely on their memories: by step 2{,}500 their validation loss with the needed
-memories is 0.001 nats per token, against 0.087 without. We keep each retriever's epoch with the lowest
+We keep each retriever's epoch with the lowest
 validation KL, so the overfitting that the relevance and needed retrievers show after about 40 epochs
 does not reach the test results. Appendix Figure~\ref{fig:curves} shows all curves.
 
