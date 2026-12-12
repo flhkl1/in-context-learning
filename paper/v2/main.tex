@@ -648,30 +648,18 @@ memories one at a time. We have not tested natural-language tasks or robots, so 
 the size of the gain there.
 
 \paragraph{What this could mean for VLA retrieval.}
-This paragraph and the next are speculative. We have not run any of it on a robot. On a VLA, a query is the observation and instruction, a memory is a demonstration segment, and the correct
-output is the expert's next action or action chunk, known at every state of a recorded demonstration.
-Policies that emit action tokens ($\pi_0$-FAST, OpenVLA~\citep{kim2024openvla}) give its NLL in one
-forward pass, and flow-matching policies such as $\pi_0$~\citep{black2024pi0} and
-GR00T~N1~\citep{bjorck2025groot} give their training loss~\citep{lipman2023}, with the same noise for
-every subset; all of it runs offline. Our loss study (Section~\ref{sec:losses}) says what to score. The full output trace and 0/1
-success rank memories alike (Spearman 0.57), but scoring only the final answer, with the earlier steps
-given, gives the memories for those steps zero utility and costs the retriever 33 points. A policy that
-retrieves once per episode must therefore be scored on chunks along the whole demonstration; one that
-retrieves at every step, like RICL and RA-VLA, only on the current chunk.
-
-\paragraph{What it could solve for VLAs.}
-Demonstrations that look right but do not help get no credit, because the label measures the policy, not
-the scene; this is the failure \citeauthor{li2026similar} report. A small context budget (RICL reads four
-retrieved states, RA-VLA one segment by default) goes to what the policy cannot yet do: in our study both
-the full-trace loss and success gave memories of skills the learner already knew near-zero utility. And
-labeling needs forward passes over recorded demonstrations instead of rollouts on every task, while the
-retriever generalizes to new queries instead of re-scoring each task's pool. Two conditions must be
-checked on a robot first. The policy must read its context: RICL and RA-VLA are trained to, a base VLA is
-not~\citep{ricl}, even a context-trained policy can fall back on its pretrained behavior~\citep{raVLA},
-and three other published checkpoints of the RICL port used by \citet{li2026similar} failed their context
-check. And the offline loss must agree with closed-loop success. DataMIL found an offline loss a noisy but
-useful proxy for choosing training data~\citep{dass2026datamil}; for context, a few rollouts per task can
-test it.
+This paragraph is speculative; we have not run any of it on a robot. On a VLA, a query is the observation
+and instruction, a memory is a demonstration segment, and the target is the expert's next action chunk,
+known at every state of a recorded demonstration. Policies that emit action tokens
+(OpenVLA~\citep{kim2024openvla}) give its NLL in one forward pass, and flow-matching policies such as
+$\pi_0$~\citep{black2024pi0} and GR00T~N1~\citep{bjorck2025groot} give their training
+loss~\citep{lipman2023}, with the same noise for every subset. Labeling then needs forward passes over
+recorded demonstrations, not rollouts. Our results say what to expect and what to check. Demonstrations
+that look right but do not help would get no credit, which is the failure \citeauthor{li2026similar}
+report. The loss must cover the whole demonstration if the policy retrieves once per episode
+(Section~\ref{sec:losses}). And two conditions must hold first: the policy must read its context, which
+a base VLA does not~\citep{ricl,raVLA}, and the offline loss must agree with closed-loop success, which
+DataMIL found to be noisy but useful for choosing training data~\citep{dass2026datamil}.
 
 \paragraph{Limitations.}
 \begin{itemize}
