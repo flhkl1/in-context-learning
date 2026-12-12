@@ -42,7 +42,7 @@ on held-out skill combinations and three learners, the loss-trained retriever an
 against 74\% when trained on the needed memories and 57\% when trained on relevance. The gain over
 relevance comes from relevant memories the model does not need, so its size depends on how many such
 memories the pools contain, which we chose when we built the testbed. When we vary only that number
-on fixed queries, the gain grows from 12 to 34 points.
+on fixed queries, the gain grows from 14 to 40 points.
 % TODO SmolLM2 sentence
 The two loss-based labels tie, because in this testbed memories substitute for each other rather than
 help only together.
@@ -83,7 +83,7 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
   23 points with one slot per needed memory and by 4 points at five memories. The gain comes from relevant
   memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
   size therefore depends on how many such memories the pools contain, which we chose: when we vary
-  only that number on the same queries, the gain grows from 12 to 34 points.
+  only that number on the same queries, the gain grows from 14 to 40 points.
 \item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
   alone (single gain).} In this testbed memories that show the same parameter substitute for each
   other, and no memories help only together, which is the case where the two labels would differ.
@@ -565,22 +565,20 @@ parameter-free skills, so this is a correlation.
 rebuilt the test pools of learner 1. Each pool keeps its query, its needed memories and its size of 16,
 and we swap irrelevant memories for relevant-but-unneeded ones, from none to four. The same 604 queries
 appear at every level; the other 396 test queries have no task skill that is not needed, so they cannot
-hold such memories. We reused the trained retrievers without retraining
+hold such memories. We reused the trained retrievers (seeds 0--2) without retraining
 (Figure~\ref{fig:controlled}). As the count goes from zero to four, the relevance-trained retriever falls
-from 71.9 to 48.7\%, while the utility retriever stays at about 83\% ($-0.8$ points, [$-2.5$, 1.5]).
-Its gain over relevance grows from 11.8 points ([7.4, 17.2]) to 34.1 ([26.2, 41.0]). So the size of the
+from 69.5 to 44.5\%, while the utility retriever stays at about 84\% ($+0.4$ points, [$-0.9$, 1.9]).
+Its gain over relevance grows from 14.2 points ([9.6, 19.9]) to 39.6 ([33.3, 45.9]). So the size of the
 headline gain is set by how many such memories a pool holds, and the testbed design decides that number.
-On these 604 queries the needed-trained
-retriever stays within 2 points of utility at every level, with intervals that include zero, so adding
-relevant-but-unneeded memories does not hurt it either.
-% NOTE: numbers are retriever seed 0; update from paper/results/controlled_pools.json when seeds 1-2 land.
+The needed-trained
+retriever is not hurt by these memories either: it stays 3.1 to 3.6 points below utility at every level.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.8\linewidth]{controlled_pools.pdf}
 \caption{Controlled pools, learner 1, $k{=}|\need|$. The number of relevant-but-unneeded memories in
 each pool goes from 0 to 4, with the query, its needed memories and the pool size fixed (604 queries).
-(a) Test accuracy. The single-gain and needed-trained retrievers stay within 3 points of utility at
+(a) Test accuracy. The single-gain and needed-trained retrievers stay within 4 points of utility at
 every level and are not drawn, so the lines stay apart. (b) Utility's accuracy minus relevance's and
 minus the needed-trained retriever's, per query. Error bars: 95\% cluster-bootstrap intervals over the
 28 skill combinations.}
@@ -602,7 +600,7 @@ nothing the model lacks, and a retriever trained on relevance spends slots on it
 the model's loss learns to skip such memories without being told which ones they are. With one slot per
 needed memory this is worth 23 points here. The size of this gap is not a general constant. It depends on how
 many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
-When we change only that number on fixed queries, the gain grows from 12 to 34 points while the
+When we change only that number on fixed queries, the gain grows from 14 to 40 points while the
 loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
 Even with none, the loss-trained retriever is ahead, because relevance does not say which of several
 relevant memories shows the needed parameter. Training on the needed memories is not enough either,
