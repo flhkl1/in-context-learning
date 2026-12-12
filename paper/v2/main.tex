@@ -41,8 +41,9 @@ loss-based labels, relevance, and the ground-truth needed memories. With one slo
 on held-out skill combinations and three learners, the loss-trained retriever answers 80\% of queries,
 against 74\% when trained on the needed memories and 57\% when trained on relevance. The gain over
 relevance comes from relevant memories the model does not need, so its size depends on how many such
-memories the pools contain, which we chose when we built the testbed.
-% TODO controlled-pool and SmolLM2 sentences
+memories the pools contain, which we chose when we built the testbed. When we vary only that number
+on fixed queries, the gain grows from 12 to 34 points.
+% TODO SmolLM2 sentence
 The two loss-based labels tie, because in this testbed memories substitute for each other rather than
 help only together.
 \end{abstract}
