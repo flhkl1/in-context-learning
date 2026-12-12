@@ -346,8 +346,7 @@ does not reach the test results. Appendix Figure~\ref{fig:curves} shows all curv
 \caption{Test accuracy (\%) on 1{,}000 queries from 40 held-out skill combinations, by context budget
 $k$. Pooled over learners 1--3 and their retriever seeds. $|\need|$: the number of parameters the query
 needs (1--3). Without memories the learner answers 14.0\%; guessing uniformly gives 15.1\%. The
-skill rule, BM25 and random were run at $k{=}|\need|$, 3 and 5 only. The skill rule scores each memory
-by the mean utility of its skill set and ignores the query.}
+skill rule, BM25 and random were run at $k{=}|\need|$, 3 and 5 only. }
 \label{tab:main}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -386,8 +385,7 @@ cluster-bootstrap intervals over the 40 test skill combinations.
 
 \textbf{Loss-trained retrievers beat the needed-trained retriever}: utility by 6.2 points ([3.5, 9.1])
 and single gain by 5.3 ([3.4, 7.6]). Utility is ahead at every budget except $k{=}1$, where the two tie;
-single gain is ahead at every budget. The needed-trained retriever has labels that no deployed
-system has, yet loses. Section~\ref{sec:mechanism} looks at where the difference comes from.
+single gain is ahead at every budget. Section~\ref{sec:mechanism} looks at where the difference comes from.
 
 \textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
 gap is 16 to 17 points at one and two slots, largest at $k{=}|\need|$, and then shrinks as the budget
@@ -439,9 +437,7 @@ retriever puts 17.0\% of its picks on relevant-but-not-needed memories; the loss
 queries, against 74.8\% for utility. The gain should then be largest on tasks that contain a
 parameter-free skill, because only those tasks have relevant memories that are not needed. It is: 32.0
 points ([27.7, 36.6]) on those 604 test queries, against 9.8 points ([7.1, 13.1]) on the other 396
-(Figure~\ref{fig:budget}b shows the same split at each fixed budget). We wrote down this prediction
-in the design document before any results, but first computed the split after the first results, so it
-is not one of the registered comparisons.
+(Figure~\ref{fig:budget}b shows the same split at each fixed budget). We wrote this prediction down before any results but computed the split only after the first ones, so it is not a registered comparison.
 
 \begin{table}[h]
 \centering\small
@@ -490,8 +486,7 @@ labels we measured both kinds of interaction.
 \end{itemize}
 Without complements, ranking by utility and ranking by single gain pick nearly the same memories, and the
 two retrievers perform alike. The setting where utility should win, memories that help only together, is
-absent from this testbed. The practical conclusion: here the cheaper label is enough. Single gain needs 17
-loss computations per query, utility 128. We return to this in Section~\ref{sec:discussion}.
+absent from this testbed. Here the cheaper label is enough: single gain needs 17 loss computations per query, utility 128.
 
 \subsection{The gap to the oracle is a coverage gap}
 \label{sec:gap}
@@ -536,7 +531,7 @@ on all 1{,}000 test queries. Appendix~\ref{app:robust} gives the details.
 \textbf{Relevance does not catch up when given more labels.} Relevance labels cost nothing to make, so
 limiting the relevance-trained retriever to the 600 queries that have loss labels could be unfair to it.
 Trained on all 3{,}000 retriever queries, it improves from 54.7 to 61.5\% at $k{=}|\need|$
-(three retriever seeds; Appendix Table~\ref{tab:robust}). The utility retriever, trained on 600, is
+(Appendix Table~\ref{tab:robust}). The utility retriever, trained on 600, is
 still 18.9 points ahead ([12.4, 25.8]). At $k{=}5$, where most needed memories fit anyway, the two tie.
 
 \textbf{Loss labels are worth several times as many relevance labels.} We trained each retriever on the
@@ -594,9 +589,7 @@ lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix
 \paragraph{What we learned.}
 In our testbed, relevance is the wrong target for filling a small context. A relevant memory can carry
 nothing the model lacks, and a retriever trained on relevance spends slots on it. A retriever trained on
-the model's loss learns to skip such memories without being told which ones they are. With one slot per
-needed memory this is worth 23 points here. The size of this gap is not a general constant. It depends on how
-many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
+the model's loss learns to skip such memories without being told which ones they are. With one slot per needed memory this is worth 23 points here, but the size of the gap depends on how many relevant-but-unneeded memories the pools contain, which we chose.
 When we change only that number on fixed queries, the gain grows while the
 loss-trained retriever's accuracy stays flat (Section~\ref{sec:robust}).
 Even with none, the loss-trained retriever is ahead, likely because relevance does not say which of several
@@ -625,18 +618,12 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
   not show how large the effect is on real data.
 \item The size of the effect depends on our design. We chose how many relevant-but-unneeded memories a
   pool contains (on average 1.3 per test pool, mostly the step memories of parameter-free task skills),
-  and the 23-point gain scales with that choice. Sections~\ref{sec:mechanism} and~\ref{sec:robust} show
-  this dependence directly. A real application could hold fewer such
+  and the gain scales with that choice (Section~\ref{sec:robust}). A real application could hold fewer such
   memories, and then the gain over relevance would be smaller.
 \item We built the skills so that a 0.5B learner can read parameters from memories: each parametric skill
   writes its parameter into its output. Our first skill set needed parameters to be computed, which the
   learner did not learn to do (Appendix~\ref{app:history}).
-\item The learner is trained to read memories, and our results are about such learners. Models that were
-  never fine-tuned on the task cannot do it at all: base Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer
-  0\% of validation queries without memories and also 0\% with the gold-needed memories, scored on the
-  final answer only. The memories do carry information for them (they lower the loss on the answer by
-  0.5--0.75 nats per token), but the models copy the input or produce unrelated letters
-  (Appendix~\ref{app:robust}).
+\item The learner is trained to read memories, and our results are about such learners. Models that were never fine-tuned on the task answer no validation query correctly, even with the needed memories, although the memories lower their loss on the answer (Appendix~\ref{app:robust}).
 \item Similarity is uninformative here by design, because memories are shown on unrelated inputs. In
   robot data, where similarity can tell scenes apart, a loss-trained retriever may work best as a
   re-ranker of a similarity shortlist rather than a replacement.
