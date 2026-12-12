@@ -39,7 +39,10 @@ sys.exit(0 if none >= 0.5 * ceiling and oracle >= none + 0.10 else 1)
 EOF
 
 step labels: R=128, 600 retriever + 300 val queries, with single-memory gain
-[ -f "$RUN/labels_retriever.meta.json" ] && [ -f "$RUN/labels_val.meta.json" ] || python scripts/label_utility.py --model "$MODEL" \
+# Skip only when both label files are complete: the .meta.json files are written when labeling starts, so after a
+# disconnect they exist while the labels are partial (label_utility.py resumes from the saved lines).
+nlines() { [ -f "$1" ] && wc -l < "$1" || echo 0; }
+[ "$(nlines "$RUN/labels_retriever.jsonl")" -ge 600 ] && [ "$(nlines "$RUN/labels_val.jsonl")" -ge 300 ] || python scripts/label_utility.py --model "$MODEL" \
     --data_dir "$DATA" --run "$RUN" --splits val retriever --limit 600 --R 128 --single_gain --batch_size $BS --seed 0
 
 # tau by the registered rule: median within-pool std of validation scores, fixed before any test run.
