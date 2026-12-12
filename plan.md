@@ -1,3 +1,20 @@
+# Response to reviews (Dec 11–12): one day of experiments
+
+The reviewers' main concern: the gain is shown on one testbed with one model family. With one day left we run two experiments; complementary memories, LIBERO and a real-data benchmark go to Limitations / Future work.
+
+- **Jack (M5):** controlled test of relevant-but-unneeded memories (same test queries, 0–4 such memories per pool, existing retrievers), then the duplicate-aware needed baseline. Writing fixes while these run.
+- **Yuan (Colab Pro): a learner from a different model family.** Same pipeline as learners 1–3, with SmolLM2 (Llama architecture, not gated, no access request needed) in place of Qwen2.5-0.5B. `paper/colab_seed.sh` now takes `MODEL` and `NAME`.
+  - **Use an A100 or L4 runtime** if Colab offers one: run `SmolLM2-1.7B`. A 0.5B learner took ~10 h on a T4, so a 1.7B one will not finish on a T4 in time. **If only a T4 is offered, use `SmolLM2-360M` instead** (set `MODEL=HuggingFaceTB/SmolLM2-360M NAME=smollm2_360m`).
+  ```
+  from google.colab import drive; drive.mount('/content/drive')
+  !cd /content && git clone -q -b paper-first-draft https://github.com/flhkl1/in-context-learning.git icl && cd icl && pip install -q -e .
+  !cd /content/icl && MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2_1.7b BS=8 setsid nohup bash paper/colab_seed.sh 0 /content/drive/MyDrive/icl-retrieval-draft > /content/drive/MyDrive/icl-retrieval-draft/log_smollm2.txt 2>&1 &
+  ```
+  Keep one cell printing `tail -2` of the log every few minutes. Rerunning the last line resumes after a disconnect.
+  - **Send Jack the gate line as soon as it prints** (`gate: none ..., oracle@k=n ...`). If the learner fails the gate, the script stops: tell Jack right away; do not lower the thresholds. A failed gate is itself a result (this model does not learn to read memories), and goes in the paper as such.
+  - The script writes `results_smollm2_1.7b_kn.tgz` to the Drive folder after the primary k=|N| test, before k=3,5 and k=1,2,4. **Push the k=|N| results as soon as they exist**, on branch `v2-smollm2`, into `experiments/2026-12-11_smollm2/` (gzip each `per_query.jsonl`), and the later k files if they land in time.
+  - **Cutoff:** whatever has finished about 7 hours before submission goes in the paper; the rest is reported as not run.
+
 # Plan: V2 work tracks (Fri Dec 4 – Mon Dec 7)
 
 Read this first. It is the single source for who does what until V2 is submitted on Mon Dec 7.

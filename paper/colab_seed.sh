@@ -3,11 +3,14 @@
 # Same data and settings as learner seed 0 (runs/local/visible); only the learner seed changes.
 # Every step skips if its output exists, so rerunning resumes after a disconnect.
 #   bash paper/colab_seed.sh 1 /content/drive/MyDrive/icl-retrieval-draft
+# Another base model: MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2_1.7b bash paper/colab_seed.sh 0 ...
 set -x
 SEED=${1:?learner seed}
 ROOT=${2:-/content/drive/MyDrive/icl-retrieval-draft}
 DATA=${DATA:-$ROOT/data_visible_steps}
-RUN=${RUN:-$ROOT/runs/visible_learner$SEED}
+MODEL=${MODEL:-Qwen/Qwen2.5-0.5B}
+NAME=${NAME:-learner$SEED}
+RUN=${RUN:-$ROOT/runs/visible_$NAME}
 OUT=$RUN/matched
 BS=${BS:-16}   # T4 (15 GB); 16 avoided the OOM seen on Nov 24
 mkdir -p "$OUT"
@@ -20,12 +23,12 @@ step data
 [ -f "$DATA/test.jsonl" ] || python scripts/make_data.py --out "$DATA" --mode named --steps --skills visible --seed 0
 
 step learner, seed $SEED, same settings as seed 0
-[ -f "$RUN/learner/curve.json" ] || python scripts/train_learner.py --data "$DATA/learner.jsonl" \
+[ -f "$RUN/learner/curve.json" ] || python scripts/train_learner.py --model "$MODEL" --data "$DATA/learner.jsonl" \
     --val_data "$DATA/val.jsonl" --out "$RUN/learner" --steps 2500 --batch 2 --grad_accum 4 --lr 2e-4 \
     --val_every 250 --val_oracle --seed $SEED
 
 step sanity gate on val
-[ -f "$RUN/results_val_sanity/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
+[ -f "$RUN/results_val_sanity/summary.json" ] || python scripts/evaluate.py --model "$MODEL" --data_dir "$DATA" --run "$RUN" \
     --split val --retrievers none random oracle --k n 3 --limit 300 --batch_size $BS --out "$RUN/results_val_sanity"
 python - "$RUN" <<'EOF' || { echo "learner failed the sanity gate; stopping"; exit 1; }
 import json, sys
@@ -36,7 +39,7 @@ sys.exit(0 if none >= 0.5 * ceiling and oracle >= none + 0.10 else 1)
 EOF
 
 step labels: R=128, 600 retriever + 300 val queries, with single-memory gain
-[ -f "$RUN/labels_retriever.meta.json" ] && [ -f "$RUN/labels_val.meta.json" ] || python scripts/label_utility.py \
+[ -f "$RUN/labels_retriever.meta.json" ] && [ -f "$RUN/labels_val.meta.json" ] || python scripts/label_utility.py --model "$MODEL" \
     --data_dir "$DATA" --run "$RUN" --splits val retriever --limit 600 --R 128 --single_gain --batch_size $BS --seed 0
 
 # tau by the registered rule: median within-pool std of validation scores, fixed before any test run.
@@ -53,7 +56,7 @@ tau() { case $1 in utility) echo $TAU_U;; single) echo $TAU_S;; *) echo 0.1;; es
 step matched retrievers, retriever seeds 0-2
 for RS in 0 1 2; do
   for T in utility single relevant needed; do
-    [ -f "$OUT/retriever_${T}_s$RS.pt" ] || python scripts/train_retriever.py --data_dir "$DATA" --run "$RUN" \
+    [ -f "$OUT/retriever_${T}_s$RS.pt" ] || python scripts/train_retriever.py --model "$MODEL" --data_dir "$DATA" --run "$RUN" \
         --target $T --matched --features learner --tau $(tau $T) --seed $RS --out "$OUT/retriever_${T}_s$RS.pt"
   done
 done
@@ -61,16 +64,16 @@ done
 step test: all 1,000 queries; primary k=n for every retriever seed first, then k=3,5, then k=1,2,4
 for KS in "n" "3 5" "1 2 4"; do
   TAG=${KS// /}
-  [ -f "$OUT/results_k${TAG}_sanity/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
+  [ -f "$OUT/results_k${TAG}_sanity/summary.json" ] || python scripts/evaluate.py --model "$MODEL" --data_dir "$DATA" --run "$RUN" \
       --split test --seed 0 --k $KS --batch_size $BS --retrievers none similarity oracle --out "$OUT/results_k${TAG}_sanity"
   for RS in 0 1 2; do
-    [ -f "$OUT/results_k${TAG}_s$RS/summary.json" ] || python scripts/evaluate.py --data_dir "$DATA" --run "$RUN" \
+    [ -f "$OUT/results_k${TAG}_s$RS/summary.json" ] || python scripts/evaluate.py --model "$MODEL" --data_dir "$DATA" --run "$RUN" \
         --split test --seed 0 --k $KS --batch_size $BS \
         --ckpt utility=$OUT/retriever_utility_s$RS.pt --ckpt single=$OUT/retriever_single_s$RS.pt \
         --ckpt relevant=$OUT/retriever_relevant_s$RS.pt --ckpt needed=$OUT/retriever_needed_s$RS.pt \
         --retrievers utility single relevant needed --out "$OUT/results_k${TAG}_s$RS"
   done
-  tar czf "$ROOT/results_learner${SEED}_k${TAG}.tgz" -C "$RUN" learner/curve.json tau.txt results_val_sanity \
+  tar czf "$ROOT/results_${NAME}_k${TAG}.tgz" -C "$RUN" learner/curve.json tau.txt results_val_sanity \
       $(cd "$RUN" && ls -d matched/results_k${TAG}_* matched/*_curve.json)
 done
 
