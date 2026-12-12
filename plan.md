@@ -30,7 +30,11 @@ Keep one cell printing `tail -2` of the log every few minutes. Rerunning the las
 
 ## Writing (everyone, in `paper/v2/main.tex`)
 
-Same split as V2. Each person edits only their own sections.
+**Status (Fri night):** Claude drafted every item below in `paper/v2/main.tex` (one commit per change; see
+`git log`). An independent read of the draft found two factual errors and several overclaims, which are
+fixed. What is left for people: check your sections below against the draft, write the generative-AI
+disclosure and the self-review checklist (appendix placeholders), and add the SmolLM2 result once it lands.
+Same split as V2. Each person reviews and edits only their own sections.
 
 - **Jack: abstract, introduction, results, final edit.**
   - Lead with the gain over the needed-trained retriever. State that the gap over relevance depends on how the pools were built, and add the new controlled experiment and the non-Qwen learner.
