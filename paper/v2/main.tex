@@ -43,7 +43,7 @@ against 74\% when trained on the needed memories and 57\% when trained on releva
 relevance comes from relevant memories the model does not need, so its size depends on how many such
 memories the pools contain, which we chose when we built the testbed. When we vary only that number
 on fixed queries, the gain grows from 14 to 40 points.
-% TODO SmolLM2 sentence
+A learner from another model family, SmolLM2-1.7B, gives the same order (71, 66 and 52\%).
 The two loss-based labels tie, because in this testbed memories substitute for each other rather than
 help only together.
 \end{abstract}
@@ -89,13 +89,12 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
   other, and no memories help only together, which is the case where the two labels would differ.
 \item \textbf{The loss must score everything a memory informs.} Labels from the loss on the final answer
   alone miss the memories that earlier steps need, and their retriever falls below relevance.
+\item \textbf{The order holds for a second model family}, a SmolLM2-1.7B learner (71, 66 and 52\%).
 \end{itemize}
-% TODO SmolLM2 finding
 
 \paragraph{Why this matters beyond robots.}
 The same choice sits inside every agent harness: the code around a frozen model that decides what goes
-into its context. Context engineering treats the context as a finite resource, and its goal is the
-smallest set of high-signal tokens that makes the desired outcome likely \citep{anthropic2025context}.
+into its context. Context engineering treats the context as a finite resource \citep{anthropic2025context}.
 Automated harness and prompt optimizers such as Meta-Harness and GEPA propose changes to this code or
 text and keep those that improve the model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
 learned piece of such a harness. Our labels need only a loss, so the recipe carries over to a VLA's own
@@ -586,6 +585,11 @@ minus the needed-trained retriever's, per query. Error bars: 95\% cluster-bootst
 \vspace{-2mm}
 \end{figure}
 
+\textbf{A second model family gives the same result.} We trained a SmolLM2-1.7B learner
+\citep{allal2025smollm2} the same way and repeated the whole pipeline (Appendix~\ref{app:learners}). At
+$k{=}|\need|$ utility answers 70.5\% of test queries and beats relevance by 18.2 points ([12.5, 24.3])
+and the needed-trained retriever by 4.7 ([0.6, 9.4]); single gain ties it (73.1\%).
+
 \textbf{Labels from one learner work for another learner seed.} Retrievers trained on learner 1's labels
 lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix~\ref{app:robust}).
 
@@ -626,7 +630,7 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
 
 \paragraph{Limitations.}
 \begin{itemize}
-\item One synthetic task family and one small model. The testbed makes the mechanism measurable; it does
+\item One synthetic task family and two small models from two families. The testbed makes the mechanism measurable; it does
   not show how large the effect is on real data.
 \item The size of the effect depends on our design. We chose how many relevant-but-unneeded memories a
   pool contains (on average 1.3 per test pool, mostly the step memories of parameter-free task skills),
@@ -654,8 +658,7 @@ Each open question has a direct test. A testbed variant where a parameter can be
 memories together would show whether utility beats single gain when memories complement each other, as
 our simulation predicts (Appendix~\ref{app:estimators}). A retrieval-augmented VLA on LIBERO, labeled
 with its own action loss, would show whether the gain over similarity holds in closed loop, where the robot acts on its own
-predictions. A
-natural-language benchmark would show it for language models. And a retriever that picks one memory at a
+predictions, and a natural-language benchmark would show it for language models. A retriever that picks one memory at a
 time, conditioned on those already picked, would show how much of the 18-point gap to the oracle comes
 from scoring memories one at a time.
 
@@ -717,6 +720,17 @@ needed step memories, $k{=}|\need|$ & 97.0 & 98.0 & 98.3 \\
 \end{table}
 On the test set at $k{=}|\need|$, the utility retriever answers 79.5, 78.1 and 82.3\% of queries for
 learners 1, 2 and 3, and the relevance-trained one 53.9, 55.0 and 61.4\%.
+
+\paragraph{A SmolLM2-1.7B learner.} To test a second model family we ran the same pipeline with
+SmolLM2-1.7B as the base model (\texttt{MODEL=HuggingFaceTB/SmolLM2-1.7B bash paper/colab\_seed.sh 0}):
+the same data, LoRA settings, 2{,}500 training steps and learner seed 0, on one L4 GPU. It passed the
+sanity check: on validation it answers 15.3\% without memories (uniform guessing: 18.1\%) and 93.3\%
+with the needed memories. The registered rule set the label temperatures to 0.0119 (utility) and 0.0245
+(single gain). Test accuracy at $k{=}|\need|$, averaged over retriever seeds 0--2: utility 70.5\%,
+single gain 73.1\%, needed-trained 65.9\%, relevance-trained 52.3\%, similarity 27.4\%, the
+gold-needed rule 94.3\% and no memories 14.8\%. Single gain beats the needed-trained retriever by 7.2
+points ([4.0, 10.6]). This run was added after the main results and is not part of the registered
+comparison.
 
 \paragraph{Training and validation curves.} Figure~\ref{fig:curves} shows the curves behind every model in the results. The three learners train
 almost identically (a). Their validation loss with the needed memories falls far below their loss
