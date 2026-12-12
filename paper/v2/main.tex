@@ -36,7 +36,7 @@ them, so a retriever must choose which examples, or \emph{memories}, to show. Mo
 memories by how similar or relevant they are to the query. We ask when a retriever should instead be trained on the model's own loss, and why. We find that it beats a relevance-trained retriever because it skips relevant memories the model does not need. We built a synthetic string-transformation testbed in which
 every query hides parameters that only some of its memories reveal, so we know which memories each query
 needs. We train the same retriever on four labels: two computed from the model's loss, relevance, and the ground-truth needed memories. With one slot per needed memory, on held-out skill combinations and averaged over three fine-tuned Qwen2.5-0.5B models (learners), the loss-trained retriever answers 80\% of queries,
-against 74\% when trained on the needed memories and 57\% when trained on relevance. The size of this gain depends on how many relevant but unneeded memories the pools contain, which we chose when we built the testbed. When we vary only that number
+against 74\% when trained on the needed memories and 57\% when trained on relevance. The size of this gain depends on how many relevant-but-unneeded memories the pools contain, which we chose when we built the testbed. When we vary only that number
 on fixed queries, the gain grows from 14 to 40 points.
 A learner from another model family, SmolLM2-1.7B, gives the same order.
 The two loss-based labels tie, because in this testbed memories substitute for each other rather than
