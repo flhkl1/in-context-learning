@@ -1,0 +1,526 @@
+{
+ "note": "SmolLM2-1.7B learner, retriever seeds 0-2, all 1,000 test queries; printed by paper/smollm2_colab_eval.py on Colab and copied here (rounded to 0.01). Accuracy in %, contrasts in points with 95% cluster-bootstrap intervals.",
+ "accuracy": {
+  "0": {
+   "none": 14.8
+  },
+  "1": {
+   "needed": 47.9,
+   "oracle": 49.1,
+   "relevant": 34.83,
+   "similarity": 23.1,
+   "single": 52.3,
+   "utility": 47.4
+  },
+  "2": {
+   "needed": 65.63,
+   "oracle": 84.1,
+   "relevant": 54.93,
+   "similarity": 28,
+   "single": 71.73,
+   "utility": 69.6
+  },
+  "3": {
+   "needed": 76.23,
+   "oracle": 94.4,
+   "relevant": 68.93,
+   "similarity": 35.7,
+   "single": 82.23,
+   "utility": 80.47
+  },
+  "4": {
+   "needed": 83.93,
+   "oracle": 94.6,
+   "relevant": 77.4,
+   "similarity": 44.9,
+   "single": 87.9,
+   "utility": 85.83
+  },
+  "5": {
+   "needed": 87.3,
+   "oracle": 95,
+   "relevant": 83.5,
+   "similarity": 54.2,
+   "single": 90.5,
+   "utility": 89.3
+  },
+  "n": {
+   "needed": 65.87,
+   "oracle": 94.3,
+   "relevant": 52.33,
+   "similarity": 27.4,
+   "single": 73.07,
+   "utility": 70.53
+  }
+ },
+ "contrasts": [
+  {
+   "k": "n",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 18.2,
+   "lo": 12.52,
+   "hi": 24.29,
+   "n": 1000,
+   "with_free": {
+    "diff": 25.77,
+    "lo": 20.13,
+    "hi": 31.62,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 6.65,
+    "lo": 0.47,
+    "hi": 12.49,
+    "n": 396
+   }
+  },
+  {
+   "k": "n",
+   "a": "utility",
+   "b": "needed",
+   "diff": 4.67,
+   "lo": 0.61,
+   "hi": 9.4,
+   "n": 1000,
+   "with_free": {
+    "diff": 3.53,
+    "lo": 0.94,
+    "hi": 7.05,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 6.4,
+    "lo": -3.26,
+    "hi": 16.46,
+    "n": 396
+   }
+  },
+  {
+   "k": "n",
+   "a": "utility",
+   "b": "single",
+   "diff": -2.53,
+   "lo": -5.83,
+   "hi": 0.87,
+   "n": 1000
+  },
+  {
+   "k": "n",
+   "a": "single",
+   "b": "relevant",
+   "diff": 20.73,
+   "lo": 14.33,
+   "hi": 27.75,
+   "n": 1000
+  },
+  {
+   "k": "n",
+   "a": "single",
+   "b": "needed",
+   "diff": 7.2,
+   "lo": 3.99,
+   "hi": 10.63,
+   "n": 1000
+  },
+  {
+   "k": "n",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 43.13,
+   "lo": 37.63,
+   "hi": 47.91,
+   "n": 1000
+  },
+  {
+   "k": "1",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 12.57,
+   "lo": 6.2,
+   "hi": 19.53,
+   "n": 1000,
+   "with_free": {
+    "diff": 21.58,
+    "lo": 14.34,
+    "hi": 28.38,
+    "n": 604
+   },
+   "without_free": {
+    "diff": -1.18,
+    "lo": -3.54,
+    "hi": 1.02,
+    "n": 396
+   }
+  },
+  {
+   "k": "1",
+   "a": "utility",
+   "b": "needed",
+   "diff": -0.5,
+   "lo": -2.19,
+   "hi": 1.08,
+   "n": 1000,
+   "with_free": {
+    "diff": 0.28,
+    "lo": -2.1,
+    "hi": 2.34,
+    "n": 604
+   },
+   "without_free": {
+    "diff": -1.68,
+    "lo": -3.72,
+    "hi": 0.48,
+    "n": 396
+   }
+  },
+  {
+   "k": "1",
+   "a": "utility",
+   "b": "single",
+   "diff": -4.9,
+   "lo": -7.26,
+   "hi": -2.46,
+   "n": 1000
+  },
+  {
+   "k": "1",
+   "a": "single",
+   "b": "relevant",
+   "diff": 17.47,
+   "lo": 10.71,
+   "hi": 24.56,
+   "n": 1000
+  },
+  {
+   "k": "1",
+   "a": "single",
+   "b": "needed",
+   "diff": 4.4,
+   "lo": 2.22,
+   "hi": 6.58,
+   "n": 1000
+  },
+  {
+   "k": "1",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 24.3,
+   "lo": 18.37,
+   "hi": 30.34,
+   "n": 1000
+  },
+  {
+   "k": "2",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 14.67,
+   "lo": 10.31,
+   "hi": 19.34,
+   "n": 1000,
+   "with_free": {
+    "diff": 21.19,
+    "lo": 17.29,
+    "hi": 25.33,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 4.71,
+    "lo": -0.25,
+    "hi": 9.37,
+    "n": 396
+   }
+  },
+  {
+   "k": "2",
+   "a": "utility",
+   "b": "needed",
+   "diff": 3.97,
+   "lo": 0.06,
+   "hi": 8.53,
+   "n": 1000,
+   "with_free": {
+    "diff": 4.58,
+    "lo": 1.32,
+    "hi": 8.47,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 3.03,
+    "lo": -5.43,
+    "hi": 12.71,
+    "n": 396
+   }
+  },
+  {
+   "k": "2",
+   "a": "utility",
+   "b": "single",
+   "diff": -2.13,
+   "lo": -4.82,
+   "hi": 0.6,
+   "n": 1000
+  },
+  {
+   "k": "2",
+   "a": "single",
+   "b": "relevant",
+   "diff": 16.8,
+   "lo": 11.75,
+   "hi": 22.24,
+   "n": 1000
+  },
+  {
+   "k": "2",
+   "a": "single",
+   "b": "needed",
+   "diff": 6.1,
+   "lo": 2.53,
+   "hi": 10.31,
+   "n": 1000
+  },
+  {
+   "k": "2",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 41.6,
+   "lo": 36.07,
+   "hi": 46.75,
+   "n": 1000
+  },
+  {
+   "k": "3",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 11.53,
+   "lo": 8.13,
+   "hi": 14.88,
+   "n": 1000,
+   "with_free": {
+    "diff": 14.85,
+    "lo": 11.38,
+    "hi": 18.87,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 6.48,
+    "lo": 1.39,
+    "hi": 11.15,
+    "n": 396
+   }
+  },
+  {
+   "k": "3",
+   "a": "utility",
+   "b": "needed",
+   "diff": 4.23,
+   "lo": 1.28,
+   "hi": 7.85,
+   "n": 1000,
+   "with_free": {
+    "diff": 2.54,
+    "lo": 0.63,
+    "hi": 5.07,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 6.82,
+    "lo": -0.44,
+    "hi": 14.35,
+    "n": 396
+   }
+  },
+  {
+   "k": "3",
+   "a": "utility",
+   "b": "single",
+   "diff": -1.77,
+   "lo": -4.01,
+   "hi": 0.33,
+   "n": 1000
+  },
+  {
+   "k": "3",
+   "a": "single",
+   "b": "relevant",
+   "diff": 13.3,
+   "lo": 9.81,
+   "hi": 17.14,
+   "n": 1000
+  },
+  {
+   "k": "3",
+   "a": "single",
+   "b": "needed",
+   "diff": 6,
+   "lo": 2.99,
+   "hi": 9.27,
+   "n": 1000
+  },
+  {
+   "k": "3",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 44.77,
+   "lo": 38.47,
+   "hi": 50.93,
+   "n": 1000
+  },
+  {
+   "k": "4",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 8.43,
+   "lo": 5.84,
+   "hi": 11.6,
+   "n": 1000,
+   "with_free": {
+    "diff": 10.43,
+    "lo": 7.25,
+    "hi": 14.92,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 5.39,
+    "lo": 2.06,
+    "hi": 9.84,
+    "n": 396
+   }
+  },
+  {
+   "k": "4",
+   "a": "utility",
+   "b": "needed",
+   "diff": 1.9,
+   "lo": -0.36,
+   "hi": 4.52,
+   "n": 1000,
+   "with_free": {
+    "diff": 0.17,
+    "lo": -1.22,
+    "hi": 1.75,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 4.55,
+    "lo": -0.56,
+    "hi": 11.11,
+    "n": 396
+   }
+  },
+  {
+   "k": "4",
+   "a": "utility",
+   "b": "single",
+   "diff": -2.07,
+   "lo": -4.11,
+   "hi": -0.09,
+   "n": 1000
+  },
+  {
+   "k": "4",
+   "a": "single",
+   "b": "relevant",
+   "diff": 10.5,
+   "lo": 7.53,
+   "hi": 14.15,
+   "n": 1000
+  },
+  {
+   "k": "4",
+   "a": "single",
+   "b": "needed",
+   "diff": 3.97,
+   "lo": 1.51,
+   "hi": 6.79,
+   "n": 1000
+  },
+  {
+   "k": "4",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 40.93,
+   "lo": 34.47,
+   "hi": 47.5,
+   "n": 1000
+  },
+  {
+   "k": "5",
+   "a": "utility",
+   "b": "relevant",
+   "diff": 5.8,
+   "lo": 3.77,
+   "hi": 8.27,
+   "n": 1000,
+   "with_free": {
+    "diff": 7.56,
+    "lo": 5,
+    "hi": 11.11,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 3.11,
+    "lo": 0.87,
+    "hi": 6.63,
+    "n": 396
+   }
+  },
+  {
+   "k": "5",
+   "a": "utility",
+   "b": "needed",
+   "diff": 2,
+   "lo": 0.5,
+   "hi": 3.85,
+   "n": 1000,
+   "with_free": {
+    "diff": 0.66,
+    "lo": -0.36,
+    "hi": 1.93,
+    "n": 604
+   },
+   "without_free": {
+    "diff": 4.04,
+    "lo": 0.84,
+    "hi": 9.16,
+    "n": 396
+   }
+  },
+  {
+   "k": "5",
+   "a": "utility",
+   "b": "single",
+   "diff": -1.2,
+   "lo": -2.74,
+   "hi": 0.3,
+   "n": 1000
+  },
+  {
+   "k": "5",
+   "a": "single",
+   "b": "relevant",
+   "diff": 7,
+   "lo": 4.58,
+   "hi": 9.98,
+   "n": 1000
+  },
+  {
+   "k": "5",
+   "a": "single",
+   "b": "needed",
+   "diff": 3.2,
+   "lo": 1.58,
+   "hi": 5.08,
+   "n": 1000
+  },
+  {
+   "k": "5",
+   "a": "utility",
+   "b": "similarity",
+   "diff": 35.1,
+   "lo": 29.3,
+   "hi": 41.52,
+   "n": 1000
+  }
+ ]
+}

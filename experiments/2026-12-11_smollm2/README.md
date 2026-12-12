@@ -34,6 +34,16 @@ saved queries; see docs/autonomous_decisions.md. The labels are those of one lea
 | single − needed | +7.2 [4.0, 10.6] |
 | utility − similarity | +43.1 [37.6, 47.9] |
 
+**Other budgets** (all three retriever seeds; full numbers in `paper/results/smollm2.json`):
+
+| k | utility | single | needed | relevance | utility − relevance | utility − needed |
+|---|---|---|---|---|---|---|
+| 1 | 47.4 | 52.3 | 47.9 | 34.8 | +12.6 [6.2, 19.5] | −0.5 [−2.2, 1.1] |
+| 2 | 69.6 | 71.7 | 65.6 | 54.9 | +14.7 [10.3, 19.3] | +4.0 [0.1, 8.5] |
+| 3 | 80.5 | 82.2 | 76.2 | 68.9 | +11.5 [8.1, 14.9] | +4.2 [1.3, 7.9] |
+| 4 | 85.8 | 87.9 | 83.9 | 77.4 | +8.4 [5.8, 11.6] | +1.9 [−0.4, 4.5] |
+| 5 | 89.3 | 90.5 | 87.3 | 83.5 | +5.8 [3.8, 8.3] | +2.0 [0.5, 3.9] |
+
 **Per-query files:** on the Colab runtime and its Drive backup
 (`MyDrive/icl-retrieval-vla/smollm2_backup/`, Jack's Gmail Drive): `runs/visible_smollm2_1.7b/matched/results_*/`
 and a compact copy `smollm2_compact.json.gz`. To be copied here.
