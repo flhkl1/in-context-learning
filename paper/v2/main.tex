@@ -594,23 +594,24 @@ its loss's view of what the memories are for.
 \label{sec:discussion}
 
 \paragraph{What we learned.}
-Relevance is the wrong target for filling a fixed context. A relevant memory can carry nothing the model
-lacks, and a retriever trained on relevance spends slots on it. A retriever trained on the model's loss
-learns to skip such memories without being told which ones they are, and in our testbed this is worth
-23 points at the tightest budget. Training on the needed memories is not enough either, because it does
-not say which needed memories duplicate each other. Two conditions limit the claim. The loss must score
-everything the memories are for (Section~\ref{sec:losses}). And top-$k$ selection leaves 18 points to the
-best set, because it scores memories one at a time.
+In our testbed, relevance is the wrong target for filling a small context. A relevant memory can carry
+nothing the model lacks, and a retriever trained on relevance spends slots on it. A retriever trained on
+the model's loss learns to skip such memories without being told which ones they are. At the tightest
+budget this is worth 23 points here. The size of this gap is not a general constant. It depends on how
+many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
+Across our test pools, pooled over the three learners, the gain grows from 9.8 points in pools with none
+of these memories to 42.5 points in pools with four.
+% TODO controlled-pool result
+Even with none, the loss-trained retriever is ahead, because relevance does not say which of several
+relevant memories shows the needed parameter. Training uniformly on the needed memories is not enough
+either, because that target does not say which needed memories duplicate each other. Two further
+conditions limit the claim. The loss must score everything the memories are for
+(Section~\ref{sec:losses}). And top-$k$ selection leaves 18 points to the best set, because it scores
+memories one at a time. We have not tested natural-language tasks or robots, so we make no claim about
+the size of the gain there.
 
-\paragraph{What this implies for VLA retrieval.}
-Our method trains the retriever on the quantity relevance stands in for: how much a memory lowers the
-policy's own loss on the correct output. We put random subsets of the candidate memories in context,
-record the loss, and fit one utility per memory by least squares, a linear model in subset membership as in
-datamodels~\citep{datamodels} and ContextCite~\citep{contextcite}. A retriever is then trained on these
-labels, as retrievers for language models are trained on the model's own
-scores~\citep{rubin2022,shi2024replug,wang2024llmr}; it scores new queries without labels, and in our
-testbed it beats a relevance-trained retriever by over 20 points when the budget is tight (Section~\ref{sec:results}).
-On a VLA, a query is the observation and instruction, a memory is a demonstration segment, and the correct
+\paragraph{What this could mean for VLA retrieval.}
+This paragraph and the next are speculative. We have not run any of it on a robot. On a VLA, a query is the observation and instruction, a memory is a demonstration segment, and the correct
 output is the expert's next action or action chunk, known at every state of a recorded demonstration.
 Policies that emit action tokens ($\pi_0$-FAST, OpenVLA~\citep{kim2024openvla}) give its NLL in one
 forward pass, and flow-matching policies such as $\pi_0$~\citep{black2024pi0} and
