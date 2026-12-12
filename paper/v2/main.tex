@@ -397,7 +397,8 @@ against 0.001, would be invisible. Printed by \texttt{paper/plot\_curves.py}.}
 \caption{Test accuracy (\%) on 1{,}000 queries from 40 held-out skill combinations, by context budget
 $k$. Pooled over learners 1--3 and their retriever seeds. $|\need|$: the number of parameters the query
 needs (1--3). Without memories the learner answers 14.0\%; guessing uniformly gives 15.1\%. The
-skill rule, BM25 and random were run at $k{=}|\need|$, 3 and 5 only.}
+skill rule, BM25 and random were run at $k{=}|\need|$, 3 and 5 only. The skill rule scores each memory
+by the mean utility of its skill set and ignores the query.}
 \label{tab:main}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -431,32 +432,26 @@ parameter-free skill. Error bars: 95\% cluster-bootstrap intervals over the 40 t
 
 Table~\ref{tab:main} and Figure~\ref{fig:budget} give the main result. Memories decide the answer: the
 learner answers 14.0\% of test queries without memories and 97.9\% with the best set at
-$k{=}|\need|$.
+$k{=}|\need|$. Unless stated, we compare at $k{=}|\need|$, one slot per needed memory, and give 95\%
+cluster-bootstrap intervals over the 40 test skill combinations.
 
-\textbf{Loss-trained retrievers beat the relevance-trained one at every budget.} The utility retriever's
-gain is 16.1 points at $k{=}1$ (95\% interval [9.6, 22.5]), 17.4 at $k{=}2$ ([14.6, 20.9]), 23.2 at
-$k{=}|\need|$ ([18.1, 28.7]), 11.8 at $k{=}3$, 7.7 at $k{=}4$ and 4.0 at $k{=}5$ ([2.6, 6.0]). The gap
-shrinks as the budget grows, as we predicted before these runs: once the budget holds most relevant
-memories, choosing among them matters less. The result holds for each learner: at $k{=}|\need|$ the
-utility retriever answers 79.5, 78.1 and 82.3\%, and the relevance-trained one 53.9, 55.0 and 61.4\%.
+\textbf{Loss-trained retrievers beat the needed-trained retriever}, by 6.2 points ([3.5, 9.1]), and at
+every budget except $k{=}1$, where they tie. The needed-trained retriever has labels that no deployed
+system has, yet loses. Section~\ref{sec:mechanism} shows why.
 
-\textbf{Loss-trained retrievers also beat the needed-trained retriever}, by 6.2 points at $k{=}|\need|$
-([3.5, 9.1]) and at every budget except $k{=}1$, where they tie (0.6, [$-0.5$, 2.0]). The needed-trained
-retriever has labels that no deployed system has, yet loses. Section~\ref{sec:mechanism} shows why.
+\textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
+gap shrinks as the budget grows, to 4.0 points at $k{=}5$ ([2.6, 6.0]), as we predicted before these
+runs: once the budget holds most relevant memories, choosing among them matters less. The result holds
+for each of the three learners (Appendix~\ref{app:learners}).
 
-\textbf{Similarity is far behind}, 54.1 points below utility at $k{=}|\need|$ ([50.1, 57.7]), and close
-to random. A needed memory is shown on inputs unrelated to the query's, so similarity has nothing to
-match. With the learner's own features, which our retrievers read, similarity does no better: 23.4\%
-at $k{=}|\need|$, against 25.9\% with base-model features, and below base features at every budget. So
-the retrievers' advantage comes from their training target, not from better features. BM25 (24.7\%) and
-random memories (25.8\%) are at the same level. The skill rule, which scores memories by the mean utility
-of their skill set and ignores the query, reaches 65.5\%: 14.5 points below the utility retriever
-([8.0, 22.2]).
+\textbf{Similarity is far behind}, close to random (25.9\% against 25.8\%). A needed memory is shown on
+inputs unrelated to the query's, so similarity has nothing to match. With the learner's own features,
+which our retrievers read, similarity does no better (23.4\%), so the retrievers' advantage comes from
+their training target, not from better features.
 
-\textbf{Utility and single gain tie.} The utility retriever is 0.9 points ahead at $k{=}|\need|$
-([$-1.1$, 3.2]) and within 1.5 points at $k=2,3,4$, with intervals that include zero. Single gain is
-ahead at $k{=}1$ (2.7 points, [1.6, 3.6]) and $k{=}5$ (0.9, [0.2, 1.8]).
-Sections~\ref{sec:substitutes} and~\ref{sec:k1} explain both.
+\textbf{Utility and single gain tie}: 0.9 points apart ([$-1.1$, 3.2]), and within 1.5 points at
+$k=2,3,4$. Single gain is ahead at $k{=}1$ (2.7 points, [1.6, 3.6]). Sections~\ref{sec:substitutes}
+and~\ref{sec:k1} explain both.
 
 \subsection{Why: relevance spends slots on memories the model does not need}
 \label{sec:mechanism}
@@ -819,6 +814,8 @@ needed step memories, $k{=}|\need|$ & 97.0 & 98.0 & 98.3 \\
 \bottomrule
 \end{tabular}
 \end{table}
+On the test set at $k{=}|\need|$, the utility retriever answers 79.5, 78.1 and 82.3\% of queries for
+learners 1, 2 and 3, and the relevance-trained one 53.9, 55.0 and 61.4\%.
 
 \section{The best-subset oracle}
 \label{app:oracle}
