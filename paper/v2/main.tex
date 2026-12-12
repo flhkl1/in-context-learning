@@ -976,6 +976,12 @@ for Table~\ref{tab:main} and Figure~\ref{fig:budget}).
   \texttt{experiments/2026-12-03\_matched/learner0/labels/}).
 \item Section~\ref{sec:losses}: \texttt{paper/loss\_variants.py} and \texttt{paper/loss\_variant\_retriever.py}.
   Appendix~\ref{app:oracle}: \texttt{paper/oracle\_report.py}.
+\item Figure~\ref{fig:controlled}: the pools are built by \texttt{scripts/make\_controlled\_pools.py}, the
+  retrievers are evaluated on them by \texttt{paper/controlled\_pools.sh}, and
+  \texttt{paper/plot\_controlled\_pools.py} draws the figure and writes the numbers.
+\item Section~\ref{sec:robust}, Tables~\ref{tab:robust} and~\ref{tab:dedup}:
+  \texttt{paper/overnight\_analysis.py}. The pool-count analysis: \texttt{paper/dose\_response.py}.
+  Figure~\ref{fig:robust}: \texttt{paper/plot\_robustness.py}.
 \end{itemize}
 They read the per-query test outputs, labels and training curves archived in
 \texttt{experiments/2026-12-03\_matched/learner\{0,2,3\}/} (learners 1--3),
