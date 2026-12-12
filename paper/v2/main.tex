@@ -81,8 +81,8 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
 \item \textbf{They beat relevance-trained retrievers at every budget from one to five memories}, by
   23 points at the tightest budget and by 4 points at five memories. The gain comes from relevant
   memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
-  size therefore depends on how many such memories the pools contain, which we chose.
-  % TODO controlled-pool result
+  size therefore depends on how many such memories the pools contain, which we chose: when we vary
+  only that number on the same queries, the gain grows from 12 to 34 points.
 \item \textbf{Measuring a memory among random companions (utility) does no better than measuring it
   alone (single gain).} In this testbed memories that show the same parameter substitute for each
   other, and no memories help only together, which is the case where the two labels would differ.
@@ -629,8 +629,9 @@ the model's loss learns to skip such memories without being told which ones they
 budget this is worth 23 points here. The size of this gap is not a general constant. It depends on how
 many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
 Across our test pools, pooled over the three learners, the gain grows from 9.8 points in pools with none
-of these memories to 42.5 points in pools with four.
-% TODO controlled-pool result
+of these memories to 42.5 points in pools with four. A controlled version, which changes only that
+number on the same queries, gives the same picture: the gain grows from 12 to 34 points while the
+loss-trained retriever's accuracy stays flat (Figure~\ref{fig:controlled}).
 Even with none, the loss-trained retriever is ahead, because relevance does not say which of several
 relevant memories shows the needed parameter. Training uniformly on the needed memories is not enough
 either, because that target does not say which needed memories duplicate each other. Two further
@@ -660,9 +661,9 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
 \item The size of the effect depends on our design. We chose how many relevant-but-unneeded memories a
   pool contains (on average 1.3 per test pool, mostly the step memories of parameter-free task skills),
   and the 23-point gain scales with that choice. The split by task type (32 vs.\ 10 points) and the
-  split by number of such memories (9.8 to 42.5 points) both show this dependence. Both are comparisons
-  across existing pools, not controlled changes.
-  % TODO controlled-pool result: update the previous sentence when the controlled experiment is in.
+  split by number of such memories (9.8 to 42.5 points) both show this dependence, and the controlled
+  pools confirm it on fixed queries (12 to 34 points). A real application could hold fewer such
+  memories, and then the gain over relevance would be smaller.
 \item We built the skills so that a 0.5B learner can read parameters from memories: each parametric skill
   writes its parameter into its output. Our first skill set needed parameters to be computed, which the
   learner did not learn to do (Appendix~\ref{app:history}).
