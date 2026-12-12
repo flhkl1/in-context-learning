@@ -30,6 +30,7 @@ LEVELS = range(5)
 SERIES = [("utility", "utility (ours)", "#257de0", "o"), ("single", "single gain", "#f47230", "s"),
           ("relevant", "relevance", "#00b894", "^"), ("needed", "needed", "#6a4ce2", "v"),
           ("similarity", "similarity", "#f2a600", "D")]
+PANEL_A = ("utility", "relevant", "similarity")
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
 
@@ -130,7 +131,9 @@ def plot(res, levels):
     if "none" in A:
         a.plot(x0, [A["none"][str(c)]["acc"] for c in levels], color=INK2, lw=1.2, ls=(0, (1, 2)), zorder=1,
                label="no memories")
-    shown = [s for s in SERIES if s[0] in A]
+    # Single gain and needed stay within 3 points of utility at every level, so drawing them hides the utility
+    # line; the caption gives their range and panel (b) shows utility - needed.
+    shown = [s for s in SERIES if s[0] in A and s[0] in PANEL_A]
     for j, (name, label, color, marker) in enumerate(shown):
         m, lo, hi = (np.array([A[name][str(c)][f] for c in levels]) for f in ("acc", "lo", "hi"))
         x = x0 + (j - (len(shown) - 1) / 2) * 0.07
