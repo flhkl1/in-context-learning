@@ -40,6 +40,10 @@ Nothing below needs to be retrained to reproduce the paper's tables and figures.
   retriever training curves, and the best-subset oracle's sets in `oracle/`.
 - **Loss-variant labels:** `experiments/2026-12-04_loss_variants/`.
 - **Robustness runs (Dec 7):** `experiments/2026-12-07_overnight/`.
+- **Controlled pools and the duplicate-aware needed baseline (Dec 11):**
+  `experiments/2026-12-11_controlled_pools/` and `experiments/2026-12-11_needed_dedup/`, each with a
+  README. The controlled pools themselves are rebuilt by `scripts/make_controlled_pools.py`, and
+  `paper/controlled_pools.sh` reruns the evaluation on them (GPU or Apple MPS).
 - **Retriever checkpoints and the oracle's full loss tables** are too large for git. They are
   attached to GitHub releases: `learner3-weights`, `learner1-2-weights`, `oracle-loss-tables`.
   They are only needed to rerun evaluation, not to print the paper's numbers.
@@ -52,8 +56,8 @@ to `paper/results/` or a figure to `paper/figures/`. All were checked on a CPU; 
 | Paper item | Command | Time |
 |---|---|---|
 | Table 1 (accuracy by budget) and every contrast | `python paper/matched_table.py` | 5 s |
-| Figure 2 (training and validation curves) | `python paper/plot_curves.py` | 2 s |
-| Figure 3 (accuracy against budget) | `python paper/plot_budget.py` | 3 s |
+| Appendix figure: training and validation curves | `python paper/plot_curves.py` | 2 s |
+| Figure 1 (accuracy against budget) | `python paper/plot_budget.py` | 3 s |
 | Tables 2 and 3 (labels by memory kind, slot use) | `python paper/why_analysis.py` | 1 s |
 | Results, "memories substitute, they do not complement" | `python paper/label_analysis.py` | 1 s |
 | Results, "the loss must score everything a memory informs" | `python paper/loss_variants.py` and `python paper/loss_variant_retriever.py` | 1 s each |
@@ -61,7 +65,9 @@ to `paper/results/` or a figure to `paper/figures/`. All were checked on a CPU; 
 | Appendix "Choosing the utility estimator" (estimator figure) | `python paper/analysis.py` | 15 s |
 | Robustness: label efficiency, relevance on 3,000 queries, transfer, dedup | `python paper/overnight_analysis.py` | 3 s |
 | Robustness: dose-response | `python paper/dose_response.py` | 3 s |
-| Robustness figure | `python paper/plot_robustness.py` | 2 s |
+| Appendix robustness figure | `python paper/plot_robustness.py` | 2 s |
+| Figure 2 (controlled pools) | `python paper/plot_controlled_pools.py` | 3 s |
+| Results, duplicate-aware needed baseline | `python paper/needed_dedup_table.py` | 2 s |
 
 The paper's Reproducibility appendix gives the same list. Bootstrap intervals use a fixed seed, so repeated runs print
 identical numbers.
