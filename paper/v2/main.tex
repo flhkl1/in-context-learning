@@ -31,23 +31,20 @@ University of California, Berkeley \\
 
 % ===================================================================================
 \begin{abstract}
-A retriever chooses which examples, or \emph{memories}, fill a language model's limited context. Most
-retrievers rank memories by how similar or relevant they are to the query; a smaller line of work trains
-retrievers on the model's own loss. We ask when the loss signal matters. We built a synthetic
-string-transformation testbed in which every query hides skill parameters that only its memories reveal,
-and in which we know which memories each query needs. A fine-tuned Qwen2.5-0.5B answers 14\% of test
-queries without memories and 98\% with the best set of them. We train the same retriever, on the same
-queries and features, on four labels: two \emph{loss-based} labels (how much a memory lowers the model's
-loss, measured among random other memories or alone), relevance, and the ground-truth needed memories.
-On 1{,}000 queries from held-out skill combinations, pooled over three learner seeds, the loss-trained
-retrievers answer 80.0\% and 79.1\% of queries when the budget equals the number of needed memories,
-against 56.8\% when trained on relevance, 73.8\% when trained on the needed memories, and 25.9\% for
-embedding similarity. Loss-trained retrievers beat relevance at every budget from one to five memories.
-The gain comes from relevant memories the model does not need: the relevance-trained retriever spends
-17\% of its slots on them, the loss-trained ones under 1\%. The two loss-based labels tie, because in
-this testbed memories substitute for each other rather than help only together. The loss must also score
-everything a memory informs: labels that score only the final answer give a retriever that answers 46\%
-of queries instead of 80\%.
+Robot policies and language models that learn from examples in their context can hold only a few of
+them, so a retriever must choose which examples, or \emph{memories}, to show. Most retrievers rank
+memories by how similar or relevant they are to the query. We ask when a retriever should instead be
+trained on the model's own loss, and why. We built a synthetic string-transformation testbed in which
+every query hides parameters that only some of its memories reveal, so we know which memories each query
+needs. We train the same retriever on four labels that differ only in where they come from: two
+loss-based labels, relevance, and the ground-truth needed memories. With one slot per needed memory,
+on held-out skill combinations and three learners, the loss-trained retriever answers 80\% of queries,
+against 74\% when trained on the needed memories and 57\% when trained on relevance. The gain over
+relevance comes from relevant memories the model does not need, so its size depends on how many such
+memories the pools contain, which we chose when we built the testbed.
+% TODO controlled-pool and SmolLM2 sentences
+The two loss-based labels tie, because in this testbed memories substitute for each other rather than
+help only together.
 \end{abstract}
 
 % ===================================================================================
