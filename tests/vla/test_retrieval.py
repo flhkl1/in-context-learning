@@ -227,7 +227,8 @@ def test_loss_trained_retriever_trains_and_beats_random():
     test_pool, q_test = make_world(range(10, 16), n_demos=8, seed=1)    # held-out tasks
     quality = q_train | q_test
     policy = StubPolicy(quality)
-    rows = label_utility(policy, train_pool, train_pool, M=12, n_similar=4, R=48, seed=0)
+    rows = label_utility(policy, train_pool, train_pool, M=12, n_similar=4, R=48, seed=0,
+                         allow_test_suite=True)   # synthetic task ids, not the registered split
     by_key = {d.key: d for d in train_pool}
     tau = tau_from_labels(rows, "u")
     data = build_training_set(rows, by_key, "u", tau)

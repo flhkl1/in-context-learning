@@ -60,6 +60,7 @@ class PolicyConfig:
     ctx_max_steps: int = 64          # size of the step-position table (>= ctx_steps)
     ctx_sampling: str = "uniform"    # uniform (whole demo, M evenly spaced steps) | window (time-aligned)
     ctx_window_stride: int = 1       # stride inside the time-aligned window
+    ctx_window_align: str = "center" # center: window centred on the aligned step | start: window begins there
     ctx_encoder_layers: Optional[int] = None   # None -> CTX_ENCODER_LAYERS_DEFAULT[mechanism]
     demo_index_embedding: bool = True
     xattn_every: int = 2
@@ -79,6 +80,7 @@ class PolicyConfig:
         assert self.mechanism in MECHANISMS, self.mechanism
         assert self.language in ("off", "placeholder", "embedding"), self.language
         assert self.ctx_sampling in ("uniform", "window"), self.ctx_sampling
+        assert self.ctx_window_align in ("center", "start"), self.ctx_window_align
         assert self.ctx_max_steps >= self.ctx_steps
         if self.ctx_encoder_layers is None:
             self.ctx_encoder_layers = CTX_ENCODER_LAYERS_DEFAULT[self.mechanism]
@@ -114,34 +116,64 @@ class CtxTensors:
         return CtxTensors(self.feats[idx], self.proprio[idx], self.actions[idx], self.mask[idx])
 
 
-def subsample_indices(T: int, M: int, mode: str = "uniform", t: int = 0, stride: int = 1) -> np.ndarray:
-    """Which steps of a length-T demo go into the context.
-    uniform: M evenly spaced steps over the whole demo (all T if T <= M).
-    window:  up to M steps with the given stride around demo step t (a quarter of the window looks back)."""
+def aligned_step(t: int, T_ref: int, T_ctx: int) -> int:
+    """Step of a context demo at the same progress t / T_ref as the query."""
+    return int(min(T_ctx - 1, round(t / max(T_ref, 1) * T_ctx)))
+
+
+def reference_length(lengths) -> int:
+    """Expected query length used for time alignment: the mean length of the context demos. The true query
+    length is unknown at test time, so training uses this same estimate."""
+    lengths = list(lengths)
+    return int(round(float(np.mean(lengths)))) if lengths else 1
+
+
+def subsample_indices(T: int, M: Optional[int], mode: str = "uniform", t: int = 0, stride: int = 1,
+                      T_ref: Optional[int] = None, align: str = "center") -> np.ndarray:
+    """Which steps of a length-T context demo go into the context. The ONE rule used both by data.ICLDataset
+    (training) and by context_to_tensors (test time and labelling).
+    uniform: M evenly spaced steps over the whole demo (all T if T <= M); M=None: every stride-th step.
+    window:  up to M steps with the given stride around the aligned step aligned_step(t, T_ref, T)
+             (T_ref=None aligns by raw step index); align='center' centres the window on it, 'start' begins there.
+             The window is shifted to stay inside the demo."""
     if T <= 0:
         return np.zeros(0, dtype=np.int64)
     if mode == "uniform":
+        if M is None:
+            return np.arange(0, T, stride)
         if T <= M:
             return np.arange(T)
         return np.unique(np.linspace(0, T - 1, M).round().astype(np.int64))
     if mode == "window":
+        c = aligned_step(t, T_ref, T) if T_ref is not None else int(min(t, T - 1))
         span = (M - 1) * stride + 1
-        start = int(np.clip(t - span // 4, 0, max(T - span, 0)))
+        start = c - span // 2 if align == "center" else c
+        start = int(np.clip(start, 0, max(T - span, 0)))
         return np.arange(start, min(start + span, T), stride)[:M]
     raise ValueError(mode)
 
 
+def context_indices(demos, M: int, mode: str = "uniform", t: int = 0, stride: int = 1,
+                    align: str = "center") -> list:
+    """subsample_indices for every demo of a context, with T_ref = reference_length of the context."""
+    T_ref = reference_length(len(d.actions) for d in demos)
+    return [subsample_indices(len(d.actions), M, mode, t, stride, T_ref, align) for d in demos]
+
+
 def context_to_tensors(context: Optional[Context], M: int, k_max: int, feat_dim: int,
-                       mode: str = "uniform", t: int = 0, stride: int = 1) -> CtxTensors:
-    """Pack a schema.Context into padded [1, K, M, ...] tensors (K = min(len(demos), k_max), at least 1)."""
+                       mode: str = "uniform", t: int = 0, stride: int = 1, align: str = "center",
+                       indices: Optional[list] = None) -> CtxTensors:
+    """Pack a schema.Context into padded [1, K, M, ...] tensors (K = min(len(demos), k_max), at least 1).
+    Raw units: the policy normalises proprio and actions itself."""
     demos = list(context.demos)[:k_max] if context is not None else []
+    if indices is None:
+        indices = context_indices(demos, M, mode, t, stride, align)
     K = max(len(demos), 1)
     feats = np.zeros((1, K, M, N_VIEWS, feat_dim), np.float32)
     prop = np.zeros((1, K, M, PROPRIO_DIM), np.float32)
     act = np.zeros((1, K, M, ACTION_DIM), np.float32)
     mask = np.zeros((1, K, M), bool)
-    for k, d in enumerate(demos):
-        idx = subsample_indices(len(d.actions), M, mode, t, stride)
+    for k, (d, idx) in enumerate(zip(demos, indices)):
         n = len(idx)
         feats[0, k, :n] = d.feats[idx].astype(np.float32)
         prop[0, k, :n] = d.proprio[idx]
@@ -149,6 +181,18 @@ def context_to_tensors(context: Optional[Context], M: int, k_max: int, feat_dim:
         mask[0, k, :n] = True
     return CtxTensors(torch.from_numpy(feats), torch.from_numpy(prop), torch.from_numpy(act),
                       torch.from_numpy(mask))
+
+
+def cat_ctx(ctxs: list) -> CtxTensors:
+    """Concatenate CtxTensors along the batch, zero-padding the demo dimension K to the largest."""
+    K = max(c.mask.shape[1] for c in ctxs)
+
+    def pad(x):
+        if x.shape[1] == K:
+            return x
+        return torch.cat([x, x.new_zeros((x.shape[0], K - x.shape[1], *x.shape[2:]))], 1)
+    return CtxTensors(*(torch.cat([pad(getattr(c, n)) for c in ctxs], 0)
+                        for n in ("feats", "proprio", "actions", "mask")))
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -315,6 +359,7 @@ class ICLPolicy(nn.Module):
 
         # runtime state (reset/act)
         self._mem = None
+        self._mem_key = None
         self._lang = None
         self._ctx_context = None
         self._t = 0
@@ -457,41 +502,98 @@ class ICLPolicy(nn.Module):
         return self.action_mean.device
 
     def reset(self, context: Optional[Context], language: str) -> None:
-        """Called once per episode. Encodes and caches the context (uniform sampling) and language."""
+        """Called once per episode. Caches the language and the encoded context (re-encoded in act() only when
+        ctx_sampling='window' and a window moved)."""
         cfg = self.cfg
         self.eval()
         self._t = 0
-        self._ctx_context = context
+        self._ctx_context = context if (context is not None and len(context.demos) > 0) else None
         self._lang = None
         if cfg.language == "embedding":
             assert self.lang_encoder is not None, "set policy.lang_encoder (str -> np.ndarray[lang_dim])"
             self._lang = torch.as_tensor(np.asarray(self.lang_encoder(language)), dtype=torch.float32,
                                          device=self._device())[None]
-        self._mem = None
-        if cfg.mechanism != "none" and context is not None and len(context.demos) > 0 and cfg.ctx_sampling == "uniform":
-            with torch.no_grad():
-                self._mem = self.encode_context(self._ctx(0))
+        self._mem, self._mem_key = None, None
+        self._memory(0)
 
-    def _ctx(self, t):
+    def set_step(self, t: int) -> None:
+        """Tell the policy the episode step of the next act() call (rollout.py does this, since act() is called
+        once per chunk, not once per step). Only ctx_sampling='window' uses it."""
+        self._t = int(t)
+
+    @torch.no_grad()
+    def _memory(self, t):
+        """Encoded context for step t, re-encoded only when the selected steps change (never, for uniform)."""
         cfg = self.cfg
-        return context_to_tensors(self._ctx_context, cfg.ctx_steps, cfg.k_max, cfg.feat_dim,
-                                  cfg.ctx_sampling, t, cfg.ctx_window_stride).to(self._device())
+        if cfg.mechanism == "none" or self._ctx_context is None:
+            return None
+        demos = list(self._ctx_context.demos)[:cfg.k_max]
+        idx = context_indices(demos, cfg.ctx_steps, cfg.ctx_sampling, t, cfg.ctx_window_stride, cfg.ctx_window_align)
+        key = tuple(tuple(i.tolist()) for i in idx)
+        if key != self._mem_key:
+            ctx = context_to_tensors(Context(demos, []), cfg.ctx_steps, cfg.k_max, cfg.feat_dim, indices=idx)
+            self._mem, self._mem_key = self.encode_context(ctx.to(self._device())), key
+        return self._mem
+
+    def _ctx(self, context, t):
+        cfg = self.cfg
+        return context_to_tensors(context, cfg.ctx_steps, cfg.k_max, cfg.feat_dim, cfg.ctx_sampling, t,
+                                  cfg.ctx_window_stride, cfg.ctx_window_align)
 
     @torch.no_grad()
     def act(self, feats: np.ndarray, proprio: np.ndarray) -> np.ndarray:
         """feats [N_VIEWS, D], proprio [PROPRIO_DIM] -> raw actions [CHUNK, ACTION_DIM] float32.
-        The step counter advances by one per call (used only by ctx_sampling='window')."""
-        cfg = self.cfg
+        The step counter advances by one per call unless set_step() is used."""
         dev = self._device()
         f = torch.as_tensor(np.asarray(feats, dtype=np.float32), device=dev)[None]
         p = torch.as_tensor(np.asarray(proprio, dtype=np.float32), device=dev)[None]
-        mem = self._mem
-        if (cfg.mechanism != "none" and cfg.ctx_sampling == "window" and self._ctx_context is not None
-                and len(self._ctx_context.demos) > 0):
-            mem = self.encode_context(self._ctx(self._t))
+        mem = self._memory(self._t)
         a = self.denorm_actions(self.head.predict(self.forward_hidden(f, p, mem, self._lang))).clamp(-1, 1)
         self._t += 1
         return a[0].float().cpu().numpy().astype(np.float32)
+
+    # ------------------------------------------------------------------ offline loss (retrievers.label_utility)
+    @torch.no_grad()
+    def loss_contexts(self, query, contexts, n_steps: int = 16, batch_size: int = 256) -> np.ndarray:
+        """Action loss on one query Demo under each Context, -> [len(contexts)]. The loss is the head loss
+        averaged over a fixed set of n_steps evenly spaced query steps (target = the next CHUNK actions, masked
+        past the demo end); the context steps are chosen exactly as at test time for each query step."""
+        assert self.cfg.language != "embedding", "offline loss with language embeddings is not wired"
+        cfg, dev = self.cfg, self._device()
+        self.eval()
+        T = len(query.actions)
+        steps = subsample_indices(T, n_steps, "uniform")
+        S = len(steps)
+        tgt = np.zeros((S, cfg.chunk, cfg.action_dim), np.float32)
+        tmask = np.zeros((S, cfg.chunk), bool)
+        for j, t in enumerate(steps):
+            n = min(cfg.chunk, T - t)
+            tgt[j, :n], tmask[j, :n] = query.actions[t:t + n], True
+        obs = torch.as_tensor(query.feats[steps].astype(np.float32), device=dev)
+        prop = torch.as_tensor(query.proprio[steps], device=dev)
+        tgt, tmask = torch.as_tensor(tgt, device=dev), torch.as_tensor(tmask, device=dev)
+        per_ctx = []
+        for c in contexts:
+            if cfg.mechanism == "none":
+                per_ctx.append(None)
+            elif cfg.ctx_sampling == "uniform":
+                per_ctx.append(cat_ctx([self._ctx(c, 0)] * S))
+            else:
+                per_ctx.append(cat_ctx([self._ctx(c, int(t)) for t in steps]))
+        losses = []
+        rows_per = max(1, batch_size // S)
+        for i in range(0, len(contexts), rows_per):
+            group = per_ctx[i:i + rows_per]
+            n = len(group)
+            ctx = None if group[0] is None else cat_ctx(group).to(dev)
+            rep = lambda x: x.repeat(n, *([1] * (x.dim() - 1)))
+            l = self.sample_loss(rep(obs), rep(prop), rep(tgt), rep(tmask), ctx)
+            losses.append(l.view(n, S).mean(1).float().cpu())
+        return torch.cat(losses).numpy()
+
+    def loss(self, query_batch, context, n_steps: int = 16) -> np.ndarray:
+        """Per-example action loss [len(query_batch)] of query Demos under one Context (see loss_contexts)."""
+        return np.array([self.loss_contexts(q, [context], n_steps)[0] for q in query_batch])
 
     # ------------------------------------------------------------------ io
     def num_params(self, trainable_only=True):

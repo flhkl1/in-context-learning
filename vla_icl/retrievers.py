@@ -39,7 +39,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from .schema import TEST_SUITES_A, Context, Demo
+from .schema import SPLIT_SUITE, TEST_TASKS, Context, Demo
 
 
 def _unit(x: np.ndarray) -> np.ndarray:
@@ -321,6 +321,11 @@ def context_losses(policy, query: Demo, contexts: list[Context], batch_size: int
     return np.asarray(out)
 
 
+def is_test_demo(d: Demo) -> bool:
+    """A demo of a registered test task (schema.TEST_TASKS) or of any suite other than libero_90."""
+    return d.suite != SPLIT_SUITE or d.task_index in TEST_TASKS
+
+
 def label_utility(policy, queries: list[Demo], pool: list[Demo], M: int = 16, n_similar: int = 8,
                   R: int = 128, p: float = 0.5, single_gain: bool = True, baseline: str = "empty",
                   baseline_size: int = 0, batch_size: int = 32, seed: int = 0, out_path=None,
@@ -333,9 +338,9 @@ def label_utility(policy, queries: list[Demo], pool: list[Demo], M: int = 16, n_
     candidates: optional {query key: [candidate Demo]} to fix the sets instead of candidate_set().
     R = 0 skips the Banzhaf labels."""
     if not allow_test_suite:
-        bad = [q.key for q in queries if q.suite in TEST_SUITES_A]
+        bad = [q.key for q in queries if is_test_demo(q)]
         if bad:
-            raise ValueError(f"label queries must come from training suites, got {bad[:3]}")
+            raise ValueError(f"label queries must not come from test tasks (or LIBERO-10), got {bad[:3]}")
     rng = np.random.default_rng(seed)
     done = set()
     if out_path is not None and Path(out_path).exists():
@@ -383,3 +388,97 @@ def label_utility(policy, queries: list[Demo], pool: list[Demo], M: int = 16, n_
 
 def read_labels(path) -> list[dict]:
     return [json.loads(line) for line in open(path)]
+
+
+# --------------------------------------------------------------------------------------------- CLI
+# python -m vla_icl.retrievers label --ckpt runs/interleaved_s0/best.pt --data-root data --out labels/x.jsonl
+# python -m vla_icl.retrievers train --labels labels/x.jsonl --data-root data --out runs/retriever_x.pt
+
+def _label_demos(a):
+    """-> (queries, pool) for labelling, from the libero_90 store.
+    queries 'val': demos OFFLINE_DEMOS (20-49) of the validation tasks (never trained on, never retrievable).
+    queries 'holdout': the demos train.py held out ({ckpt dir}/holdout_demos.json).
+    pool: the retrieval library without test tasks (training-task demos + POOL_DEMOS of validation tasks)."""
+    import os
+    from .data import in_library, load_store, store_path
+    from .schema import OFFLINE_DEMOS, VAL_TASKS
+    demos = load_store(store_path(a.data_root, SPLIT_SUITE))
+    if a.queries == "val":
+        queries = [d for d in demos if d.task_index in VAL_TASKS and d.demo_index in OFFLINE_DEMOS]
+    else:
+        path = a.holdout or os.path.join(os.path.dirname(os.path.abspath(a.ckpt)), "holdout_demos.json")
+        keys = set(json.load(open(path))["keys"])
+        queries = [d for d in demos if d.key in keys]
+    if a.max_queries:
+        queries = [queries[i] for i in np.random.default_rng(a.seed).permutation(len(queries))[:a.max_queries]]
+    pool = [d for d in demos if in_library(d) and not is_test_demo(d)]
+    return queries, pool, demos
+
+
+def label_main(a):
+    from .policy import ICLPolicy
+    policy = ICLPolicy.from_checkpoint(a.ckpt).to(a.device).eval()
+    queries, pool, _ = _label_demos(a)
+    if not queries:
+        raise ValueError("no label queries found")
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    rows = label_utility(policy, queries, pool, M=a.M, n_similar=a.n_similar, R=a.R, single_gain=True,
+                         batch_size=a.batch_size, seed=a.seed, out_path=a.out)
+    print(f"[label] {len(rows)} new rows -> {a.out} ({len(queries)} queries, pool {len(pool)})")
+    return rows
+
+
+def train_main(a):
+    from .data import load_store, store_path
+    rows = [r for r in read_labels(a.labels) if r.get(a.field) is not None]
+    by_key = {d.key: d for d in load_store(store_path(a.data_root, SPLIT_SUITE))}
+    order = np.random.default_rng(a.seed).permutation(len(rows))
+    n_val = int(round(a.val_frac * len(rows))) if len(rows) > 1 else 0
+    val_rows, train_rows = [rows[i] for i in order[:n_val]], [rows[i] for i in order[n_val:]]
+    tau = tau_from_labels(val_rows or train_rows, a.field)          # the paper's rule, on validation rows
+    tau = tau if tau > 0 else 1.0
+    tr = build_training_set(train_rows, by_key, a.field, tau)
+    va = build_training_set(val_rows, by_key, a.field, tau) if val_rows else None
+    model, curve = train_set_retriever(tr, va, epochs=a.epochs, batch=a.batch, lr=a.lr, seed=a.seed)
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    meta = {"M": len(rows[0]["candidates"]), "n_similar": a.n_similar, "tau": tau, "field": a.field,
+            "labels": str(a.labels), "n_train": len(train_rows), "n_val": len(val_rows), "final": curve[-1]}
+    save_retriever(model, a.out, meta)
+    print(f"[retriever] {json.dumps(meta)} -> {a.out}")
+    return model, curve
+
+
+def main(argv=None):
+    import argparse
+    p = argparse.ArgumentParser(description="Utility labels and loss-trained retriever for vla_icl.")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    lb = sub.add_parser("label", help="utility labels from a trained policy checkpoint")
+    lb.add_argument("--ckpt", required=True)
+    lb.add_argument("--data-root", default="data")
+    lb.add_argument("--out", required=True, help="labels JSONL (appended; queries already in it are skipped)")
+    lb.add_argument("--queries", choices=("val", "holdout"), default="val")
+    lb.add_argument("--holdout", help="holdout_demos.json (default: next to --ckpt)")
+    lb.add_argument("--max-queries", type=int, default=0, help="0 = all")
+    lb.add_argument("--M", type=int, default=8, help="candidates per query (keep <= the policy's k_max)")
+    lb.add_argument("--n-similar", type=int, default=4)
+    lb.add_argument("--R", type=int, default=64, help="random subsets for the Banzhaf fit (0 = single gain only)")
+    lb.add_argument("--batch-size", type=int, default=32, help="contexts per policy call")
+    lb.add_argument("--seed", type=int, default=0)
+    lb.add_argument("--device", default="cuda")
+    tr = sub.add_parser("train", help="train a VLASetRetriever on labels")
+    tr.add_argument("--labels", required=True)
+    tr.add_argument("--data-root", default="data")
+    tr.add_argument("--out", required=True, help="retriever .pt (pass this path as rollout --retriever)")
+    tr.add_argument("--field", choices=("u", "gain"), default="u", help="u = Banzhaf, gain = single-demo gain")
+    tr.add_argument("--n-similar", type=int, default=4, help="must match labelling")
+    tr.add_argument("--val-frac", type=float, default=0.1)
+    tr.add_argument("--epochs", type=int, default=100)
+    tr.add_argument("--batch", type=int, default=64)
+    tr.add_argument("--lr", type=float, default=3e-4)
+    tr.add_argument("--seed", type=int, default=0)
+    a = p.parse_args(argv)
+    return label_main(a) if a.cmd == "label" else train_main(a)
+
+
+if __name__ == "__main__":
+    main()

@@ -11,6 +11,7 @@ from vla_icl import data
 from vla_icl.data import (LIBERO_TASK_MAP, ICLDataset, aligned_step, build_feature_store, compute_norm_stats,
                           encode_views, icl_collate, load_norm_stats, load_store, orient, quat2axisangle,
                           save_norm_stats, stats_path)
+from vla_icl.policy import reference_length
 from vla_icl.schema import ACTION_DIM, CHUNK, N_VIEWS, PROPRIO_DIM
 
 SUITE = "libero_10"
@@ -182,7 +183,7 @@ def test_time_aligned_windows(store):
     for _ in range(300):
         ex = ds.sample(int(rng.integers(len(ds))), rng)
         for c in ex["context"]:
-            a = aligned_step(ex["t"], ex["T"], c["length"])
+            a = aligned_step(ex["t"], reference_length(cc["length"] for cc in ex["context"]), c["length"])
             assert len(c["steps"]) == min(W, c["length"]) and a in c["steps"]
             assert np.array_equal(c["feats"][:, 0, 0], c["steps"])      # window holds those steps' features
     assert aligned_step(0, 10, 20) == 0 and aligned_step(5, 10, 20) == 10 and aligned_step(9, 10, 5) == 4
@@ -190,7 +191,7 @@ def test_time_aligned_windows(store):
     for _ in range(100):
         ex = ds2.sample(int(rng.integers(len(ds2))), rng)
         for c in ex["context"]:
-            a = aligned_step(ex["t"], ex["T"], c["length"])
+            a = aligned_step(ex["t"], reference_length(cc["length"] for cc in ex["context"]), c["length"])
             assert c["steps"][0] == min(a, c["length"] - W)
 
 

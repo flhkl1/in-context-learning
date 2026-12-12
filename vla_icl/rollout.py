@@ -1,11 +1,13 @@
 """Closed-loop evaluation in the LIBERO simulator (bead vla-1ou): policies given k retrieved demos.
 
-    python -m vla_icl.rollout --policy ckpt --ckpt CKPT --retriever NAME --k 4 --pool FEATS.h5 \
-        --suite libero_10 --episodes 50 --out results/x.jsonl
+    python -m vla_icl.rollout --policy ckpt --ckpt CKPT --retriever NAME --k 3 --pool data/features/libero_90.h5 \
+        --episodes 25 --init-start 10 --out results/x.jsonl
     python -m vla_icl.rollout --replay-demo --suite libero_10 --task-ids 0 1 --demos 0 1   # env/dataset alignment check
 
 Protocol, matching the LIBERO and openpi eval scripts:
-  * init states: benchmark.get_task_init_states(task_id), episode e uses init state e % n_init.
+  * init states: benchmark.get_task_init_states(task_id), episode e uses init state (init_start + e) % n_init.
+  * defaults follow the registered split (schema.py): suite libero_90, tasks TEST_TASKS, and a pool restricted to the
+    retrieval library (data.in_library: training-task demos + demos POOL_DEMOS of validation/test tasks).
   * settling: 10 no-op steps [0,0,0,0,0,0,-1] before the policy acts (openpi examples/libero/main.py,
     num_steps_wait=10; LIBERO's own lifelong/metric.py uses 5 zero actions). Not counted in `steps`.
   * step limit: schema.MAX_STEPS[suite] policy steps. Success = the env's `done` (LIBERO sets done = _check_success()).
@@ -42,7 +44,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from vla_icl.schema import ACTION_DIM, CHUNK, MAX_STEPS, Context
+from vla_icl.schema import ACTION_DIM, CHUNK, MAX_STEPS, SPLIT_SUITE, TEST_TASKS, Context
 
 NUM_STEPS_WAIT = 10
 DUMMY_ACTION = np.array([0.0] * 6 + [-1.0], dtype=np.float32)
@@ -252,7 +254,7 @@ def _act_batch(policies, feats, proprio):
 def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task, k, seed, out_jsonl,
              video_dir=None, n_envs=8, *, replan=CHUNK, ensemble=None, encode_fn=None, backend=None,
              num_steps_wait=NUM_STEPS_WAIT, max_steps=None, videos_per_task=2, policy_name=None,
-             retriever_name=None, verbose=True):
+             retriever_name=None, verbose=True, init_start=0):
     """Run episodes_per_task closed-loop episodes on each task, appending one JSONL row per episode.
 
     policy_factory() -> a fresh policy (schema interface). One instance per env slot, so per-episode state in
@@ -306,11 +308,11 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
             e = queue.popleft()
             env_seed = seed + e
             t = time.time()
-            obs = venv.start(i, inits[e % len(inits)], env_seed)
+            obs = venv.start(i, inits[(init_start + e) % len(inits)], env_seed)
             timing["env"] += time.time() - t
             frames = [] if (video_dir and n_videos < videos_per_task) else None
             n_videos += frames is not None
-            slots[i] = _Slot(e, e % len(inits), env_seed, policy_factory(), ChunkExecutor(replan, ensemble),
+            slots[i] = _Slot(e, (init_start + e) % len(inits), env_seed, policy_factory(), ChunkExecutor(replan, ensemble),
                              obs, time.time(), frames=frames)
 
         for i in range(venv.n):
@@ -342,6 +344,9 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
                         s.policy.reset(ctx, language)
                         s.started = True
                         timing["retrieve"] += time.time() - t
+                for i in need:                      # act() runs once per chunk; tell it the episode step
+                    if hasattr(slots[i].policy, "set_step"):
+                        slots[i].policy.set_step(slots[i].ex.t)
                 t = time.time()
                 chunks = _act_batch([slots[i].policy for i in need], feats, proprio)
                 timing["policy"] += time.time() - t
@@ -462,10 +467,11 @@ class NoopPolicy:
         return np.tile(DUMMY_ACTION, (CHUNK, 1))
 
 
-def load_pool(h5_path, suite=None):
-    """list[Demo] from the cached feature store (data.load_store), optionally one suite only."""
-    from vla_icl.data import load_store
-    return [d for d in load_store(h5_path) if suite is None or d.suite == suite]
+def load_pool(h5_path, suite=None, library=True):
+    """list[Demo] from the cached feature store (data.load_store), optionally one suite only. library=True keeps
+    only the registered retrieval library (data.in_library): demos 20-49 of test/val tasks are never retrievable."""
+    from vla_icl.data import in_library, load_store
+    return [d for d in load_store(h5_path) if (suite is None or d.suite == suite) and (not library or in_library(d))]
 
 
 def build_retriever(name, seed=0):
@@ -479,29 +485,40 @@ def build_retriever(name, seed=0):
         return R.SimilarityRetriever()
     if name == "oracle":
         return R.OracleRetriever(seed)
-    model, _ = R.load_retriever(name)
-    r = R.LossTrainedRetriever(model, seed=seed)
+    model, meta = R.load_retriever(name)
+    r = R.LossTrainedRetriever(model, M=meta.get("M", 16), n_similar=meta.get("n_similar", 8), seed=seed)
     r.name = "loss_trained:" + os.path.basename(name)
     return r
 
 
-def _encoder_name(h5_path):
+def _store_meta(h5_path):
     import h5py
     with h5py.File(h5_path, "r") as h:
-        return str(h["meta"].attrs["encoder"])
+        return str(h["meta"].attrs["encoder"]), int(h["meta"].attrs["image_size"])
 
 
-def main(argv=None):
+def ckpt_name(path):
+    """Policy name for result rows: run folder + file, e.g. 'interleaved_s0/best.pt' (file names alone collide)."""
+    path = os.path.abspath(path)
+    return f"{os.path.basename(os.path.dirname(path))}/{os.path.basename(path)}"
+
+
+def main(argv=None, backend=None, encode_fn=None):
+    """CLI. backend / encode_fn can be injected (tests); by default LIBERO and the store's frozen encoder."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--policy", choices=["ckpt", "knn", "none"], default="none")
     p.add_argument("--ckpt", help="policy checkpoint (--policy ckpt)")
     p.add_argument("--retriever", default="none", help="none | random | similarity | oracle | path to a trained .pt")
     p.add_argument("--pool", help="feature store .h5 holding the demos to retrieve from (schema layout)")
     p.add_argument("--pool-same-suite", action="store_true", help="keep only pool demos of --suite")
+    p.add_argument("--pool-all-demos", action="store_true",
+                   help="do not restrict the pool to the retrieval library (demos 20-49 of test/val tasks stay out by default)")
     p.add_argument("--k", type=int, default=0)
-    p.add_argument("--suite", default="libero_10")
-    p.add_argument("--task-ids", type=int, nargs="*", help="default: all tasks of the suite")
-    p.add_argument("--episodes", type=int, default=50, help="episodes per task (LIBERO has 50 init states per task)")
+    p.add_argument("--suite", default=SPLIT_SUITE)
+    p.add_argument("--task-ids", type=int, nargs="*",
+                   help="default: schema.TEST_TASKS for libero_90, all tasks of any other suite")
+    p.add_argument("--episodes", type=int, default=25, help="episodes per task (LIBERO has 50 init states per task)")
+    p.add_argument("--init-start", type=int, default=0, help="episode e uses init state init_start + e (test: 10)")
     p.add_argument("--seed", type=int, default=7)
     p.add_argument("--out", help="JSONL output (appended; existing episodes are skipped)")
     p.add_argument("--video-dir")
@@ -510,18 +527,22 @@ def main(argv=None):
     p.add_argument("--ensemble", type=float, help="temporal-ensembling coefficient m (ACT uses 0.01); off by default")
     p.add_argument("--resolution", type=int, default=ENV_RESOLUTION)
     p.add_argument("--device", default="cuda")
+    p.add_argument("--knn-k", type=int, default=1, help="--policy knn: neighbours averaged")
     p.add_argument("--replay-demo", action="store_true", help="replay dataset demos open-loop instead of evaluating")
     p.add_argument("--demos", type=int, nargs="*", default=[0])
     p.add_argument("--datasets", help="LIBERO HDF5 root (default: libero config 'datasets')")
     a = p.parse_args(argv)
 
-    backend = LiberoBackend(a.resolution)
-    task_ids = a.task_ids if a.task_ids else list(range(backend.n_tasks(a.suite)))
+    backend = backend or LiberoBackend(a.resolution)
+    if a.task_ids:
+        task_ids = a.task_ids
+    else:
+        task_ids = list(TEST_TASKS) if a.suite == SPLIT_SUITE else list(range(backend.n_tasks(a.suite)))
     if a.replay_demo:
         replay_demo(a.suite, task_ids, a.demos, a.datasets, a.resolution)
         return
 
-    pool = load_pool(a.pool, a.suite if a.pool_same_suite else None) if a.pool else []
+    pool = load_pool(a.pool, a.suite if a.pool_same_suite else None, not a.pool_all_demos) if a.pool else []
     if a.policy == "none":
         base = NoopPolicy()
     elif a.policy == "ckpt":
@@ -530,14 +551,20 @@ def main(argv=None):
     else:
         from vla_icl.knn import KNNCopy
         assert a.k > 0, "the knn policy copies from retrieved demos: give --k > 0"
-        base = KNNCopy()
+        base = KNNCopy(k=a.knn_k)
     retriever = build_retriever(a.retriever, a.seed)
-    encode_fn = (lambda x: np.zeros((*x.shape[:2], 1), np.float16)) if a.policy == "none" and a.k == 0 else \
-        default_encode_fn(_encoder_name(a.pool) if a.pool else None, a.device)
+    if encode_fn is None:
+        if a.policy == "none" and a.k == 0:
+            encode_fn = lambda x: np.zeros((*x.shape[:2], 1), np.float16)
+        else:
+            from vla_icl.data import FrozenEncoder
+            name, size = _store_meta(a.pool) if a.pool else ("dinov2_vits14", 224)
+            encode_fn = make_encode_fn(FrozenEncoder(name, device=a.device, image_size=size))
     replan = a.replan or (1 if a.ensemble is not None else CHUNK)
-    evaluate(lambda: copy.copy(base), retriever, pool, a.suite, task_ids, a.episodes, a.k, a.seed, a.out,
-             video_dir=a.video_dir, n_envs=a.n_envs, replan=replan, ensemble=a.ensemble, encode_fn=encode_fn,
-             backend=backend, policy_name=_name(base) if a.policy != "ckpt" else os.path.basename(a.ckpt))
+    return evaluate(lambda: copy.copy(base), retriever, pool, a.suite, task_ids, a.episodes, a.k, a.seed, a.out,
+                    video_dir=a.video_dir, n_envs=a.n_envs, replan=replan, ensemble=a.ensemble, encode_fn=encode_fn,
+                    backend=backend, init_start=a.init_start,
+                    policy_name=_name(base) if a.policy != "ckpt" else ckpt_name(a.ckpt))
 
 
 if __name__ == "__main__":

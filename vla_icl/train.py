@@ -1,11 +1,14 @@
 """Train an ICLPolicy (vla_icl/policy.py) on cached LIBERO features.
 
-  python -m vla_icl.train --mechanism interleaved --out runs/interleaved_s0 --seed 0
+  python -m vla_icl.train --mechanism interleaved --out runs/interleaved_s0 --seed 0 --data-root data --holdout-demos 2
   python -m vla_icl.train --synthetic --steps 300 --out /tmp/smoke      # no data needed
 
 Colab-safe: a checkpoint (model, optimiser, scheduler, step, RNG states, configs) is written atomically to
 {out}/last.pt every --save-every steps and on exit; rerunning the same command resumes from it.
-Logs go to stdout and {out}/log.jsonl. The validation log includes the loss with the right context, with
+Real data: {data-root}/features/libero_90.h5, training tasks schema.TRAIN_TASKS only. --holdout-demos N leaves out
+the last N demos of every training task (keys in {out}/holdout_demos.json); they form the validation set and may be
+used as label queries. Normalisation stats are computed from the training demos and stored in the policy
+(checkpoint), never applied in the dataset. Logs go to stdout and {out}/log.jsonl. The validation log includes the loss with the right context, with
 another example's context ("random") and with no context; gap = random - right is the cheap signal for
 "does the policy read its context".
 """
@@ -24,7 +27,7 @@ import numpy as np
 import torch
 
 from vla_icl.policy import MECHANISMS, CtxTensors, ICLPolicy, PolicyConfig
-from vla_icl.schema import ACTION_DIM, CHUNK, N_VIEWS, PROPRIO_DIM
+from vla_icl.schema import ACTION_DIM, CHUNK, N_VIEWS, PROPRIO_DIM, SPLIT_SUITE, TRAIN_TASKS
 
 
 # ----------------------------------------------------------------------------------------------------
@@ -48,8 +51,9 @@ class Batch(TypedDict, total=False):
     neg_ctx_mask: torch.Tensor
 
 
-# data.py key -> Batch key. Wiring data.py in should only need edits here (and in build_data below).
+# source key -> Batch key: data.icl_collate's names, plus the Batch names themselves (synthetic loader).
 DATA_KEY_MAP = {k: k for k in Batch.__annotations__}
+DATA_KEY_MAP.update(feats="obs_feats", ctx_step_mask="ctx_mask")   # icl_collate: ctx_step_mask is False at padded demos too
 
 
 def adapt_batch(raw: dict, device="cpu") -> Batch:
@@ -140,16 +144,68 @@ class SyntheticLoader:
 # ----------------------------------------------------------------------------------------------------
 # Data wiring
 # ----------------------------------------------------------------------------------------------------
-def build_data(args):
-    """-> (train_iterable, val_iterable) yielding raw dicts that adapt_batch understands."""
+def split_holdout(demos, n):
+    """-> (train, held): the last n demos (by demo_index) of every task are held out."""
+    if n <= 0:
+        return list(demos), []
+    by_task = {}
+    for d in demos:
+        by_task.setdefault((d.suite, d.task_name), []).append(d)
+    train, held = [], []
+    for key, ds in by_task.items():
+        ds = sorted(ds, key=lambda d: d.demo_index)
+        if len(ds) <= n:
+            raise ValueError(f"task {key} has {len(ds)} demos, cannot hold out {n}")
+        train += ds[:-n]
+        held += ds[-n:]
+    return train, held
+
+
+class FixedBatches:
+    """n_batches batches drawn with a fixed seed: the same validation examples every time it is iterated."""
+
+    def __init__(self, ds, batch_size, n_batches, seed):
+        self.ds, self.B, self.n, self.seed = ds, batch_size, n_batches, seed
+
+    def __iter__(self):
+        from vla_icl.data import icl_collate
+        rng = np.random.default_rng(self.seed)
+        for _ in range(self.n):
+            idx = rng.integers(0, len(self.ds), self.B)
+            yield icl_collate([self.ds.sample(int(i), rng) for i in idx])
+
+
+def build_data(args, cfg: PolicyConfig):
+    """-> (train_iterable, val_iterable) yielding raw dicts that adapt_batch understands.
+    The real train loader carries .norm_stats (from the training demos) for the policy."""
     if args.synthetic:
-        return (SyntheticLoader(args.batch_size, args.k, args.ctx_steps, args.feat_dim, args.seed),
-                SyntheticLoader(args.batch_size, args.k, args.ctx_steps, args.feat_dim, 10_000 + args.seed,
+        return (SyntheticLoader(args.batch_size, args.k, cfg.ctx_steps, cfg.feat_dim, args.seed),
+                SyntheticLoader(args.batch_size, args.k, cfg.ctx_steps, cfg.feat_dim, 10_000 + args.seed,
                                 n_batches=args.val_batches))
-    from vla_icl import data  # noqa: written by another agent
-    # >>> one-line wiring point: adjust to data.py's actual loader constructor <<<
-    return data.make_loaders(root=args.data_root, k=args.k, ctx_steps=args.ctx_steps, batch_size=args.batch_size,
-                             seed=args.seed, num_workers=args.num_workers, ctx_sampling=args.ctx_sampling)
+    from vla_icl import data
+    demos = data.load_store(data.store_path(args.data_root, SPLIT_SUITE), tasks=set(TRAIN_TASKS))
+    if not demos:
+        raise ValueError(f"no training-task demos in {data.store_path(args.data_root, SPLIT_SUITE)}")
+    if demos[0].feats.shape[-1] != cfg.feat_dim:
+        raise ValueError(f"store feat_dim {demos[0].feats.shape[-1]} != --feat-dim {cfg.feat_dim}")
+    train_demos, held = split_holdout(demos, args.holdout_demos)
+    with open(os.path.join(args.out, "holdout_demos.json"), "w") as f:
+        json.dump({"holdout_demos": args.holdout_demos, "keys": [d.key for d in held]}, f, indent=1)
+    window = cfg.ctx_steps if cfg.ctx_sampling == "window" else None
+    kw = dict(k_max=args.k if cfg.mechanism != "none" else 0, p_same=args.p_same, window=window,
+              window_align=cfg.ctx_window_align, ctx_stride=cfg.ctx_window_stride, chunk=cfg.chunk,
+              stats=None, ctx_steps=cfg.ctx_steps)    # stats=None: the policy normalises, not the dataset
+    train_ds = data.ICLDataset(train_demos, **kw)
+    val_ds = data.ICLDataset(held or train_demos, **kw)
+    if not held:
+        print("warning: no --holdout-demos, validation uses training demos")
+    train_dl = torch.utils.data.DataLoader(train_ds, batch_size=args.batch_size, shuffle=True, drop_last=True,
+                                           num_workers=args.num_workers, collate_fn=data.icl_collate,
+                                           persistent_workers=args.num_workers > 0)
+    st = data.compute_norm_stats(train_demos)
+    train_dl.norm_stats = dict(action_mean=st["actions"]["mean"], action_std=st["actions"]["std"],
+                               proprio_mean=st["proprio"]["mean"], proprio_std=st["proprio"]["std"])
+    return train_dl, FixedBatches(val_ds, args.batch_size, args.val_batches, 10_000 + args.seed)
 
 
 def estimate_norm_stats(loader: Iterable, n_batches=50):
@@ -234,6 +290,7 @@ def policy_config_from_args(args) -> PolicyConfig:
                         n_layers=args.n_layers, n_heads=args.n_heads, dropout=args.dropout, head=args.head,
                         language=args.language, lang_dim=args.lang_dim, k_max=max(args.k, args.k_max),
                         ctx_steps=args.ctx_steps, ctx_max_steps=max(args.ctx_steps, 64), ctx_sampling=args.ctx_sampling,
+                        ctx_window_stride=args.ctx_window_stride, ctx_window_align=args.ctx_window_align,
                         ctx_encoder_layers=args.ctx_encoder_layers, n_latents=args.n_latents,
                         adherence_lambda=args.adherence_lambda, adherence_margin=args.adherence_margin)
 
@@ -252,7 +309,7 @@ def train(args):
     else:
         cfg = policy_config_from_args(args)
     model = ICLPolicy(cfg).to(device)
-    train_dl, val_dl = build_data(args)
+    train_dl, val_dl = build_data(args, cfg)
 
     decay = [p for n, p in model.named_parameters() if p.ndim >= 2 and "emb" not in n and "queries" not in n]
     no_decay = [p for n, p in model.named_parameters() if not (p.ndim >= 2 and "emb" not in n and "queries" not in n)]
@@ -328,6 +385,9 @@ def parse_args(argv=None):
     p.add_argument("--mechanism", choices=MECHANISMS, default="none")
     p.add_argument("--data-root", default="data")
     p.add_argument("--synthetic", action="store_true", help="context-copy toy task, no data needed")
+    p.add_argument("--holdout-demos", "--holdout_demos", dest="holdout_demos", type=int, default=0,
+                   help="leave out the last N demos of every training task (validation / label queries)")
+    p.add_argument("--p-same", type=float, default=0.9, help="share of contexts drawn from the query's own task")
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--device", default=None)
     p.add_argument("--num-workers", type=int, default=2)
@@ -344,6 +404,8 @@ def parse_args(argv=None):
     p.add_argument("--k-max", type=int, default=8)
     p.add_argument("--ctx-steps", type=int, default=16)
     p.add_argument("--ctx-sampling", choices=("uniform", "window"), default="uniform")
+    p.add_argument("--ctx-window-stride", type=int, default=1)
+    p.add_argument("--ctx-window-align", choices=("center", "start"), default="center")
     p.add_argument("--ctx-encoder-layers", type=int, default=None)
     p.add_argument("--n-latents", type=int, default=16)
     p.add_argument("--adherence-lambda", type=float, default=0.0)

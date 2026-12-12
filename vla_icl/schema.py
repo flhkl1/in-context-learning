@@ -23,10 +23,16 @@ IMAGE_SIZE = 224
 SUITES = ("libero_spatial", "libero_object", "libero_goal", "libero_10", "libero_90")
 MAX_STEPS = {"libero_spatial": 220, "libero_object": 280, "libero_goal": 300, "libero_10": 520, "libero_90": 400}
 
-# Primary protocol (Option A, decision logged in docs/autonomous_decisions.md): train on libero_90, test on held-out libero_10.
-# Secondary check (Option B, RA-VLA style): train on three of spatial/object/goal/10, test on the fourth.
-TRAIN_SUITES_A = ("libero_90",)
-TEST_SUITES_A = ("libero_10",)
+# Registered protocol (docs/vla_analysis_plan.md, "Split"): held-out LIBERO-90 tasks. Indices are task_index within
+# libero_90 (= position in data.LIBERO_TASK_MAP["libero_90"] = LIBERO benchmark task id). Derived once by
+# data.derive_libero90_split(): scenes in task-map order, one numpy.random.default_rng(0) permutation per scene;
+# the first task of each scene is a test task, the second (scenes with >= 5 tasks) a validation task.
+SPLIT_SUITE = "libero_90"
+TEST_TASKS = (3, 10, 14, 21, 25, 30, 34, 36, 38, 44, 46, 51, 56, 62, 67, 70, 74, 79, 85, 87)   # one per scene
+VAL_TASKS = (2, 7, 13, 22, 31, 45, 50, 57, 60, 81)                                              # K10 K1 K2 K4 K5 K9 LR2 LR3 LR4 S3
+TRAIN_TASKS = tuple(i for i in range(90) if i not in TEST_TASKS and i not in VAL_TASKS)       # the other 60
+POOL_DEMOS = range(20)        # test/val tasks: demos that may be retrieved
+OFFLINE_DEMOS = range(20, 50) # test/val tasks: never shown to the policy; queries for the offline-loss check only
 
 
 @dataclass

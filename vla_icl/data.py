@@ -35,7 +35,9 @@ import numpy as np
 import torch
 from torch.utils.data import Dataset
 
-from vla_icl.schema import ACTION_DIM, CHUNK, IMAGE_SIZE, N_VIEWS, PROPRIO_DIM, Demo
+from vla_icl.policy import aligned_step, reference_length, subsample_indices  # noqa: F401 (aligned_step re-exported)
+from vla_icl.schema import (ACTION_DIM, CHUNK, IMAGE_SIZE, N_VIEWS, POOL_DEMOS, PROPRIO_DIM, SPLIT_SUITE, TEST_TASKS,
+                            TRAIN_TASKS, VAL_TASKS, Demo)
 
 # Benchmark task order, copied verbatim from LIBERO libero/libero/benchmark/libero_suite_task_map.py.
 # task_index of a task = its position in its suite's list.
@@ -185,6 +187,37 @@ LIBERO_TASK_MAP = {
 
 def task_index_of(suite, task_name):
     return LIBERO_TASK_MAP[suite].index(task_name)
+
+
+def scene_of(task_name):
+    """'KITCHEN_SCENE10_close_the_top_drawer...' -> 'KITCHEN_SCENE10'."""
+    return re.match(r"^([A-Z_]+SCENE\d+)_", task_name).group(1)
+
+
+def derive_libero90_split(seed=0):
+    """The registered split (docs/vla_analysis_plan.md), recomputed: scenes in task-map order, one
+    default_rng(seed) permutation per scene; first task -> test, second (scenes with >= 5 tasks) -> validation.
+    Returns (train, val, test) tuples of libero_90 task indices. schema.py stores the result."""
+    names = LIBERO_TASK_MAP[SPLIT_SUITE]
+    scenes = list(dict.fromkeys(scene_of(n) for n in names))
+    rng = np.random.default_rng(seed)
+    test, val = [], []
+    for sc in scenes:
+        idx = [i for i, n in enumerate(names) if scene_of(n) == sc]
+        p = rng.permutation(len(idx))
+        test.append(idx[p[0]])
+        if len(idx) >= 5:
+            val.append(idx[p[1]])
+    train = [i for i in range(len(names)) if i not in test and i not in val]
+    return tuple(train), tuple(sorted(val)), tuple(sorted(test))
+
+
+def in_library(d):
+    """Retrieval library of the registered protocol: every demo of a training task, plus demos POOL_DEMOS of
+    validation and test tasks. Demos 20-49 of validation/test tasks are never retrievable."""
+    if d.suite != SPLIT_SUITE or d.task_index in TRAIN_TASKS:
+        return True
+    return d.demo_index in POOL_DEMOS
 
 
 def language_from_task_name(task_name):
@@ -432,22 +465,6 @@ def load_norm_stats(store):
 # ICL training examples
 # ---------------------------------------------------------------------------------------------------------
 
-def aligned_step(t, T_query, T_ctx):
-    """Step of a context demo at the same proportional progress t/T_query as the query."""
-    return int(min(T_ctx - 1, round(t / T_query * T_ctx)))
-
-
-def window_bounds(center, T, W, align="center"):
-    """[start, end) of a length-min(W, T) window that contains `center`, shifted to stay inside [0, T).
-
-    align="center" puts `center` in the middle; align="start" makes the window begin at `center`
-    (shows what the context demo did next)."""
-    W = min(W, T)
-    start = center - W // 2 if align == "center" else center
-    start = max(0, min(start, T - W))
-    return start, start + W
-
-
 class ICLDataset(Dataset):
     """One example = a query step from one demo + k context demos.
 
@@ -456,18 +473,21 @@ class ICLDataset(Dataset):
       * query: feats[t], proprio[t], target actions[t:t+chunk] padded past the episode end (mask False there);
       * k ~ uniform{0..k_max}; with probability p_same the k context demos are OTHER demos of the query's task
         ("bursty" contexts, Chan et al. 2022), otherwise demos of other randomly chosen tasks;
-      * window=None gives whole context demos (subsampled by ctx_stride); window=W gives, per context demo,
-        the W steps around the time-aligned step (see aligned_step, window_bounds).
+      * context steps come from policy.subsample_indices, the same rule the policy uses at test time:
+        window=None gives whole context demos, as ctx_steps evenly spaced steps (ctx_steps=None: every
+        ctx_stride-th step); window=W gives, per context demo, W steps with stride ctx_stride around the
+        time-aligned step (aligned to the mean context length, see policy.reference_length).
     If `stats` (from compute_norm_stats) is given, proprio and actions are z-scored with its mean/std.
+    Leave stats=None when training ICLPolicy: the policy normalises internally with stats in its checkpoint.
     Randomness comes from torch's global RNG, which DataLoader seeds per worker and per epoch;
     pass `rng` to sample() directly for a fixed stream.
     """
 
     def __init__(self, demos, k_max=4, p_same=0.9, window=None, window_align="center", ctx_stride=1,
-                 chunk=CHUNK, stats=None):
+                 chunk=CHUNK, stats=None, ctx_steps=None):
         self.demos = demos
         self.k_max, self.p_same, self.window, self.window_align = k_max, p_same, window, window_align
-        self.ctx_stride, self.chunk = ctx_stride, chunk
+        self.ctx_stride, self.chunk, self.ctx_steps = ctx_stride, chunk, ctx_steps
         self.lengths = np.array([len(d.actions) for d in demos])
         self.offsets = np.concatenate([[0], np.cumsum(self.lengths)])
         self.by_task = {}
@@ -518,15 +538,15 @@ class ICLDataset(Dataset):
 
         ids, same = self._context_ids(qi, rng)
         ctx = []
+        T_ref = reference_length(len(self.demos[j].actions) for j in ids)
         for j in ids:
             c = self.demos[j]
             Tc = len(c.actions)
             if self.window is None:
-                sl = slice(0, Tc, self.ctx_stride)
+                sl = subsample_indices(Tc, self.ctx_steps, "uniform", stride=self.ctx_stride)
             else:
-                s, e = window_bounds(aligned_step(t, T, Tc), Tc, self.window, self.window_align)
-                sl = slice(s, e)
-            steps = np.arange(Tc)[sl]
+                sl = subsample_indices(Tc, self.window, "window", t, self.ctx_stride, T_ref, self.window_align)
+            steps = sl
             ctx.append(dict(feats=c.feats[sl], proprio=self._normed("proprio", c.proprio[sl]),
                             actions=self._normed("actions", c.actions[sl]), steps=steps, length=Tc,
                             task_index=c.task_index, same_task=c.task_index == q.task_index, key=c.key))

@@ -37,6 +37,12 @@ tasks.
   validation loss.
 - Tasks are drawn with `numpy.random.default_rng(0)` within each scene, and the list is committed
   before any training.
+- The drawn lists (libero_90 task indices; stored in `vla_icl/schema.py`, recomputed by
+  `vla_icl.data.derive_libero90_split()`: scenes in LIBERO task-map order, one permutation per scene from a
+  single `default_rng(0)`, first task to test, second to validation):
+  - Test (20): 3, 10, 14, 21, 25, 30, 34, 36, 38, 44, 46, 51, 56, 62, 67, 70, 74, 79, 85, 87
+  - Validation (10): 2 (K10), 7 (K1), 13 (K2), 22 (K4), 31 (K5), 45 (K9), 50 (LR2), 57 (LR3), 60 (LR4), 81 (S3)
+  - Training (60): all other indices 0-89.
 - **LIBERO-10** (10 long tasks, scenes shared with LIBERO-90) is a secondary, "hard" readout with the
   same trained policies. We expect it near 0%.
 
