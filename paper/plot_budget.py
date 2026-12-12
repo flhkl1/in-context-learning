@@ -21,10 +21,9 @@ from icl_retrieval.tasks import is_parametric, read_jsonl
 from pooled import learners, pooled
 
 ROOT = Path(__file__).resolve().parent.parent
-RUN = ROOT / "runs/local/visible"
 TEST = {q["id"]: q for q in read_jsonl(ROOT / "data/visible_steps/test.jsonl")}
 KS = ["1", "2", "3", "4", "5"]
-SERIES = [("utility", "utility (ours)", "#257de0", "o"), ("single", "single-memory gain", "#f47230", "s"),
+SERIES = [("utility", "utility (ours)", "#257de0", "o"), ("single", "single gain", "#f47230", "s"),
           ("relevant", "relevance", "#00b894", "^"), ("similarity", "similarity", "#f2a600", "D")]
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
@@ -52,9 +51,13 @@ def has_free(i):
 
 def main():
     acc = load()
-    plt.rcParams.update({"font.family": "sans-serif", "font.size": 9, "axes.edgecolor": INK2,
-                         "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2})
-    fig, (a, b) = plt.subplots(1, 2, figsize=(9.5, 3.7), gridspec_kw={"width_ratios": [1.35, 1]})
+    # The paper prints this figure at the full text width (5.5 in). Drawing it at 7.2 in with 12-13 pt text
+    # keeps every label at about 9 pt or more once scaled down.
+    plt.rcParams.update({"font.family": "sans-serif", "font.size": 12, "axes.edgecolor": INK2,
+                         "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
+                         "xtick.labelsize": 12, "ytick.labelsize": 12, "legend.fontsize": 12})
+    fig, (a, b) = plt.subplots(1, 2, figsize=(7.0, 2.9),
+                                gridspec_kw={"width_ratios": [1.25, 1], "wspace": 0.4})
 
     # (a) accuracy vs k
     ks = [k for k in KS if k in acc]
@@ -78,24 +81,24 @@ def main():
         ends.append([m[-1], label])
     # The legend carries identity. With one reference it is labeled on the plot; two go to the legend, last.
     if not best:
-        a.text(4.35, orc[-1] + 2.5, "gold-needed rule", color=INK2, va="center", fontsize=8.5)
+        a.text(4.35, orc[-1] + 2.5, "gold-needed rule", color=INK2, va="center")
     a.set_xticks(range(1, 6))
-    a.set_xlim(0.7, 5.8)
+    a.set_xlim(0.7, 5.3)
     a.set_axisbelow(True)
     a.set_ylim(0, 100)
-    a.set_xlabel("context budget $k$ (memories in the prompt)")
+    a.set_xlabel("context budget $k$ (memories)")
     a.set_ylabel("test accuracy (%)")
-    a.set_title("(a) Accuracy against context budget", loc="left", fontsize=10, color=INK)
+    a.set_title("(a) Accuracy", loc="left", fontsize=13, color=INK)
     a.grid(axis="y", color=GRID, lw=0.8)
     a.spines[["top", "right"]].set_visible(False)
     handles, labels = a.get_legend_handles_labels()
     refs = 2 if best else 0
-    a.legend(handles[refs:] + handles[:refs], labels[refs:] + labels[:refs], loc="lower right", frameon=False,
-             fontsize=8)
+    a.legend(handles[refs:] + handles[:refs], labels[refs:] + labels[:refs], loc="upper left", frameon=False,
+             bbox_to_anchor=(-0.2, -0.2), ncol=2, handlelength=1.6, handletextpad=0.4, columnspacing=1.0)
 
     # (b) utility - relevance, split by whether the task has a parameter-free skill
-    for part, label, color, marker, sel in [("with", "task has a known (parameter-free) skill", "#257de0", "o", has_free),
-                                            ("without", "task has no parameter-free skill", "#6a4ce2", "s",
+    for part, label, color, marker, sel in [("with", "has a parameter-free skill", "#257de0", "o", has_free),
+                                            ("without", "no parameter-free skill", "#6a4ce2", "s",
                                              lambda i: not has_free(i))]:
         dodge = -0.04 if part == "with" else 0.04
         pts = []
@@ -111,16 +114,15 @@ def main():
     b.set_axisbelow(True)
     b.set_xticks(range(1, 6))
     b.set_xlabel("context budget $k$")
-    b.set_ylabel("utility − relevance (points)")
-    b.set_title("(b) Utility's gain over relevance, by task type", loc="left", fontsize=10, color=INK)
+    b.set_ylabel("accuracy difference (points)")
+    b.set_title("(b) Utility minus relevance", loc="left", fontsize=13, color=INK)
     b.grid(axis="y", color=GRID, lw=0.8)
     b.spines[["top", "right"]].set_visible(False)
-    b.legend(loc="upper right", frameon=False, fontsize=8)
+    b.legend(loc="upper left", frameon=False, bbox_to_anchor=(0.0, -0.2), handlelength=1.6, handletextpad=0.4)
 
-    fig.tight_layout()
     out = ROOT / "paper/figures/budget_curve"
-    fig.savefig(f"{out}.pdf")
-    fig.savefig(f"{out}.png", dpi=200)
+    fig.savefig(f"{out}.pdf", bbox_inches="tight")
+    fig.savefig(f"{out}.png", dpi=200, bbox_inches="tight")
     print(f"wrote {out}.pdf/.png  (k plotted: {ks})")
 
 
