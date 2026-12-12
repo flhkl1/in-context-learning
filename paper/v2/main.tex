@@ -105,74 +105,44 @@ loss; Section~\ref{sec:discussion} says what our results imply there.
 \label{sec:related}
 
 \paragraph{Choosing demonstrations for in-context learning.}
-Large language models adapt to a task from examples in the prompt \citep{brown2020}. What they take from
-those examples is not always what the prompt's author intends: randomized labels often barely hurt
-\citep{min2022rethinking}, and accuracy swings with example order \citep{lu2022order}. Liu et al.\
-retrieved the training examples nearest to the test input in embedding space and found they beat random
-examples \citep{liu2022}. Nearest-neighbor similarity remains the standard baseline. EPR scores each
-candidate by the probability the model assigns to the correct output when that candidate alone is in the
-prompt, and trains a dense retriever contrastively on the best and worst candidates \citep{rubin2022}.
-UDR and LLM-R extend this with list-wise ranking losses and iterative training
-\citep{li2023udr,wang2024llmr}. CEIL selects \emph{sets} of examples with a determinantal point process,
-which trades relevance off against diversity \citep{ye2023ceil}. Our single-gain label is EPR's score.
-What we add is a setting where we know which examples each query needs, so we can say why the loss
-signal helps.
+Large language models adapt to a task from examples in the prompt \citep{brown2020}, but what they take
+from those examples is not always what the prompt's author intends \citep{min2022rethinking,lu2022order}.
+Retrieving the training examples nearest to the test input beats random examples \citep{liu2022}, and
+nearest-neighbor similarity remains the standard baseline. EPR scores each candidate by the probability
+of the correct output when that candidate alone is in the prompt, and trains a dense retriever on these
+scores \citep{rubin2022}; UDR and LLM-R extend it \citep{li2023udr,wang2024llmr}, and CEIL selects sets
+of examples that trade relevance against diversity \citep{ye2023ceil}. Our single-gain label is EPR's
+score. What we add is a setting where we know which examples each query needs, so we can say why the
+loss signal helps.
 
-\paragraph{Retrieval-augmented models trained on the model's feedback.}
-RAG and REALM train a retriever jointly with a generator and treat retrieved passages as latent variables
-\citep{lewis2020rag,guu2020realm}, building on dense passage retrieval \citep{karpukhin2020dpr}. Atlas
-compares several ways to train the retriever from the model's signal \citep{izacard2023atlas}. REPLUG
-keeps the model frozen and trains the retriever to match the softmax of the model's likelihood of the
-correct continuation given each document \citep{shi2024replug}. We use the same frozen-model,
-KL-to-softmax objective. BM25 \citep{robertson2009bm25} remains a strong lexical baseline and is one of
-ours.
+\paragraph{Retrievers trained on the model's feedback.}
+RAG, REALM and Atlas train a retriever from a generator's signal
+\citep{lewis2020rag,guu2020realm,izacard2023atlas}. REPLUG keeps the model frozen and trains the
+retriever to match the softmax of the model's likelihood of the correct continuation given each document
+\citep{shi2024replug}. We use the same frozen-model, KL-to-softmax objective.
 
 \paragraph{Data attribution.}
-Datamodels fit a linear model from which training subset was used to the trained model's output
-\citep{datamodels}. ContextCite applies this to a model's context: it drops random subsets of context
-sources, each kept with probability $\tfrac12$, and fits a linear surrogate to the log-probability of
-the response \citep{contextcite}. Our utility label is ContextCite-style, with an ordinary least-squares
-fit to the loss. Under uniform random subsets, the least-squares coefficients are the Banzhaf values
-\citep{hammer1992,wang2023banzhaf}: each memory's average marginal effect over all contexts. We use these
-attributions as \emph{training targets} for a retriever that must predict them without seeing the answer.
-
-\paragraph{Context engineering and agent harnesses.}
-An agent harness decides what a model sees: which instructions, tools, retrieved documents and past
-steps enter its context. Anthropic's guide to context engineering argues that context has diminishing
-returns as it grows, so each token should earn its place \citep{anthropic2025context}. Meta-Harness
-optimizes harness code end to end, with an agent that proposes new harnesses after reading the code,
-scores and traces of earlier ones \citep{lee2026metaharness}. GEPA evolves prompts by reflecting on
-trajectories in natural language and beats reinforcement learning with far fewer rollouts
-\citep{agrawal2026gepa}. These methods search over the whole harness and score candidates by the task
-outcome. We study one component, the choice of memories, and train it on the model's loss, which is
-cheaper than outcomes and, as Section~\ref{sec:losses} shows, broadly agrees with them.
+Datamodels and ContextCite fit a linear model from which random subset of data or context was used to
+the model's output \citep{datamodels,contextcite}. Our utility label is ContextCite-style, with a
+least-squares fit to the loss; under uniform random subsets its coefficients are the Banzhaf values
+\citep{hammer1992,wang2023banzhaf}. We use these attributions as \emph{training targets} for a retriever
+that must predict them without seeing the answer.
 
 \paragraph{Retrieval for robot policies.}
 Vision-language-action (VLA) policies map an observation and an instruction to
-actions~\citep{brohan2023rt2,kim2024openvla,black2024pi0}. To adapt without fine-tuning, a growing line of
-work conditions robot policies on demonstrations given at test time~\citep{fu2024icrt,vosylius2025instant},
-and retrieval-augmented policies choose what to condition on from a larger
-memory~\citep{sridhar2025regent,ricl,raVLA}. Almost all of them choose by relevance, most often by visual
-similarity. Non-parametric policies retrieve the demonstrations closest to the current observation in a
-self-supervised or pretrained embedding and act from them~\citep{pari2022vinn,dipalo2024dinobot}.
-RICL~\citep{ricl} fine-tunes $\pi_0$-FAST~\citep{pertsch2025fast} to read the four states nearest to the
-current one under DINOv2 embeddings~\citep{oquab2024dinov2} of the top camera image, each with its images
-and action chunk. RA-VLA~\citep{raVLA} learns its retriever, but toward behavioral similarity: segments
-whose actions align under dynamic time warping~\citep{sakoe1978dtw} are pulled together.
-VICTR~\citep{macesanu2026victr} retrieves the chunk at the closest estimated task progress instead of the
-most similar one. Methods that retrieve training data from large offline datasets also rank it by
-similarity, in learned latent spaces~\citep{du2023behavior,lin2024flowretrieval} or by DINOv2 features
-matched with subsequence dynamic time warping~\citep{strap}. Two recent methods score training data by its
-effect on the policy instead, DataMIL~\citep{dass2026datamil} with datamodels fit to an offline loss and
-CUPID~\citep{agia2025cupid} with influence on rollout returns, but both choose what to train on, not what
-to put in context. Relevance is only a proxy. For a frozen RICL policy on LIBERO~\citep{liu2023libero},
-\citet{li2026similar} found that a pool of the five demonstrations with the highest measured utility
-succeeds in 66.4\% of held-out episodes, a pool of the five most similar in 55.7\%, and a random pool of
-five in 55.5\%; in a second LIBERO study of RICL, offline retrieval-quality scores did not reliably track
-success~\citep{liu2026when}. \citeauthor{li2026similar}'s utilities cost 600 rollouts per task, a direct
-search over pools still needs 100 to recover two-thirds of the gain, and either way only that task's
-demonstrations are scored.
-We train a retriever that predicts utility for new queries, from the policy's loss rather than rollouts, and use a controlled testbed to show when and why the loss signal beats relevance.
+actions~\citep{brohan2023rt2,kim2024openvla,black2024pi0}. Retrieval-augmented policies condition on
+demonstrations chosen from a memory~\citep{sridhar2025regent,ricl,raVLA}, and almost all choose them by
+visual or behavioral similarity: RICL~\citep{ricl} reads the four states nearest to the current one
+under DINOv2 embeddings~\citep{oquab2024dinov2}, and RA-VLA~\citep{raVLA} learns a retriever toward
+segments whose actions align. Methods that retrieve training data from offline datasets also rank by
+similarity~\citep{du2023behavior,lin2024flowretrieval,strap}, while DataMIL and
+CUPID~\citep{dass2026datamil,agia2025cupid} score training data by its effect on the policy, but choose
+what to train on, not what to put in context. Relevance is only a proxy: for a frozen RICL policy on
+LIBERO~\citep{liu2023libero}, \citet{li2026similar} found that the five demonstrations with the highest
+measured utility succeed in 66.4\% of held-out episodes, the five most similar in 55.7\%, and five random
+ones in 55.5\%. Their utilities cost 600 rollouts per task and score only that task's demonstrations. We
+train a retriever that predicts utility for new queries from the policy's loss rather than rollouts, and
+use a controlled testbed to show when and why the loss signal beats relevance.
 
 % ===================================================================================
 \section{Testbed}
