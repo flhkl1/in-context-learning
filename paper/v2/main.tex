@@ -80,7 +80,7 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
   system has the needed labels. The needed label does not say which needed memories show the same
   parameter, so its retriever often picks two copies of one.
 \item \textbf{They beat relevance-trained retrievers at every budget from one to five memories}, by
-  23 points at the tightest budget and by 4 points at five memories. The gain comes from relevant
+  23 points with one slot per needed memory and by 4 points at five memories. The gain comes from relevant
   memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
   size therefore depends on how many such memories the pools contain, which we chose: when we vary
   only that number on the same queries, the gain grows from 12 to 34 points.
@@ -394,8 +394,9 @@ every budget except $k{=}1$, where they tie. The needed-trained retriever has la
 system has, yet loses. Section~\ref{sec:mechanism} shows why.
 
 \textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
-gap shrinks as the budget grows, to 4.0 points at $k{=}5$ ([2.6, 6.0]), as we predicted before these
-runs: once the budget holds most relevant memories, choosing among them matters less. The result holds
+gap is 16 to 17 points at one and two slots, largest at $k{=}|\need|$, and then shrinks as the budget
+grows past the number of needed memories, to 4.0 points at $k{=}5$ ([2.6, 6.0]), as we predicted before
+these runs: once the budget holds most relevant memories, choosing among them matters less. The result holds
 for each of the three learners (Appendix~\ref{app:learners}).
 
 \textbf{Similarity is far behind}, close to random (25.9\% against 25.8\%). A needed memory is shown on
@@ -590,8 +591,8 @@ lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix
 \paragraph{What we learned.}
 In our testbed, relevance is the wrong target for filling a small context. A relevant memory can carry
 nothing the model lacks, and a retriever trained on relevance spends slots on it. A retriever trained on
-the model's loss learns to skip such memories without being told which ones they are. At the tightest
-budget this is worth 23 points here. The size of this gap is not a general constant. It depends on how
+the model's loss learns to skip such memories without being told which ones they are. With one slot per
+needed memory this is worth 23 points here. The size of this gap is not a general constant. It depends on how
 many relevant-but-unneeded memories the pools contain, and we chose that when we built the testbed.
 Across our test pools, pooled over the three learners, the gain grows from 9.8 points in pools with none
 of these memories to 42.5 points in pools with four. A controlled version, which changes only that
