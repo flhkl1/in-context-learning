@@ -496,14 +496,11 @@ loss computations per query, utility 128. We return to this in Section~\ref{sec:
 \label{sec:gap}
 
 The loss-trained retrievers are 17.9 points below the best-subset oracle at $k{=}|\need|$ ([13.6,
-22.7]), and 3.0 points below at $k{=}5$. Table~\ref{tab:slots} locates the gap. Both put almost all
-picks on needed memories, but the oracle shows every needed parameter in 99.5\% of queries and the
-utility retriever in 74.8\%. The retriever scores each memory and takes the top $k$, so it can pick two
-copies of one parameter and miss another. On the labels themselves, choosing memories greedily, each
-conditioned on those already chosen, covers every needed parameter in 98.8\% of learner 1's training
-queries, against 81.3\% for the top $k$ by utility. That greedy choice reads the query's answer, so it
-is an upper bound on the labels, not a retriever. A retriever that selects sets rather than single
-memories is the clearest way to close the gap.
+22.7]). Both put almost all picks on needed memories, but the oracle shows every needed parameter in
+99.5\% of queries and the utility retriever in 74.8\% (Table~\ref{tab:slots}). The retriever scores each
+memory alone and takes the top $k$, so it can pick two copies of one parameter and miss another.
+Skipping picks whose skills are already shown closes only 1.5 points (Appendix~\ref{app:robust}), so a
+retriever that selects sets, each memory conditioned on those already chosen, is the clearest next step.
 
 \subsection{The loss must score everything a memory informs}
 \label{sec:losses}
@@ -665,6 +662,7 @@ Each open question has a direct test.
   The test is how much of the 18-point gap to the best-subset oracle it closes.
 \end{itemize}
 
+\label{end:body}
 \small
 \bibliographystyle{plainnat}
 \bibliography{references}
