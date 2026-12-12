@@ -112,8 +112,8 @@ Retrieving the training examples nearest to the test input beats random examples
 nearest-neighbor similarity remains the standard baseline. EPR scores each candidate by the probability
 of the correct output when that candidate alone is in the prompt, and trains a dense retriever on these
 scores \citep{rubin2022}; UDR and LLM-R extend it \citep{li2023udr,wang2024llmr}, and CEIL selects sets
-of examples that trade relevance against diversity \citep{ye2023ceil}. Our single-gain label is EPR's
-score. What we add is a setting where we know which examples each query needs, so we can say why the
+of examples that trade relevance against diversity \citep{ye2023ceil}. Our single-gain label closely follows
+EPR's score, measured as a drop in loss. What we add is a setting where we know which examples each query needs, so we can say why the
 loss signal helps.
 
 \paragraph{Retrievers trained on the model's feedback.}
@@ -151,7 +151,7 @@ use a controlled testbed to show when and why the loss signal beats relevance.
 
 \paragraph{Skills and tasks.}
 A skill $s$ is a string function $f_s(\,\cdot\,;\theta_s)$ with a parameter $\theta_s$. We use eleven
-skills (Table~\ref{tab:skills}). Seven are parametric, and each writes its parameter into its output:
+skills (Appendix Table~\ref{tab:skills}). Seven are parametric, and each writes its parameter into its output:
 append a letter pair, prepend a letter pair, replace every vowel with a letter, insert a letter in the
 middle, repeat the first letter $n$ times, repeat the last letter $n$ times, and wrap the string in a
 letter. Four have no parameter: reverse, sort, atbash and swap-ends. A task is an ordered composition of
@@ -389,8 +389,9 @@ learner answers 14.0\% of test queries without memories and 97.9\% with the best
 $k{=}|\need|$. Unless stated, we compare at $k{=}|\need|$, one slot per needed memory, and give 95\%
 cluster-bootstrap intervals over the 40 test skill combinations.
 
-\textbf{Loss-trained retrievers beat the needed-trained retriever}, by 6.2 points ([3.5, 9.1]), and at
-every budget except $k{=}1$, where they tie. The needed-trained retriever has labels that no deployed
+\textbf{Loss-trained retrievers beat the needed-trained retriever}: utility by 6.2 points ([3.5, 9.1])
+and single gain by 5.3 ([3.4, 7.6]). Utility is ahead at every budget except $k{=}1$, where the two tie;
+single gain is ahead at every budget. The needed-trained retriever has labels that no deployed
 system has, yet loses. Section~\ref{sec:mechanism} shows why.
 
 \textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
@@ -401,8 +402,8 @@ for each of the three learners (Appendix~\ref{app:learners}).
 
 \textbf{Similarity is far behind}, close to random (25.9\% against 25.8\%). A needed memory is shown on
 inputs unrelated to the query's, so similarity has nothing to match. With the learner's own features,
-which our retrievers read, similarity does no better (23.4\%), so the retrievers' advantage comes from
-their training target, not from better features.
+which our retrievers read, similarity does no better (23.4\%), so the retrievers' advantage does not come
+from the features alone.
 
 \textbf{Utility and single gain tie}: 0.9 points apart ([$-1.1$, 3.2]), and within 1.5 points at
 $k=2,3,4$. Single gain is ahead at $k{=}1$ (2.7 points, [1.6, 3.6]). Section~\ref{sec:substitutes}
@@ -443,9 +444,9 @@ retriever puts 17.0\% of its picks on relevant-but-not-needed memories; the loss
 queries, against 74.8\% for utility. The gain should then be largest on tasks that contain a
 parameter-free skill, because only those tasks have relevant memories that are not needed. It is: 32.0
 points ([27.7, 36.6]) on those 604 test queries, against 9.8 points ([7.1, 13.1]) on the other 396
-(Figure~\ref{fig:budget}b). We predicted this split in the design document, before any results; the
-split itself was first computed after the first results, so we report it as a designed control analyzed
-post hoc.
+(Figure~\ref{fig:budget}b shows the same split at each fixed budget). We wrote down this prediction
+in the design document before any results, but first computed the split after the first results, so it
+is not one of the registered comparisons.
 
 \begin{table}[h]
 \centering\small
@@ -467,11 +468,13 @@ similarity & 28.4 & 3.4 & 68.3 & 8.0 \\
 \end{tabular}
 \end{table}
 
-\textbf{The needed-trained retriever picks needed memories as often, but repeats them.} It puts 94.2\% of
-its picks on needed memories, like the utility retriever, yet shows every needed parameter less often
-(70.2\% vs.\ 74.8\%). Its label says a memory is needed, not which parameter it shows, so it often picks
-two memories that show the same parameter. The loss labels split credit between such copies
-(Section~\ref{sec:substitutes}), which pushes the retriever toward one copy of each.
+\textbf{The needed-trained retriever picks needed memories as often, but covers fewer parameters.} It
+puts 94.2\% of its picks on needed memories, like the utility retriever, yet shows every needed
+parameter less often (70.2\% vs.\ 74.8\%). Its label says a memory is needed, not which parameter it
+shows, so it can pick two memories that show the same parameter. The loss labels split credit between
+such copies (Section~\ref{sec:substitutes}), which pushes a retriever toward one copy of each. Most of
+the 6.2-point gap is on tasks without a parameter-free skill (10.2 points, [6.6, 13.1], against 3.6 on
+the others).
 
 \subsection{Why utility does not beat single gain: memories substitute, they do not complement}
 \label{sec:substitutes}
@@ -542,7 +545,7 @@ Trained on all 3{,}000 retriever queries, it improves from 54.7 to 61.5\% at $k{
 
 \textbf{Loss labels are worth several times as many relevance labels.} We trained each retriever on the
 first 100, 200 or 400 of the 600 labeled queries (Appendix Figure~\ref{fig:robust}a). Accuracy rises with the
-number of labels for every target, but the loss-trained retrievers stay about 21--23 points above the
+number of labels for every target, but the loss-trained retrievers stay about 19--26 points above the
 relevance-trained one at every size. A single-gain retriever trained on 200 queries (3{,}400 forward
 passes of the learner to label) beats the relevance-trained retriever trained on 600 by 15.2 points
 ([8.4, 22.6]) and the one trained on all 3{,}000 by 8.4 points ([0.8, 16.5]). With 100 queries it ties the
@@ -639,9 +642,9 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
   final answer only. The memories do carry information for them (they lower the loss on the answer by
   0.5--0.75 nats per token), but the models copy the input or produce unrelated letters
   (Appendix~\ref{app:robust}).
-\item Similarity is uninformative here by design, because memories are shown on unrelated inputs. On
-  robots similarity separates scenes, so a loss-trained retriever would more likely re-rank a similarity
-  shortlist than replace it.
+\item Similarity is uninformative here by design, because memories are shown on unrelated inputs. In
+  robot data, where similarity can tell scenes apart, a loss-trained retriever may work best as a
+  re-ranker of a similarity shortlist rather than a replacement.
 \item The testbed has no complementary memories, so it cannot show when utility beats single gain.
 \item The loss comparison uses one learner and 200 queries.
 \end{itemize}
