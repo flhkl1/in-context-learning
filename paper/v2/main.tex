@@ -545,18 +545,14 @@ queries. Appendix~\ref{app:robust} gives the details.
 \textbf{Relevance does not catch up when given more labels.} Relevance labels cost nothing to make, so
 limiting the relevance-trained retriever to the 600 queries that have loss labels could be unfair to it.
 Trained on all 3{,}000 retriever queries, it improves from 54.7 to 61.5\% at $k{=}|\need|$
-(with three retriever seeds; the five-seed figure in Appendix~\ref{app:learners} is 53.9)
-(Appendix Table~\ref{tab:robust}). The utility retriever, trained on 600, is still 18.9 points ahead
-([12.4, 25.8]), and 5.8 points ahead at $k{=}3$ ([2.5, 9.7]). At $k{=}5$ the two tie ($-0.9$,
-[$-2.3$, 0.4]), as in the main results, where most needed memories fit in the budget anyway.
+(three retriever seeds; Appendix Table~\ref{tab:robust}). The utility retriever, trained on 600, is
+still 18.9 points ahead ([12.4, 25.8]). At $k{=}5$, where most needed memories fit anyway, the two tie.
 
 \textbf{Loss labels are worth several times as many relevance labels.} We trained each retriever on the
-first 100, 200 or 400 of the 600 labeled queries (Appendix Figure~\ref{fig:robust}a). Accuracy rises with the
-number of labels for every target, but the loss-trained retrievers stay about 19--26 points above the
-relevance-trained one at every size. A single-gain retriever trained on 200 queries (3{,}400 forward
-passes of the learner to label) beats the relevance-trained retriever trained on 600 by 15.2 points
-([8.4, 22.6]) and the one trained on all 3{,}000 by 8.4 points ([0.8, 16.5]). With 100 queries it ties the
-relevance-trained retriever trained on 600 (2.0, [$-3.7$, 7.9]).
+first 100, 200 or 400 of the 600 labeled queries (Appendix Figure~\ref{fig:robust}a). The loss-trained
+retrievers stay about 19--26 points above the relevance-trained one at every size. A single-gain
+retriever trained on 200 queries (3{,}400 forward passes of the learner to label) still beats the
+relevance-trained retriever trained on all 3{,}000 by 8.4 points ([0.8, 16.5]).
 
 \textbf{The gain grows with the number of relevant memories the model does not need.} If
 relevant-but-unneeded memories explain the gain (Section~\ref{sec:mechanism}), it should be larger in
