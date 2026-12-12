@@ -310,7 +310,7 @@ order, before the query, and the learner answers greedily.
 \begin{itemize}
 \item \textbf{Similarity}: cosine similarity between the query's and each memory's embedding, from the
   base model. We also report it with the fine-tuned learner's features, the ones our retrievers read.
-\item \textbf{BM25}, on letters and letter bigrams, and \textbf{random}.
+\item \textbf{BM25} \citep{robertson2009bm25}, on letters and letter bigrams, and \textbf{random}.
 \item \textbf{Skill rule}: each memory scores the mean utility, over the training queries, of memories
   that show the same set of task skills. It needs no query context.
 \item \textbf{No memories}.
