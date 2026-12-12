@@ -96,8 +96,8 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
 The same choice sits inside every agent harness: the code around a frozen model that decides what goes
 into its context. Context engineering treats the context as a finite resource, and its goal is the
 smallest set of high-signal tokens that makes the desired outcome likely \citep{anthropic2025context}.
-Harness and prompt optimizers such as Meta-Harness and GEPA search over this code or text using the
-model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
+Automated harness and prompt optimizers such as Meta-Harness and GEPA propose changes to this code or
+text and keep those that improve the model's measured performance \citep{lee2026metaharness,agrawal2026gepa}. Our retriever is a small,
 learned piece of such a harness. Our labels need only a loss, so the recipe carries over to a VLA's own
 loss; Section~\ref{sec:discussion} says what our results imply there.
 
@@ -154,8 +154,9 @@ A skill $s$ is a string function $f_s(\,\cdot\,;\theta_s)$ with a parameter $\th
 skills (Appendix Table~\ref{tab:skills}). Seven are parametric, and each writes its parameter into its output:
 append a letter pair, prepend a letter pair, replace every vowel with a letter, insert a letter in the
 middle, repeat the first letter $n$ times, repeat the last letter $n$ times, and wrap the string in a
-letter. Four have no parameter: reverse, sort, atbash and swap-ends. A task is an ordered composition of
-two or three skills with at least one parametric skill.
+letter. Four have no parameter: reverse, sort, atbash (replace each letter by its mirror in the alphabet, a
+with z, b with y) and swap-ends (swap the first and last letters). A task $t$ is an ordered composition
+of two or three skills with at least one parametric skill, and $f_t$ is the composed function.
 
 \paragraph{Queries.}
 Each query draws its own \emph{world} $w=(\theta_s)_s$, one parameter per skill, uniformly. The query
@@ -229,7 +230,7 @@ $S\subseteq\pool(q)$, the prompt is the memories in random order followed by the
 loss is the mean per-token negative log-likelihood (NLL) of the target $y$ (every intermediate string and
 the answer):
 \begin{equation}
-  L(S) = -\frac{1}{T}\sum_{t=1}^{T}\log p_\psi\big(y_t \mid S,\,q,\,y_{<t}\big).
+  L(S) = -\frac{1}{J}\sum_{j=1}^{J}\log p_\psi\big(y_j \mid S,\,q,\,y_{<j}\big).
   \label{eq:loss}
 \end{equation}
 We fine-tune it with this loss on random contexts: each memory of the pool is kept with probability
@@ -283,10 +284,10 @@ The two labels differ only when memories interact.
 
 \paragraph{Retrievers.}
 The retriever reads the query's task description and the 16 memory texts, never the query's input or
-answer. Its features are the learner's last-layer hidden states, mean-pooled over tokens. A two-layer
-Transformer without positional encodings reads the query and all 16 memories as one set and outputs a
+answer. Its features are the learner's last-layer hidden states, averaged over tokens. A two-layer
+Transformer without positional encodings reads the query and all 16 memories as one unordered set and outputs a
 score $s_i$ per memory \citep{lee2019set}. It is trained to match a target distribution $p$ over the
-pool by minimizing
+pool by minimizing the Kullback--Leibler (KL) divergence
 \begin{equation}
   \mathrm{KL}\big(p\ \big\|\ \operatorname{softmax}(s)\big),
 \end{equation}
@@ -305,7 +306,7 @@ The temperature $\tau$ sets how sharply the loss-based targets favor the top mem
 median within-pool standard deviation of the labels on validation, fixed before testing (utility
 0.011--0.012, single gain 0.023--0.024). We call the utility and
 single-gain retrievers \emph{loss-trained}. At test time a retriever puts its top $k$ memories, in random
-order, before the query, and the learner answers greedily.
+order, before the query, and the learner answers greedily, always taking its most likely next token.
 
 \paragraph{Baselines and references.}
 \begin{itemize}
@@ -516,7 +517,7 @@ subsets with two other losses:
 \item \textbf{0/1 success}: whether the learner's greedy answer is right (64 subsets per query);
 \item \textbf{answer-only NLL}: the NLL of the final answer only, with the correct earlier strings given.
 \end{itemize}
-Full-trace NLL and 0/1 success rank memories similarly: Spearman correlation 0.57 ([0.53, 0.61]) and the
+Full-trace NLL and 0/1 success rank memories similarly: Spearman rank correlation 0.57 ([0.53, 0.61]) and the
 same top memory in 72\% of queries. Under both, relevant-but-not-needed memories score about zero. So the
 result does not hinge on the exact loss.
 
@@ -654,7 +655,8 @@ DataMIL found to be noisy but useful for choosing training data~\citep{dass2026d
 Each open question has a direct test. A testbed variant where a parameter can be read only from two
 memories together would show whether utility beats single gain when memories complement each other, as
 our simulation predicts (Appendix~\ref{app:estimators}). A retrieval-augmented VLA on LIBERO, labeled
-with its own action loss, would show whether the gain over similarity holds in closed loop. A
+with its own action loss, would show whether the gain over similarity holds in closed loop, where the robot acts on its own
+predictions. A
 natural-language benchmark would show it for language models. And a retriever that picks one memory at a
 time, conditioned on those already picked, would show how much of the 18-point gap to the oracle comes
 from scoring memories one at a time.
@@ -941,7 +943,7 @@ Learner & Qwen2.5-0.5B, LoRA $r{=}16$, $\alpha{=}32$, dropout 0.05, on all atten
  & AdamW, lr $2\times10^{-4}$, weight decay 0.01 & default, not tuned (0.01 is PyTorch's AdamW default) \\
  & gradient clipping at norm 1.0; linear warmup over the first 5\% of steps, then linear decay & default, not tuned; guards against large early updates \\
  & 2{,}500 steps & all three learners pass the validation check (Section~\ref{sec:method}); not tuned further \\
- & batch $2\times4$ (2 per pass, 4 accumulated passes; effective 8), bf16 & a micro-batch of 2 avoids running out of memory on the laptop GPU \\
+ & batch $2\times4$ (2 per pass, 4 accumulated passes; effective 8), bf16 (16-bit floating point) & a micro-batch of 2 avoids running out of memory on the laptop GPU \\
  & memories kept with prob.\ $\tfrac12$; 10\% of examples without memories & same contexts as labeling \\
 Labels & $R{=}128$ Bernoulli($\tfrac12$) subsets & recovers simulated complements 99\% of the time (Appendix~\ref{app:estimators}) \\
  & 600 retriever + 300 validation queries & not tuned \\
