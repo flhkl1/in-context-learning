@@ -736,6 +736,12 @@ test it.
 \item We built the skills so that a 0.5B learner can read parameters from memories: each parametric skill
   writes its parameter into its output. Our first skill set needed parameters to be computed, which the
   learner did not learn to do (Appendix~\ref{app:history}).
+\item The learner is trained to read memories, and our results are about such learners. Models that were
+  never fine-tuned on the task cannot do it at all: base Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer
+  0\% of validation queries without memories and also 0\% with the gold-needed memories, scored on the
+  final answer only. The memories do carry information for them (they lower the loss on the answer by
+  0.5--0.75 nats per token), but the models copy the input or produce unrelated letters
+  (Appendix~\ref{app:robust}).
 \item Similarity is uninformative here by design, because memories are shown on unrelated inputs. On
   robots similarity separates scenes, so a loss-trained retriever would more likely re-rank a similarity
   shortlist than replace it.
