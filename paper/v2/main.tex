@@ -543,7 +543,7 @@ Trained on all 3{,}000 retriever queries, it improves from 54.7 to 61.5\% at $k{
 [$-2.3$, 0.4]), as in the main results, where most needed memories fit in the budget anyway.
 
 \textbf{Loss labels are worth several times as many relevance labels.} We trained each retriever on the
-first 100, 200 or 400 of the 600 labeled queries (Figure~\ref{fig:robust}a). Accuracy rises with the
+first 100, 200 or 400 of the 600 labeled queries (Appendix Figure~\ref{fig:robust}a). Accuracy rises with the
 number of labels for every target, but the loss-trained retrievers stay about 21--23 points above the
 relevance-trained one at every size. A single-gain retriever trained on 200 queries (3{,}400 forward
 passes of the learner to label) beats the relevance-trained retriever trained on 600 by 15.2 points
@@ -552,7 +552,7 @@ relevance-trained retriever trained on 600 (2.0, [$-3.7$, 7.9]).
 
 \textbf{The gain grows with the number of relevant memories the model does not need.} Section~\ref{sec:mechanism}
 explains the gain by relevant-but-unneeded memories, so the gain should be larger in pools that hold more
-of them. It is (Figure~\ref{fig:robust}b): pooled over the three learners, the utility retriever's gain at
+of them. It is (Appendix Figure~\ref{fig:robust}b): pooled over the three learners, the utility retriever's gain at
 $k{=}|\need|$ is 9.8 points in pools with none of these memories ([7.1, 13.1], 396 queries), 24.5 with
 one, 32.7 with two, 39.1 with three and 42.5 with four ([37.3, 48.8], 54 queries). The same trend holds
 at $k{=}3$ (6.6 to 25.2) and, more weakly, at $k{=}5$ (1.9 to 6.7). This is a correlation across test
@@ -590,17 +590,6 @@ combinations.}
 \textbf{Labels from one learner work for another learner seed.} Retrievers trained on learner 1's labels
 lose at most 2.6 points when they choose memories for learners 2 and 3 (Appendix~\ref{app:robust}).
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{robustness.pdf}
-\caption{(a) Learner 1, $k{=}|\need|$: test accuracy against the number of labeled training queries;
-dashed line, the relevance-trained retriever with all 3{,}000 retriever queries. (b) Pooled over three
-learners: the utility retriever's gain over the relevance-trained one against the number of
-relevant-but-not-needed memories in the test pool (counts with at least 30 queries). Error bars: 95\%
-cluster-bootstrap intervals over the 40 test skill combinations.}
-\label{fig:robust}
-\vspace{-2mm}
-\end{figure}
 
 % ===================================================================================
 \section{Discussion}
@@ -817,6 +806,18 @@ single gain ($N$) $-$ relevance (600) & +2.0 [$-3.7$, 7.9] & +15.2 [8.4, 22.6] &
 \bottomrule
 \end{tabular}}
 \end{table}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=\linewidth]{robustness.pdf}
+\caption{(a) Learner 1, $k{=}|\need|$: test accuracy against the number of labeled training queries;
+dashed line, the relevance-trained retriever with all 3{,}000 retriever queries. (b) Pooled over three
+learners: the utility retriever's gain over the relevance-trained one against the number of
+relevant-but-not-needed memories in the test pool (counts with at least 30 queries). Error bars: 95\%
+cluster-bootstrap intervals over the 40 test skill combinations.}
+\label{fig:robust}
+\vspace{-2mm}
+\end{figure}
 
 \paragraph{Relevance on 3{,}000 queries.} The relevance-trained retrievers on all 3{,}000 retriever
 queries are the ones from our first comparison (Appendix~\ref{app:history}): same architecture, features,
