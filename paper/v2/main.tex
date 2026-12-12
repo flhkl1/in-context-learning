@@ -274,6 +274,10 @@ learners 1, 2 and 3. Before any retriever is trained, each must pass a check on 
 memories it must reach at least half the uniform-guessing level, and with the needed memories it must
 beat no memories by at least 10 points. All three pass easily: 15--19\% without memories, 97--98\% with
 the needed ones (Appendix~\ref{app:learners}). After that the learner is frozen.
+We fine-tune the learner because a small model does not use these memories otherwise: without
+fine-tuning, Qwen2.5-0.5B and Qwen2.5-1.5B-Instruct answer no validation query correctly, even with the
+gold-needed memories in context (Appendix~\ref{app:robust}). Training a model on many tasks so that it
+learns from examples in its context follows MetaICL~\citep{min2022metaicl}.
 
 \paragraph{How memories interact.}
 How much a memory lowers the loss can depend on which other memories are already in the context. The
