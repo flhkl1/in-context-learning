@@ -246,15 +246,16 @@ gold-needed memories in context (Appendix~\ref{app:robust}). Training a model on
 learns from examples in its context follows MetaICL~\citep{min2022metaicl}.
 
 \paragraph{How memories interact.}
-How much a memory lowers the loss can depend on which other memories are already in the context. The
-\emph{interaction} of memories $i$ and $j$ is the extra drop in loss from showing them together, beyond
-what each gives alone: $\big[L(\varnothing)-L(\{i,j\})\big]-\big[L(\varnothing)-L(\{i\})\big]-\big[L(\varnothing)-L(\{j\})\big]$.
-Game theory calls this the Harsanyi dividend of the pair \citep{harsanyi1963}. For example, suppose the
-query needs the letter pair that the append skill adds, and two memories show it: the append step
-memory and a composite that contains append. Each alone lowers the loss a lot. Adding the second to the
-first adds almost nothing, so their interaction is negative. We call such memories \emph{substitutes}.
-If instead two memories helped only together, each would help little alone and much together, so their
-interaction would be positive. We call those \emph{complements}. A \emph{semivalue} turns these
+How much a memory lowers the loss can depend on which other memories are already in the context. For
+example, suppose the query needs the letter pair that the append skill adds, and two memories show it:
+the append step memory and a composite that contains append. Each alone lowers the loss a lot. Adding
+the second to the first adds almost nothing. We call such memories \emph{substitutes}. If instead two
+memories helped only together, each would help little alone and much together. We call those
+\emph{complements}. The \emph{interaction} of memories $i$ and $j$ measures this: it is the extra drop
+in loss from showing them together, beyond what each gives alone,
+$\big[L(\varnothing)-L(\{i,j\})\big]-\big[L(\varnothing)-L(\{i\})\big]-\big[L(\varnothing)-L(\{j\})\big]$.
+It is negative for substitutes and positive for complements. Game theory calls it the Harsanyi
+dividend of the pair \citep{harsanyi1963}. A \emph{semivalue} turns these
 context-dependent effects into one score per memory. It averages the drop in loss from adding memory $i$
 over sets of other memories, weighted by set size \citep{wang2023banzhaf}. The weighting decides how
 interactions are counted. Single gain, defined below, puts all weight on the empty set, so it counts no
