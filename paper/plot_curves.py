@@ -14,6 +14,7 @@ from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import matplotlib.ticker
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -31,9 +32,12 @@ def smooth(y, w=50):
 
 
 def main():
-    plt.rcParams.update({"font.family": "sans-serif", "font.size": 9, "axes.edgecolor": INK2,
-                         "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2})
-    fig, (a, b, c) = plt.subplots(1, 3, figsize=(12.5, 3.3), gridspec_kw={"wspace": 0.3})
+    # The paper prints this figure at the full text width (5.5 in). Drawing it at 7.6 in with 12-13 pt text
+    # keeps every label at about 9 pt or more once scaled down (scripts check: PDF width / 5.5 in).
+    plt.rcParams.update({"font.family": "sans-serif", "font.size": 12.5, "axes.edgecolor": INK2,
+                         "axes.labelcolor": INK, "xtick.color": INK2, "ytick.color": INK2,
+                         "xtick.labelsize": 12, "ytick.labelsize": 12, "legend.fontsize": 12})
+    fig, (a, b, c) = plt.subplots(1, 3, figsize=(7.6, 3.0), gridspec_kw={"wspace": 0.5})
     vals = []
     for name, path, color in LEARNERS:
         d = json.loads(path.read_text())
@@ -45,19 +49,22 @@ def main():
         vals.append(v)
     a.set_yscale("log")
     a.set(xlabel="training step", ylabel="NLL (nats / token)")
-    a.set_title("(a) Learner loss", loc="left", fontsize=10, color=INK)
+    a.set_title("(a) Learner", loc="left", fontsize=13, color=INK)
     a.plot([], [], color=INK2, lw=1.2, label="training (50-step mean)")
     a.plot([], [], color=INK2, lw=0, marker="o", ms=5, label="validation")
-    a.legend(frameon=False, fontsize=8)
+    a.legend(frameon=False, loc="upper left", bbox_to_anchor=(-0.3, -0.22), ncol=2, handlelength=1.2,
+             columnspacing=0.8, handletextpad=0.4)
 
     steps = [r["step"] for r in vals[0]]
     for key, label, color in [("val_nll_none", "no memories", INK2), ("val_nll_oracle", "needed memories", "#257de0")]:
         m = np.mean([[r[key] for r in v] for v in vals], axis=0)
         b.plot(steps, m, color=color, lw=2, marker="o", ms=5, mec="white", mew=1, label=label)
     b.set_yscale("log")
-    b.set(xlabel="training step", ylabel="validation NLL (nats / token)")
-    b.set_title("(b) Learner, validation", loc="left", fontsize=10, color=INK)
-    b.legend(frameon=False, fontsize=8)
+    b.set(xlabel="training step", ylabel="NLL (nats / token)")
+    b.set_title("(b) Validation", loc="left", fontsize=13, color=INK)
+    # Direct labels instead of a legend: there is no free corner in this panel.
+    b.text(steps[-1], 0.26, "no memories", ha="right", va="bottom", color=INK)
+    b.text(steps[0], 0.004, "needed\nmemories", ha="left", va="center", color=INK)
 
     for target, label, color in TARGETS:
         curves = [json.loads(f.read_text())["curve"] for f in sorted(EXP.glob(f"learner*/retriever_{target}_s*_curve.json"))]
@@ -65,14 +72,17 @@ def main():
         va = np.mean([[r["val_kl"] for r in cv] for cv in curves], axis=0)
         ep = np.arange(1, len(tr) + 1)
         c.plot(ep, tr, color=color, lw=1.2, ls=(0, (3, 2)))
-        c.plot(ep, va, color=color, lw=2, label=f"{label} ({len(curves)} runs)")
+        c.plot(ep, va, color=color, lw=2, label=label)
     c.set_yscale("log")
     c.set(xlabel="epoch", ylabel="KL to target")
-    c.set_title("(c) Retrievers", loc="left", fontsize=10, color=INK)
+    c.set_title("(c) Retrievers", loc="left", fontsize=13, color=INK)
     c.plot([], [], color=INK2, lw=1.2, ls=(0, (3, 2)), label="training")
     c.plot([], [], color=INK2, lw=2, label="validation")
-    c.legend(frameon=False, fontsize=8, loc="center left", bbox_to_anchor=(1.0, 0.5))
+    c.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.15, -0.22), ncol=2, handlelength=1.2,
+             columnspacing=0.8, handletextpad=0.4)
+    a.set_xticks([0, 1000, 2000]); b.set_xticks([0, 1000, 2000]); c.set_xticks([0, 50, 100])
     for ax in (a, b, c):
+        ax.yaxis.set_major_formatter(matplotlib.ticker.FuncFormatter(lambda v, _: f"{v:g}"))
         ax.grid(axis="y", color=GRID, lw=0.8)
         ax.spines[["top", "right"]].set_visible(False)
     out = ROOT / "paper/figures/curves"

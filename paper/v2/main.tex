@@ -381,7 +381,9 @@ steps) and validation loss on random contexts, for the three learner seeds. (b) 
 memories and with the needed step memories, mean over the three learners. (c) Retriever KL to its target
 on training (dashed) and validation (solid) queries, mean over 11 runs per target (5 retriever seeds for
 learner 1, 3 each for learners 2 and 3). Targets have different entropies, so compare curves within a
-target, not across targets. Printed by \texttt{paper/plot\_curves.py}.}
+target, not across targets. The vertical axes are logarithmic because the losses span three orders of
+magnitude (from about 1.3 to 0.001 nats per token); on a linear axis the late-training gap in (b), 0.087
+against 0.001, would be invisible. Printed by \texttt{paper/plot\_curves.py}.}
 \label{fig:curves}
 \vspace{-2mm}
 \end{figure}
