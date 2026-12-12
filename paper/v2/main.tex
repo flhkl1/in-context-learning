@@ -77,8 +77,8 @@ label differs: two loss-based labels, relevance, and the ground-truth needed mem
 \begin{itemize}
 \item \textbf{Loss-trained retrievers beat a retriever trained on the ground-truth needed memories.}
   With one slot per needed memory they answer 80\% of held-out queries against 74\%, although no deployed
-  system has the needed labels. The needed label does not say which needed memories show the same
-  parameter, so its retriever often picks two copies of one.
+  system has the needed labels. Making the needed label aware of memories that show the same parameter
+  does not close this gap.
 \item \textbf{They beat relevance-trained retrievers at every budget from one to five memories}, by
   23 points with one slot per needed memory and by 4 points at five memories. The gain comes from relevant
   memories the model does not need: the relevance-trained retriever spends one slot in six on them. Its
@@ -394,7 +394,7 @@ cluster-bootstrap intervals over the 40 test skill combinations.
 \textbf{Loss-trained retrievers beat the needed-trained retriever}: utility by 6.2 points ([3.5, 9.1])
 and single gain by 5.3 ([3.4, 7.6]). Utility is ahead at every budget except $k{=}1$, where the two tie;
 single gain is ahead at every budget. The needed-trained retriever has labels that no deployed
-system has, yet loses. Section~\ref{sec:mechanism} shows why.
+system has, yet loses. Section~\ref{sec:mechanism} looks at where the difference comes from.
 
 \textbf{They beat the relevance-trained retriever at every budget}, by 23.2 points ([18.1, 28.7]). The
 gap is 16 to 17 points at one and two slots, largest at $k{=}|\need|$, and then shrinks as the budget
