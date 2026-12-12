@@ -9,12 +9,12 @@ The reviews (scores 4, 5, 5, 5, 4) agree the experiments are careful. The main c
 ## Experiments
 
 1. **Controlled test of relevant-but-unneeded memories (Jack, M5, tonight, ~5 h).** Same test queries; pools rebuilt with 0, 1, 2, 3, 4 relevant-but-unneeded memories; the existing trained retrievers, no new labels. This turns Fig. 4b from a correlation into an experiment.
-2. **A learner from another model family (Yuan, Colab Pro, tonight → Sat).** Instructions below.
+2. **A learner from another model family (running on Jack's Colab Pro since Fri 20:00, L4, SmolLM2-1.7B).** Yuan: no action needed; the instructions below are kept in case the run has to be restarted on another account.
 3. **Duplicate-aware needed baseline (Jack, M5, after 1, <1 h).** The needed label splits credit between memories that show the same parameter (R4's point that the uniform needed label is an unfair comparison).
 
 **Not run; go to Limitations / Future work, one sentence each on how to test them:** complementary memories, LIBERO / a retrieval-augmented VLA, a natural-language in-context-learning benchmark, sequential retrieval.
 
-## Yuan: non-Qwen learner
+## Non-Qwen learner (fallback instructions)
 
 Same pipeline as learners 1–3, with SmolLM2 (Llama architecture, not gated, no access request needed) in place of Qwen2.5-0.5B. `paper/colab_seed.sh` now takes `MODEL` and `NAME`.
 - **Use an A100 or L4 runtime** if Colab offers one: run `SmolLM2-1.7B`. A 0.5B learner took ~10 h on a T4, so a 1.7B one will not finish on a T4 in time. **If only a T4 is offered, use `SmolLM2-360M` instead** (set `MODEL=HuggingFaceTB/SmolLM2-360M NAME=smollm2_360m`).
