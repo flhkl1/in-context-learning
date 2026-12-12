@@ -111,7 +111,7 @@ from those examples is not always what the prompt's author intends \citep{min202
 Retrieving the training examples nearest to the test input beats random examples \citep{liu2022}, and
 nearest-neighbor similarity remains the standard baseline. EPR scores each candidate by the probability
 of the correct output when that candidate alone is in the prompt, and trains a dense retriever on these
-scores \citep{rubin2022}; UDR and LLM-R extend it \citep{li2023udr,wang2024llmr}, and CEIL selects sets
+scores \citep{rubin2022}. UDR and LLM-R extend it \citep{li2023udr,wang2024llmr}. CEIL selects sets
 of examples that trade relevance against diversity \citep{ye2023ceil}. Our single-gain label closely follows
 EPR's score, measured as a drop in loss. What we add is a setting where we know which examples each query needs, so we can say why the
 loss signal helps.
