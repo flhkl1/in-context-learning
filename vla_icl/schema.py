@@ -8,7 +8,8 @@ Cached demo store (written by vla_icl/data.py, read by everything else): one HDF
       proprio  float32 [T, PROPRIO_DIM]         ee_pos(3) ee_ori(3) gripper_states(2)
       actions  float32 [T, ACTION_DIM]          raw LIBERO actions in [-1, 1]
       attrs:   task_name, language, suite, task_index (int, within suite), demo_index (int)
-Steps are aligned: feats[t], proprio[t] are observed before actions[t] is taken.
+Alignment: LIBERO's create_dataset.py replays actions and records obs after each step, so obs[t] may lag actions[t]
+by one 20 Hz step (first 5 sim steps dropped). Check with `python -m vla_icl.rollout --replay-demo` before training.
 """
 from dataclasses import dataclass
 import numpy as np
@@ -56,5 +57,5 @@ class Context:
 #   policy.reset(context: Context, language: str) -> None   # called once per episode
 #   policy.act(feats [N_VIEWS, D] np.float16, proprio [PROPRIO_DIM]) -> actions [CHUNK, ACTION_DIM] np.float32
 # Retriever interface (vla_icl/retrievers.py):
-#   retriever.retrieve(query: Demo-like first observation (feats [N_VIEWS,D], proprio), language: str,
-#                      pool: list[Demo], k: int) -> Context
+#   retriever.retrieve(query_feats [N_VIEWS,D], query_proprio [PROPRIO_DIM], language: str,
+#                      pool: list[Demo], k: int, exclude=()) -> Context
