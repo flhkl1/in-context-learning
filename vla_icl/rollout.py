@@ -154,7 +154,13 @@ class LiberoBackend:
         return self.suite(suite).n_tasks
 
     def init_states(self, suite, task_id):
-        return np.asarray(self.suite(suite).get_task_init_states(task_id))
+        # LIBERO's get_task_init_states calls torch.load with the PyTorch>=2.6 default weights_only=True,
+        # which rejects its numpy init files. They ship with the official LIBERO repo, so load them directly.
+        import torch
+        from libero.libero import get_libero_path
+        t = self.suite(suite).get_task(task_id)
+        path = os.path.join(get_libero_path("init_states"), t.problem_folder, t.init_states_file)
+        return np.asarray(torch.load(path, weights_only=False))
 
     def env_args(self, suite, task_id):
         from libero.libero import get_libero_path
