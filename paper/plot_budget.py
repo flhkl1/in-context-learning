@@ -24,7 +24,7 @@ ROOT = Path(__file__).resolve().parent.parent
 TEST = {q["id"]: q for q in read_jsonl(ROOT / "data/visible_steps/test.jsonl")}
 KS = ["1", "2", "3", "4", "5"]
 SERIES = [("utility", "utility (ours)", "#257de0", "o"), ("single", "single gain", "#f47230", "s"),
-          ("relevant", "relevance", "#00b894", "^"), ("similarity", "similarity", "#f2a600", "D")]
+          ("needed", "needed-trained", "#b0397f", "v"), ("relevant", "relevance", "#00b894", "^"), ("similarity", "similarity", "#f2a600", "D")]
 INK, INK2, GRID = "#1f1f1f", "#6b6b6b", "#e6e6e6"
 
 
@@ -75,7 +75,7 @@ def main():
     for j, (name, label, color, marker) in enumerate(SERIES):
         pts = [(int(k), *boot(acc[k][name])) for k in ks if name in acc[k]]
         x, m, lo, hi = map(np.array, zip(*pts))
-        x = x + (j - 1.5) * 0.07  # dodge so overlapping intervals stay readable
+        x = x + (j - (len(SERIES) - 1) / 2) * 0.07  # dodge so overlapping intervals stay readable
         a.vlines(x, lo, hi, color=color, lw=1.3, zorder=2)
         a.plot(x, m, color=color, lw=2, marker=marker, ms=6, mec="white", mew=1.2, label=label, zorder=3)
         ends.append([m[-1], label])
