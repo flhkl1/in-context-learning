@@ -17,6 +17,12 @@ RICLBlend (REGENT 2412.04759, RICL 2508.02062)
   clipped to [0, 1]. By default that percentile is computed from the context at reset (leave-one-demo-out);
   pass d_scale (e.g. from distance_scale(training demos)) to fix it once, as REGENT does per environment.
   The gripper dimension is blended like the others, so it can take values between -1 and 1.
+  Why scale d at all: raw DINOv2 ViT-S/14 features have norms in the tens, so with lam = 10 an unscaled
+  l2 distance would give w = exp(-10 d) ~ 0 for every state and the blend would never copy. After the
+  scaling, d = 1 means "as far as a typical nearest state in another demo, or farther" (w = 4.5e-5), and
+  the neighbour gets half the weight at d = 0.07, i.e. only when the robot is almost exactly on a demo state.
+  We use the context-based scale (the default) in rollouts: the retrieved demos are the episode's
+  retrieval set, which is what REGENT computes the scale from.
 """
 from __future__ import annotations
 
@@ -164,6 +170,11 @@ class RICLBlend:
         self.policy.reset(context, language)
         self.index = _AgentviewIndex(context.demos, self.stride, self.chunk)
         self.d_scale = self.fixed_scale or distance_scale(context.demos, self.percentile, self.stride)
+
+    def set_step(self, t: int) -> None:
+        """Passed on to the wrapped policy (rollout.py calls it before each act())."""
+        if hasattr(self.policy, "set_step"):
+            self.policy.set_step(t)
 
     def weight(self, distance: float) -> float:
         return float(np.exp(-self.lam * min(distance / self.d_scale, 1.0)))

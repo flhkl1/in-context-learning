@@ -9,7 +9,14 @@ and optionally
 Counterfactual episodes are logged with retriever="oracle" and condition="counterfactual", and are
 paired with the same arm's matched oracle episodes.
 
-An "arm" is one (policy, retriever, k, condition). BC rows use retriever="none", k=0.
+Names. Rows from rollout.py carry `arm` (bc, knn, blend, interleaved, xattn, perceiver, the trained ones
+with an "_adh" twin; noop for the hold-still policy), `retriever` (none, random, dino, oracle,
+loss_banzhaf, loss_single) and `init`. `policy` and `retriever_id` keep the raw names (checkpoint, class
+or file) for provenance. Older rows (the first pilot) have only raw names, e.g. policy="KNNCopy",
+retriever="OracleRetriever", init_index=3; normalize_row maps them to the names above, and
+load_episodes and analyze apply it to every row.
+
+An "arm" is one (policy arm, retriever, k, condition). BC rows use retriever="none", k=0.
 A "cell" is one (suite, task, init): every arm is run from the same cells, so arms can be paired.
 
 Statistics. Success is first averaged within a cell (over training seeds and any repeats), then over
@@ -37,6 +44,81 @@ import numpy as np
 REQUIRED = ("suite", "task", "init", "seed", "k", "policy", "retriever", "success")
 
 
+# ---------------------------------------------------------------- names
+
+# policy.py mechanism -> arm name. "compressed" is the Perceiver-latent mechanism.
+MECHANISM_ARM = {"none": "bc", "interleaved": "interleaved", "xattn": "xattn", "compressed": "perceiver"}
+RETRIEVERS = ("none", "random", "dino", "oracle", "loss_banzhaf", "loss_single")
+# raw names written by older rollouts (class names) and the rollout CLI's own names
+RETRIEVER_ALIASES = {"RandomRetriever": "random", "SimilarityRetriever": "dino", "similarity": "dino",
+                     "OracleRetriever": "oracle"}
+POLICY_ALIASES = {"KNNCopy": "knn", "RICLBlend": "blend", "NoopPolicy": "noop", "none": "noop"}
+
+
+def policy_arm(mechanism: str, adherence_lambda: float = 0.0, blend: bool = False) -> str:
+    """Arm name of a trained checkpoint (optionally wrapped by the RICL blend). Adherence only exists for
+    context mechanisms, so BC never gets "_adh"."""
+    base = "blend" if blend else MECHANISM_ARM.get(mechanism, mechanism)
+    adh = adherence_lambda > 0 and (blend or mechanism != "none")
+    return f"{base}_adh" if adh else base
+
+
+def _arm_from_run(name: str) -> str | None:
+    """Arm from a run folder such as 'xattn_adh_s0' or 'compressed_s1'; None if not of that form."""
+    parts = name.split("_")
+    if len(parts) > 1 and parts[-1].startswith("s") and parts[-1][1:].isdigit():
+        parts = parts[:-1]
+    adh = parts[-1] == "adh"
+    mech = "_".join(parts[:-1] if adh else parts)
+    if mech not in MECHANISM_ARM:
+        return None
+    return policy_arm(mech, 1.0 if adh else 0.0)
+
+
+def policy_label(policy: str) -> str:
+    """Arm name from a row's raw `policy` field: an arm name already, a class name ('KNNCopy'), a checkpoint
+    name ('xattn_adh_s0/best.pt'), or a blend over one ('blend10:interleaved_s0/best.pt'). Unknown: unchanged."""
+    if policy in POLICY_ALIASES:
+        return POLICY_ALIASES[policy]
+    if policy.startswith("blend") and ":" in policy:
+        inner = _arm_from_run(policy.split(":", 1)[1].split("/")[0])
+        return "blend_adh" if inner and inner.endswith("_adh") else "blend"
+    if "/" in policy:
+        return _arm_from_run(policy.split("/")[0]) or policy
+    return policy
+
+
+def retriever_label(retriever: str) -> str:
+    """Analysis name from a raw retriever name. Loss-trained retrievers logged as 'loss_trained:<file>' are
+    named from the file (banzhaf -> loss_banzhaf, gain or single -> loss_single). Unknown: unchanged."""
+    if retriever in RETRIEVER_ALIASES:
+        return RETRIEVER_ALIASES[retriever]
+    if retriever.startswith("loss_trained:"):
+        f = retriever.split(":", 1)[1].lower()
+        if "banzhaf" in f:
+            return "loss_banzhaf"
+        if "gain" in f or "single" in f:
+            return "loss_single"
+    return retriever
+
+
+def normalize_row(r: dict) -> dict:
+    """A copy of the row with `arm`, `retriever`, `condition` and `init` in the analysis vocabulary.
+    Rows that already have them are returned unchanged in content."""
+    r = dict(r)
+    if "arm" not in r and "policy" in r:
+        r["arm"] = policy_label(r["policy"])
+    if "retriever" in r:
+        raw = r["retriever"]
+        r["retriever"] = retriever_label(raw)
+        if raw != r["retriever"]:
+            r.setdefault("retriever_id", raw)
+    r.setdefault("condition", "matched")
+    if "init" not in r and "init_index" in r:
+        r["init"] = r["init_index"]
+    return r
+
+
 # ---------------------------------------------------------------- loading
 
 def load_episodes(paths) -> list[dict]:
@@ -45,7 +127,7 @@ def load_episodes(paths) -> list[dict]:
         with open(p) as f:
             for line in f:
                 if line.strip():
-                    rows.append(json.loads(line))
+                    rows.append(normalize_row(json.loads(line)))
     check_rows(rows)
     return rows
 
@@ -58,7 +140,8 @@ def check_rows(rows: list[dict]) -> None:
 
 
 def arm_of(r: dict) -> tuple:
-    return (r["policy"], r["retriever"], int(r["k"]), r.get("condition", "matched"))
+    arm = r.get("arm") or policy_label(r["policy"])
+    return (arm, retriever_label(r["retriever"]), int(r["k"]), r.get("condition", "matched"))
 
 
 def arm_name(arm: tuple) -> str:
@@ -73,7 +156,7 @@ def cell_table(rows: list[dict], metric: str = "success") -> dict:
     for r in rows:
         if r.get(metric) is None:
             continue
-        acc[arm_of(r)][(r["suite"], r["task"])][int(r["init"])].append(float(r[metric]))
+        acc[arm_of(r)][(r["suite"], r["task"])][int(r["init"] if "init" in r else r["init_index"])].append(float(r[metric]))
     return {a: {t: {i: float(np.mean(v)) for i, v in inits.items()} for t, inits in tasks.items()}
             for a, tasks in acc.items()}
 
@@ -241,7 +324,8 @@ def success_table(rows: list[dict], metric: str = "success", n_boot: int = 2000,
     for r in rows:
         if r.get(metric) is not None:
             n_eps[arm_of(r)] += 1
-            seeds[arm_of(r)].add(r["seed"])
+            # rollout rows log the env seed as `seed` and the policy's training seed as `train_seed`
+            seeds[arm_of(r)].add(r["train_seed"] if r.get("train_seed") is not None else r["seed"])
     out = []
     for arm in sorted(cells):
         e = arm_rate(cells, arm, n_boot, seed, level)
@@ -260,6 +344,7 @@ def per_task_table(rows: list[dict], metric: str = "success") -> dict:
 
 def analyze(rows: list[dict], mechanism: str, k: int = 3, n_boot: int = 2000, seed: int = 0,
             level: str = "task") -> dict:
+    rows = [normalize_row(r) for r in rows]
     check_rows(rows)
     cells = cell_table(rows)
     out = dict(

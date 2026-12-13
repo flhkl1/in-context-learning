@@ -614,6 +614,7 @@ class ICLPolicy(nn.Module):
         ck = torch.load(path, map_location=map_location, weights_only=False)
         model = cls(PolicyConfig.from_dict(ck["policy_config"]))
         model.load_state_dict(ck["model"])
+        model.train_args = ck.get("train_args", {})     # rollout.py logs the training seed from here
         return model
 
 

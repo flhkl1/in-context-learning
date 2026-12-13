@@ -46,6 +46,13 @@ for R in similarity random oracle $ROOT/runs/retriever_banzhaf_s0.pt $ROOT/runs/
 done
 $PY -m vla_icl.rollout --policy knn --retriever similarity --k 3 --pool $POOL --episodes 25 --init-start 10 \
     --out $ROOT/results/rollouts.jsonl
+#    REGENT/RICL blend: the checkpoint's chunk mixed with the nearest context step's chunk, weight exp(-10 d)
+#    (d = agentview DINOv2 distance scaled by the context's own nearest-state distances; vla_icl/knn.py).
+$PY -m vla_icl.rollout --policy blend --ckpt $ROOT/runs/interleaved_s0/best.pt --blend-lambda 10 \
+    --retriever similarity --k 3 --pool $POOL --episodes 25 --init-start 10 --out $ROOT/results/rollouts.jsonl
+#    Each row names its arm as analysis.py does: arm = bc | knn | blend | interleaved | xattn | perceiver
+#    (+ "_adh" when the checkpoint was trained with --adherence-lambda > 0), retriever = none | random | dino |
+#    oracle | loss_banzhaf | loss_single, condition = matched. Older rows with class names are mapped on load.
 #    LIBERO-10 readout: --suite libero_10 --pool $ROOT/features/libero_10.h5 --pool-all-demos (all 10 tasks)
 ```
 

@@ -2,7 +2,12 @@
 
     python -m vla_icl.rollout --policy ckpt --ckpt CKPT --retriever NAME --k 3 --pool data/features/libero_90.h5 \
         --episodes 25 --init-start 10 --out results/x.jsonl
+    python -m vla_icl.rollout --policy blend --ckpt CKPT --retriever similarity --k 3 --pool ... # REGENT/RICL blend
     python -m vla_icl.rollout --replay-demo --suite libero_10 --task-ids 0 1 --demos 0 1   # env/dataset alignment check
+
+Rows name the arm and retriever in vla_icl.analysis's vocabulary (`arm`, `retriever`, `condition`, `init`);
+`policy` (checkpoint or class) and `retriever_id` (class or file) keep the raw names, and with `seed`, `k` and
+`condition` they are the resume key.
 
 Protocol, matching the LIBERO and openpi eval scripts:
   * init states: benchmark.get_task_init_states(task_id), episode e uses init state (init_start + e) % n_init.
@@ -44,6 +49,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from vla_icl.analysis import policy_arm, policy_label, retriever_label
 from vla_icl.schema import ACTION_DIM, CHUNK, MAX_STEPS, SPLIT_SUITE, TEST_TASKS, Context
 
 NUM_STEPS_WAIT = 10
@@ -218,7 +224,9 @@ def _name(obj, default="none"):
 
 
 def _row_key(r):
-    return (r["suite"], r["task_id"], r["episode"], r["seed"], r["k"], r["policy"], r["retriever"])
+    # rows written before `retriever_id` existed kept the raw retriever name in `retriever`
+    return (r["suite"], r["task_id"], r["episode"], r["seed"], r["k"], r["policy"],
+            r.get("retriever_id", r["retriever"]), r.get("condition", "matched"))
 
 
 def read_done(out_jsonl):
@@ -260,7 +268,7 @@ def _act_batch(policies, feats, proprio):
 def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task, k, seed, out_jsonl,
              video_dir=None, n_envs=8, *, replan=CHUNK, ensemble=None, encode_fn=None, backend=None,
              num_steps_wait=NUM_STEPS_WAIT, max_steps=None, videos_per_task=2, policy_name=None,
-             retriever_name=None, verbose=True, init_start=0):
+             retriever_name=None, verbose=True, init_start=0, arm=None, condition="matched", train_seed=None):
     """Run episodes_per_task closed-loop episodes on each task, appending one JSONL row per episode.
 
     policy_factory() -> a fresh policy (schema interface). One instance per env slot, so per-episode state in
@@ -270,12 +278,18 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
       A retriever whose retrieve() takes task_name (OracleRetriever) is given the true task name.
     encode_fn(images uint8 [B,V,H,W,3]) -> float16 [B,V,D]; default data.FrozenEncoder via make_encode_fn.
     backend: LiberoBackend-like (task, init_states, make_vec_env); default LiberoBackend().
+    arm: analysis name of the policy (bc, knn, blend, xattn_adh, ...); default from the policy's `arm`
+      attribute or its name (analysis.policy_label). The retriever's analysis name comes from its `label`
+      attribute or analysis.retriever_label(its name). condition and train_seed are logged as given.
     Returns the list of rows written in this call. Episodes already in out_jsonl are skipped.
     """
     backend = backend or LiberoBackend()
     encode_fn = encode_fn or default_encode_fn()
     max_steps = max_steps or MAX_STEPS[suite]
-    pname, rname = policy_name or _name(policy_factory()), retriever_name or _name(retriever)
+    probe = policy_factory()
+    pname, rname = policy_name or _name(probe), retriever_name or _name(retriever)
+    arm = arm or getattr(probe, "arm", None) or policy_label(pname)
+    rlabel = getattr(retriever, "label", None) or retriever_label(rname)
     if k > 0:
         assert retriever is not None, "k > 0 needs a retriever"
     done_keys = read_done(out_jsonl)
@@ -303,7 +317,8 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
         task_name, language = backend.task(suite, task_id)
         ret_kw = {"task_name": task_name} if ret_kw_task else {}
         inits = backend.init_states(suite, task_id)
-        todo = [e for e in range(episodes_per_task) if (suite, task_id, e, seed, k, pname, rname) not in done_keys]
+        todo = [e for e in range(episodes_per_task)
+                if (suite, task_id, e, seed, k, pname, rname, condition) not in done_keys]
         if not todo:
             continue
         venv = backend.make_vec_env(suite, task_id, min(n_envs, len(todo)))
@@ -374,9 +389,10 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
                 success = bool(d) and in_policy
                 if in_policy and (success or s.ex.t >= max_steps):
                     row = {"suite": suite, "task": task_name, "task_id": task_id, "episode": s.episode,
-                           "init_index": s.init_index, "seed": seed, "env_seed": s.env_seed, "k": k,
-                           "retrieved": s.keys, "success": success, "steps": s.ex.t,
-                           "wall_s": round(time.time() - s.t0, 3), "policy": pname, "retriever": rname,
+                           "init": s.init_index, "init_index": s.init_index, "seed": seed, "env_seed": s.env_seed,
+                           "k": k, "retrieved": s.keys, "success": success, "steps": s.ex.t,
+                           "wall_s": round(time.time() - s.t0, 3), "arm": arm, "retriever": rlabel,
+                           "condition": condition, "policy": pname, "retriever_id": rname, "train_seed": train_seed,
                            "replan": replan, "ensemble": ensemble, "n_envs": venv.n}
                     rows.append(row)
                     if out_jsonl:
@@ -494,6 +510,8 @@ def build_retriever(name, seed=0):
     model, meta = R.load_retriever(name)
     r = R.LossTrainedRetriever(model, M=meta.get("M", 16), n_similar=meta.get("n_similar", 8), seed=seed)
     r.name = "loss_trained:" + os.path.basename(name)
+    # the label field the retriever was trained on: u = Banzhaf values, gain = single-demo gain
+    r.label = {"u": "loss_banzhaf", "gain": "loss_single"}.get(meta.get("field"), retriever_label(r.name))
     return r
 
 
@@ -512,8 +530,10 @@ def ckpt_name(path):
 def main(argv=None, backend=None, encode_fn=None):
     """CLI. backend / encode_fn can be injected (tests); by default LIBERO and the store's frozen encoder."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("--policy", choices=["ckpt", "knn", "none"], default="none")
-    p.add_argument("--ckpt", help="policy checkpoint (--policy ckpt)")
+    p.add_argument("--policy", choices=["ckpt", "knn", "blend", "none"], default="none",
+                   help="blend: the REGENT/RICL blend of the nearest context step's chunk and --ckpt's chunk")
+    p.add_argument("--ckpt", help="policy checkpoint (--policy ckpt or blend)")
+    p.add_argument("--blend-lambda", type=float, default=10.0, help="--policy blend: w = exp(-lambda d)")
     p.add_argument("--retriever", default="none", help="none | random | similarity | oracle | path to a trained .pt")
     p.add_argument("--pool", help="feature store .h5 holding the demos to retrieve from (schema layout)")
     p.add_argument("--pool-same-suite", action="store_true", help="keep only pool demos of --suite")
@@ -549,15 +569,28 @@ def main(argv=None, backend=None, encode_fn=None):
         return
 
     pool = load_pool(a.pool, a.suite if a.pool_same_suite else None, not a.pool_all_demos) if a.pool else []
+    train_seed = None
     if a.policy == "none":
         base = NoopPolicy()
-    elif a.policy == "ckpt":
+        factory, pname, arm = lambda: copy.copy(base), _name(base), "noop"
+    elif a.policy in ("ckpt", "blend"):
         from vla_icl.policy import ICLPolicy
         base = ICLPolicy.from_checkpoint(a.ckpt).to(a.device).eval()
+        train_seed = base.train_args.get("seed")
+        arm = policy_arm(base.cfg.mechanism, base.cfg.adherence_lambda, blend=a.policy == "blend")
+        if a.policy == "ckpt":
+            factory, pname = lambda: copy.copy(base), ckpt_name(a.ckpt)
+        else:
+            from vla_icl.knn import RICLBlend
+            assert a.k > 0, "the blend copies from retrieved demos: give --k > 0"
+            # one wrapper per slot, each around its own shallow copy of the policy (per-episode state lives there)
+            factory = lambda: RICLBlend(copy.copy(base), lam=a.blend_lambda)
+            pname = f"blend{a.blend_lambda:g}:{ckpt_name(a.ckpt)}"
     else:
         from vla_icl.knn import KNNCopy
         assert a.k > 0, "the knn policy copies from retrieved demos: give --k > 0"
         base = KNNCopy(k=a.knn_k)
+        factory, pname, arm = lambda: copy.copy(base), _name(base), "knn"
     retriever = build_retriever(a.retriever, a.seed)
     if encode_fn is None:
         if a.policy == "none" and a.k == 0:
@@ -567,10 +600,9 @@ def main(argv=None, backend=None, encode_fn=None):
             name, size = _store_meta(a.pool) if a.pool else ("dinov2_vits14", 224)
             encode_fn = make_encode_fn(FrozenEncoder(name, device=a.device, image_size=size))
     replan = a.replan or (1 if a.ensemble is not None else CHUNK)
-    return evaluate(lambda: copy.copy(base), retriever, pool, a.suite, task_ids, a.episodes, a.k, a.seed, a.out,
+    return evaluate(factory, retriever, pool, a.suite, task_ids, a.episodes, a.k, a.seed, a.out,
                     video_dir=a.video_dir, n_envs=a.n_envs, replan=replan, ensemble=a.ensemble, encode_fn=encode_fn,
-                    backend=backend, init_start=a.init_start,
-                    policy_name=_name(base) if a.policy != "ckpt" else ckpt_name(a.ckpt))
+                    backend=backend, init_start=a.init_start, policy_name=pname, arm=arm, train_seed=train_seed)
 
 
 if __name__ == "__main__":

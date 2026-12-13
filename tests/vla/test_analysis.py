@@ -119,3 +119,52 @@ def test_small_sample_factor():
     assert A.t_quantile(9) == pytest.approx(2.262, abs=5e-3)
     assert A.small_sample_factor(20) == pytest.approx(np.sqrt(20 / 19) * 2.093 / 1.96, abs=1e-3)
     assert A.small_sample_factor(1000) == pytest.approx(1.0, abs=0.01)
+
+
+# ---------------------------------------------------------------- names
+
+def test_policy_arm_names():
+    assert A.policy_arm("none") == "bc" and A.policy_arm("none", 0.1) == "bc"     # BC has no adherence twin
+    assert A.policy_arm("compressed") == "perceiver" and A.policy_arm("compressed", 0.1) == "perceiver_adh"
+    assert A.policy_arm("xattn", 0.1, blend=True) == "blend_adh" and A.policy_arm("interleaved", blend=True) == "blend"
+    names = {A.policy_arm(m, lam) for m in A.MECHANISM_ARM for lam in (0, 0.1) if m != "none"}
+    assert names | {"bc", "knn", "blend", "blend_adh"} == set(A.MECHANISMS) | {f"{t}_adh" for t in A.TRAINED} | {"bc"}
+
+
+@pytest.mark.parametrize("raw,arm", [
+    ("KNNCopy", "knn"), ("RICLBlend", "blend"), ("none", "noop"), ("knn", "knn"), ("xattn_adh", "xattn_adh"),
+    ("none_s0/best.pt", "bc"), ("compressed_adh_s0/best.pt", "perceiver_adh"), ("interleaved_s1/last.pt", "interleaved"),
+    ("blend10:interleaved_s0/best.pt", "blend"), ("blend10:xattn_adh_s0/best.pt", "blend_adh"),
+    ("somewhere/odd.pt", "somewhere/odd.pt")])
+def test_policy_label(raw, arm):
+    assert A.policy_label(raw) == arm
+
+
+@pytest.mark.parametrize("raw,name", [
+    ("OracleRetriever", "oracle"), ("SimilarityRetriever", "dino"), ("RandomRetriever", "random"), ("none", "none"),
+    ("similarity", "dino"), ("dino", "dino"), ("loss_trained:retriever_banzhaf_s0.pt", "loss_banzhaf"),
+    ("loss_trained:retriever_gain_s0.pt", "loss_single"), ("loss_banzhaf", "loss_banzhaf")])
+def test_retriever_label(raw, name):
+    assert A.retriever_label(raw) == name
+
+
+def test_legacy_pilot_rows_join_new_rows(tmp_path):
+    """Rows of the first pilot (raw class names, init_index, no condition) land in the same arm and cell as
+    rows written now, and the raw retriever name is kept as retriever_id."""
+    legacy = dict(suite="libero_90", task="t0", task_id=2, episode=0, init_index=3, seed=7, k=3,
+                  policy="KNNCopy", retriever="OracleRetriever", success=True)
+    new = dict(suite="libero_90", task="t0", task_id=2, episode=1, init=3, init_index=3, seed=7, k=3,
+               arm="knn", retriever="oracle", condition="matched", policy="KNNCopy", retriever_id="OracleRetriever",
+               train_seed=None, success=False)
+    n = A.normalize_row(legacy)
+    assert (n["arm"], n["retriever"], n["condition"], n["init"], n["retriever_id"]) == \
+        ("knn", "oracle", "matched", 3, "OracleRetriever")
+    assert A.normalize_row(new) == new
+    p = tmp_path / "rows.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in (legacy, new)) + "\n")
+    rows = A.load_episodes(str(p))
+    cells = A.cell_table(rows)
+    assert cells == {("knn", "oracle", 3, "matched"): {("libero_90", "t0"): {3: 0.5}}}
+    assert A.cell_table([legacy, new]) == cells                     # arm_of also reads raw rows
+    res = A.analyze([legacy, new], mechanism="xattn", n_boot=50)
+    assert res["table"][0]["arm"] == "knn/oracle/k=3" and res["table"][0]["n_episodes"] == 2

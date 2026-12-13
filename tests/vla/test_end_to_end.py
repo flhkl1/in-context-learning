@@ -11,7 +11,7 @@ import torch
 from test_data import StubEncoder, write_raw_task
 from test_rollout import FakeBackend
 
-from vla_icl import data, retrievers, rollout
+from vla_icl import analysis, data, retrievers, rollout
 from vla_icl.data import LIBERO_TASK_MAP, build_feature_store, in_library, load_store, store_path
 from vla_icl.policy import MECHANISMS, ICLPolicy
 from vla_icl.schema import ACTION_DIM, CHUNK, SPLIT_SUITE, TEST_TASKS, TRAIN_TASKS, VAL_TASKS
@@ -105,11 +105,22 @@ def test_pipeline(root):
     test_name = LIBERO_TASK_MAP[SPLIT_SUITE][TEST_ID]
     common = ["--pool", store_path(str(root), SPLIT_SUITE), "--task-ids", str(TEST_ID), "--episodes", "2",
               "--n-envs", "2", "--device", "cpu", "--out", out]
-    arms = [(["--policy", "ckpt", "--ckpt", c], name) for name, c in ckpts.items()] + [(["--policy", "knn"], "knn")]
+    # a copy of the xattn checkpoint that claims adherence training and training seed 1 (only the names are tested)
+    ck = torch.load(ckpts["xattn"], map_location="cpu", weights_only=False)
+    ck["policy_config"]["adherence_lambda"], ck["train_args"]["seed"] = 0.1, 1
+    os.makedirs(root / "runs" / "xattn_adh_s1")
+    ckpts_adh = str(root / "runs" / "xattn_adh_s1" / "last.pt")
+    torch.save(ck, ckpts_adh)
+    arms = [(["--policy", "ckpt", "--ckpt", c], name, analysis.MECHANISM_ARM[name]) for name, c in ckpts.items()]
+    arms += [(["--policy", "knn"], "knn", "knn"),
+             (["--policy", "blend", "--ckpt", ckpts["interleaved"]], "blend", "blend"),
+             (["--policy", "blend", "--ckpt", ckpts_adh, "--blend-lambda", "5"], "blend", "blend_adh"),
+             (["--policy", "ckpt", "--ckpt", ckpts_adh], "xattn_adh", "xattn_adh")]
+    ret_names = {"none": "none", "random": "random", "similarity": "dino", "oracle": "oracle", ret_path: "loss_banzhaf"}
     n = 0
-    for pol, name in arms:
+    for pol, name, arm in arms:
         for ret in ("none", "random", "similarity", "oracle", ret_path):
-            if ret == "none" and name == "knn":
+            if ret == "none" and name in ("knn", "blend"):
                 continue
             k = "0" if ret == "none" else "2"
             got = rollout.main(pol + ["--retriever", ret, "--k", k] + common,
@@ -120,13 +131,19 @@ def test_pipeline(root):
                 assert set(row["retrieved"]) <= library
                 if ret == "oracle":
                     assert all(f"/{test_name}/" in key for key in row["retrieved"])
-                if name != "knn":
+                if name in MECHANISMS:
                     assert row["policy"] == f"{name}/last.pt"
+                assert (row["arm"], row["retriever"], row["condition"]) == (arm, ret_names[ret], "matched")
+                assert row["train_seed"] == (None if name == "knn" else 1 if "adh" in arm else 0)
+                assert analysis.policy_label(row["policy"]) == arm    # the raw name maps back to the arm
             # the fake env decides success from its init state (5 or 30 policy steps), whatever the policy does
             assert [(x["success"], x["steps"]) for x in sorted(got, key=lambda x: x["episode"])] == [(True, 5), (True, 30)]
             n += 2
     rows = [json.loads(l) for l in open(out)]
     assert len(rows) == n and len({rollout._row_key(r) for r in rows}) == n    # no key collisions across arms
+    loaded = analysis.load_episodes(out)                                       # analysis reads the rows as written
+    assert {analysis.arm_of(r)[0] for r in loaded} == {a for _, _, a in arms}
+    assert analysis.cell_table(loaded)[("blend", "oracle", 2, "matched")]
 
 
 @pytest.mark.parametrize("window", [None, 5])

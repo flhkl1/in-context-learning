@@ -262,4 +262,69 @@ def test_real_knn_policy_and_random_retriever(tmp_path):
                     str(tmp_path / "k.jsonl"), n_envs=2, encode_fn=encode, backend=FakeBackend((-1, 12)),
                     max_steps=20, verbose=False)
     assert len(rows) == 6 and all(len(r["retrieved"]) == 2 and r["policy"] == "KNNCopy" for r in rows)
-    assert all(r["retriever"] == "RandomRetriever" for r in rows)
+    assert all(r["retriever"] == "random" and r["retriever_id"] == "RandomRetriever" and r["arm"] == "knn"
+               for r in rows)
+
+
+# ----------------------------------------------------------------------------------------------- RICL blend
+def _demos(n=3, T=30, seed=0):
+    from vla_icl.schema import Demo
+    rng = np.random.default_rng(seed)
+    return [Demo("libero_90", "t", "l", 0, i, (10 * rng.normal(size=(T, N_VIEWS, D))).astype(np.float16),
+                 rng.normal(size=(T, PROPRIO_DIM)).astype(np.float32),
+                 rng.uniform(-1, 1, (T, ACTION_DIM)).astype(np.float32)) for i in range(n)]
+
+
+class ConstPolicy:
+    def __init__(self, value=0.5):
+        self.value, self.steps = value, []
+
+    def reset(self, context, language):
+        pass
+
+    def set_step(self, t):
+        self.steps.append(t)
+
+    def act(self, feats, proprio):
+        return np.full((CHUNK, ACTION_DIM), self.value, np.float32)
+
+
+def test_blend_copies_the_neighbour_on_a_demo_state():
+    from vla_icl.knn import RICLBlend, next_chunk
+    demos = _demos()
+    b = RICLBlend(ConstPolicy())
+    b.reset(Context(demos=demos, keys=[]), "")
+    d, t = demos[1], 12
+    out = b.act(d.feats[t], d.proprio[t])                     # query = a context step: d = 0, w = 1
+    assert b.last_weight == 1.0
+    assert np.allclose(out, next_chunk(d.actions, t))
+
+
+def test_blend_returns_the_policy_far_from_the_demos():
+    from vla_icl.knn import RICLBlend
+    demos = _demos()
+    far = np.full((N_VIEWS, D), 1e3, np.float32)
+    b = RICLBlend(ConstPolicy(0.5))                          # lambda = 10: d clipped to 1, w = exp(-10)
+    b.reset(Context(demos=demos, keys=[]), "")
+    out = b.act(far, np.zeros(PROPRIO_DIM))
+    assert np.isclose(b.last_weight, np.exp(-10.0)) and np.allclose(out, 0.5, atol=1e-3)
+    b = RICLBlend(ConstPolicy(0.5), lam=100.0)               # w -> 0: exactly the policy
+    b.reset(Context(demos=demos, keys=[]), "")
+    assert np.allclose(b.act(far, np.zeros(PROPRIO_DIM)), 0.5)
+
+
+def test_blend_weight_in_between_and_set_step():
+    from vla_icl.knn import RICLBlend, next_chunk
+    demos = _demos()
+    inner = ConstPolicy(0.0)
+    b = RICLBlend(inner, d_scale=1e6)                        # fixed scale: w = exp(-10 d / 1e6)
+    b.reset(Context(demos=demos, keys=[]), "")
+    d, t = demos[0], 5
+    q = d.feats[t].astype(np.float32).copy()
+    q[0, 0] += 3e4                                           # d = 3e4 -> w = exp(-0.3), if still the nearest
+    b.set_step(4)
+    out = b.act(q, d.proprio[t])
+    w = b.last_weight
+    assert 0 < w < 1 and inner.steps == [4]
+    _, a_nn = b.index.nearest(q[0])
+    assert np.allclose(out, w * a_nn)                        # the policy's chunk is 0 here
