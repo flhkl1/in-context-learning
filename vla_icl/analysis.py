@@ -31,6 +31,7 @@ counts within-task noise twice. Two-sided bootstrap p-values feed a Holm correct
 
 Usage:
     python -m vla_icl.analysis runs/episodes/*.jsonl --mechanism xattn --k 3 --out summary.json
+    python -m vla_icl.analysis pilot --val pilot_val.jsonl --seen pilot_seen.jsonl --offline offline_val.jsonl
 """
 from __future__ import annotations
 
@@ -358,6 +359,157 @@ def analyze(rows: list[dict], mechanism: str, k: int = 3, n_boot: int = 2000, se
     return out
 
 
+# ---------------------------------------------------------------- pilot (stage 1) gates and selection
+
+CHECKPOINT_ARMS = ("interleaved", "xattn", "perceiver")   # trained context arms with their own checkpoint
+
+
+def adherence_twin(arm: str) -> str:
+    return arm[:-4] if arm.endswith("_adh") else f"{arm}_adh"
+
+
+def _rate_and_counts(rows: list[dict]) -> dict:
+    """{arm tuple: (task-weighted success rate, successes, episodes, tasks)}."""
+    cells = cell_table(rows)
+    n, s = defaultdict(int), defaultdict(int)
+    for r in rows:
+        n[arm_of(r)] += 1
+        s[arm_of(r)] += int(bool(r["success"]))
+    out = {}
+    for arm, tasks in cells.items():
+        rate = float(np.mean([np.mean(list(inits.values())) for inits in tasks.values()]))
+        out[arm] = (rate, s[arm], n[arm], len(tasks))
+    return out
+
+
+def offline_loss_table(rows: list[dict], k: int = 3) -> dict:
+    """{(arm, retriever): task-weighted mean offline loss} from vla_icl.offline rows (retriever none: k = 0)."""
+    acc = defaultdict(lambda: defaultdict(list))
+    for r in rows:
+        ret = retriever_label(r["retriever"])
+        if int(r["k"]) != (0 if ret == "none" else k):
+            continue
+        acc[(r["arm"], ret)][r["task_id"]].append(float(r["loss"]))
+    return {a: float(np.mean([np.mean(v) for v in tasks.values()])) for a, tasks in acc.items()}
+
+
+def pilot_summary(val_rows: list[dict], seen_rows: list[dict] = (), offline_rows: list[dict] = (), k: int = 3,
+                  floor: float = 0.15, seen_gate: float = 0.50, tie: float = 0.02, carry: float = 0.10,
+                  max_trained: int = 4, candidates=None, seen_arm: str = "interleaved",
+                  loss_retriever: str = "dino") -> dict:
+    """The registered stage-1 decisions (docs/vla_analysis_plan.md, "Pilot gates"), from pilot rows.
+
+    table: success per (arm, retriever, k) on the validation tasks, matched condition, with counts.
+    Floor gate: the best context arm (any arm but bc / noop) with oracle demos at k reaches `floor`, and
+      `seen_arm` with oracle demos reaches `seen_gate` on the seen (training) tasks (Amendment 1).
+    Selection: among the trained arms (`candidates`; default every interleaved / xattn / perceiver / blend arm,
+      with or without "_adh", present with dino at k), the highest success with dino demos at k. Arms within `tie`
+      of the best are tied; the tie goes to the lowest offline validation loss with `loss_retriever` context at k
+      (an arm without offline rows, e.g. blend, ranks after those with one), then to higher success, then name.
+    Carry: the selected arm, its adherence twin, then other trained arms within `carry` of the selected arm by
+      success (highest first), at most `max_trained` trained arms in all; BC and kNN are always carried.
+    Rates are task-weighted (mean over a task's init states, then over tasks), as everywhere in this module.
+    """
+    val = [r for r in (normalize_row(x) for x in val_rows) if r["condition"] == "matched"]
+    seen = [r for r in (normalize_row(x) for x in seen_rows) if r["condition"] == "matched"]
+    stats = _rate_and_counts(val)
+    table = [dict(arm=a[0], retriever=a[1], k=a[2], rate=v[0], successes=v[1], episodes=v[2], tasks=v[3])
+             for a, v in sorted(stats.items(), key=lambda kv: (kv[0][0], kv[0][1]))]
+    losses = offline_loss_table([dict(r) for r in offline_rows], k)
+
+    oracle = {a[0]: v[0] for a, v in stats.items() if a[1] == "oracle" and a[2] == k and a[0] not in ("bc", "noop")}
+    best_oracle = max(oracle.items(), key=lambda kv: kv[1]) if oracle else (None, float("nan"))
+    seen_stats = _rate_and_counts(seen)
+    seen_v = seen_stats.get((seen_arm, "oracle", k, "matched"))
+    floor_ok = bool(oracle) and best_oracle[1] >= floor
+    seen_ok = seen_v is not None and seen_v[0] >= seen_gate
+
+    dino = {a[0]: v[0] for a, v in stats.items() if a[1] == "dino" and a[2] == k}
+    if candidates is None:
+        bases = CHECKPOINT_ARMS + ("blend",)
+        candidates = [a for a in dino if a in bases or (a.endswith("_adh") and a[:-4] in bases)]
+    cand = {a: dino[a] for a in candidates if a in dino}
+    selected, tied = None, []
+    if cand:
+        top = max(cand.values())
+        tied = sorted(a for a, v in cand.items() if v >= top - tie - 1e-12)
+        loss_of = lambda a: losses.get((a, loss_retriever), float("inf"))
+        selected = min(tied, key=lambda a: (loss_of(a), -cand[a], a))
+    carried = []
+    if selected is not None:
+        carried = [selected]
+        twin = adherence_twin(selected)
+        if twin in cand:
+            carried.append(twin)
+        for a in sorted(cand, key=lambda a: (-cand[a], a)):
+            if len(carried) >= max_trained:
+                break
+            if a not in carried and cand[a] >= cand[selected] - carry - 1e-12:
+                carried.append(a)
+    return dict(
+        k=k, table=table, offline_loss={f"{a}/{r}": v for (a, r), v in sorted(losses.items())},
+        floor_gate=dict(passed=floor_ok and seen_ok, threshold=floor, best_oracle_arm=best_oracle[0],
+                        best_oracle_rate=best_oracle[1], oracle_ok=floor_ok, seen_arm=seen_arm,
+                        seen_rate=None if seen_v is None else seen_v[0],
+                        seen_counts=None if seen_v is None else [seen_v[1], seen_v[2]],
+                        seen_threshold=seen_gate, seen_ok=seen_ok),
+        selection=dict(selected=selected, tied=tied, dino_rates=cand,
+                       losses={a: losses.get((a, loss_retriever)) for a in cand}),
+        carry=dict(trained=carried, always=["bc", "knn"],
+                   twin_missing=selected is not None and adherence_twin(selected) not in cand),
+    )
+
+
+def print_pilot_summary(s: dict) -> None:
+    print("| arm | retriever | k | success % | successes / episodes | tasks |\n|---|---|---|---|---|---|")
+    for r in s["table"]:
+        print(f"| {r['arm']} | {r['retriever']} | {r['k']} | {_fmt(r['rate'])} | {r['successes']} / {r['episodes']} "
+              f"| {r['tasks']} |")
+    if s["offline_loss"]:
+        print("\noffline val loss (task-weighted):")
+        for name, v in s["offline_loss"].items():
+            print(f"  {name}: {v:.4f}")
+    f = s["floor_gate"]
+    seen = "missing" if f["seen_rate"] is None else f"{_fmt(f['seen_rate'])}% ({f['seen_counts'][0]}/{f['seen_counts'][1]})"
+    best = "none" if f["best_oracle_arm"] is None else f"{f['best_oracle_arm']} {_fmt(f['best_oracle_rate'])}%"
+    print(f"\nfloor gate: {'PASS' if f['passed'] else 'FAIL'}")
+    print(f"  best context arm with oracle k={s['k']}: {best} (needs >= {100 * f['threshold']:.0f}%): "
+          f"{'ok' if f['oracle_ok'] else 'fail'}")
+    print(f"  seen tasks, {f['seen_arm']} with oracle: {seen} (needs >= {100 * f['seen_threshold']:.0f}%): "
+          f"{'ok' if f['seen_ok'] else 'fail'}")
+    sel = s["selection"]
+    print(f"\nselection (dino k={s['k']}): {sel['selected']}; tied within 2 points: {sel['tied']}")
+    for a, v in sorted(sel["dino_rates"].items(), key=lambda kv: -kv[1]):
+        loss = sel["losses"].get(a)
+        print(f"  {a}: {_fmt(v)}%  offline loss {'n/a' if loss is None else f'{loss:.4f}'}")
+    c = s["carry"]
+    print(f"carry: {c['always'] + c['trained']}" + ("  (adherence twin of the selected arm not in the pilot)"
+                                                  if c["twin_missing"] else ""))
+
+
+def pilot_main(argv=None):
+    ap = argparse.ArgumentParser(description="Stage-1 pilot summary: gates, selection and carry rule.")
+    ap.add_argument("--val", nargs="+", required=True, help="pilot JSONL on the validation tasks")
+    ap.add_argument("--seen", nargs="*", default=[], help="seen-task sanity-check JSONL")
+    ap.add_argument("--offline", nargs="*", default=[], help="vla_icl.offline JSONL")
+    ap.add_argument("--k", type=int, default=3)
+    ap.add_argument("--out", help="write the summary as JSON")
+    a = ap.parse_args(argv)
+
+    def read(paths):
+        rows = []
+        for p in paths:
+            with open(p) as f:
+                rows += [json.loads(l) for l in f if l.strip()]
+        return rows
+    s = pilot_summary(read(a.val), read(a.seen), read(a.offline), k=a.k)
+    print_pilot_summary(s)
+    if a.out:
+        with open(a.out, "w") as f:
+            json.dump(s, f, indent=1)
+    return s
+
+
 def _fmt(x):
     return f"{100 * x:5.1f}"
 
@@ -374,6 +526,10 @@ def print_report(res: dict) -> None:
 
 
 def main(argv=None):
+    import sys
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] == "pilot":            # python -m vla_icl.analysis pilot --val ... --seen ... --offline ...
+        return pilot_main(argv[1:])
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("paths", nargs="+")
     ap.add_argument("--mechanism", required=True, help="trained arm picked by the pilot rule, e.g. xattn_adh")

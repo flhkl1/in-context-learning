@@ -212,6 +212,36 @@ def derive_libero90_split(seed=0):
     return tuple(train), tuple(sorted(val)), tuple(sorted(test))
 
 
+def _scene_mates(task, train=TRAIN_TASKS):
+    """Training tasks (libero_90 indices, sorted) in the same scene as `task`."""
+    names = LIBERO_TASK_MAP[SPLIT_SUITE]
+    return sorted(i for i in train if scene_of(names[i]) == scene_of(names[task]))
+
+
+def _draw_mates(tasks, seed):
+    rng = np.random.default_rng(seed)
+    out = {}
+    for a in sorted(tasks):
+        mates = _scene_mates(a)
+        if not mates:
+            raise ValueError(f"task {a} has no training task in its scene")
+        out[a] = int(mates[rng.integers(len(mates))])
+    return out
+
+
+def derive_counterfactual_map(tasks=TEST_TASKS, seed=0):
+    """{test task A: scene-mate training task B} for the counterfactual-demo test (schema.COUNTERFACTUAL_TASKS):
+    one default_rng(seed), tasks in increasing order, B uniform over the sorted training tasks of A's scene."""
+    return _draw_mates(tasks, seed)
+
+
+def derive_seen_tasks(seed=0):
+    """Training tasks for the seen-task sanity check (schema.SEEN_TASKS): one per validation task's scene, drawn
+    as in derive_counterfactual_map. The 10 validation tasks lie in 10 distinct scenes."""
+    m = _draw_mates(VAL_TASKS, seed)
+    return tuple(m[v] for v in sorted(VAL_TASKS))
+
+
 def in_library(d):
     """Retrieval library of the registered protocol: every demo of a training task, plus demos POOL_DEMOS of
     validation and test tasks. Demos 20-49 of validation/test tasks are never retrievable."""

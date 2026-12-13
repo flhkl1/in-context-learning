@@ -4,6 +4,8 @@
         --episodes 25 --init-start 10 --out results/x.jsonl
     python -m vla_icl.rollout --policy blend --ckpt CKPT --retriever similarity --k 3 --pool ... # REGENT/RICL blend
     python -m vla_icl.rollout --replay-demo --suite libero_10 --task-ids 0 1 --demos 0 1   # env/dataset alignment check
+    python -m vla_icl.rollout --policy ckpt --ckpt CKPT --retriever oracle --k 3 --condition counterfactual \
+        --episodes 10 --init-start 10 --pool ... --out ...      # A's env, demos of scene-mate B; logs `follow`
 
 Rows name the arm and retriever in vla_icl.analysis's vocabulary (`arm`, `retriever`, `condition`, `init`);
 `policy` (checkpoint or class) and `retriever_id` (class or file) keep the raw names, and with `seed`, `k` and
@@ -102,12 +104,13 @@ class SerialVecEnv:
         return env.set_init_state(init_state)
 
     def step(self, actions, ids):
-        obs, dones = [], []
+        obs, dones, infos = [], [], []
         for a, i in zip(actions, ids):
-            o, _, d, _ = self.envs[i].step(np.asarray(a))
+            o, _, d, info = self.envs[i].step(np.asarray(a))
             obs.append(o)
             dones.append(bool(d))
-        return obs, dones
+            infos.append(info or {})
+        return obs, dones, infos
 
     def close(self):
         for e in self.envs:
@@ -115,13 +118,51 @@ class SerialVecEnv:
                 e.close()
 
 
-class LiberoVecEnv:
-    """Slot API over libero.libero.envs.SubprocVectorEnv (one worker process per slot)."""
+class GoalProbeEnv:
+    """Wraps one env and, after every step, checks another task's goal predicates in it (counterfactual test).
+    info["follow"] is True when every predicate of `goal` holds now, or None when the goal names an object that
+    is not in this env (then it cannot be checked). `goal` is a BDDL goal_state list such as
+    [["on", "akita_black_bowl_1", "plate_1"], ["open", "wooden_cabinet_1_top_region"]], evaluated with the
+    env's own BDDL predicate code, the same code LIBERO's _check_success uses for the env's own goal.
+    Everything else is passed through to the wrapped env."""
 
-    def __init__(self, env_args: dict, n: int):
-        from libero.libero.envs import DummyVectorEnv, OffScreenRenderEnv, SubprocVectorEnv
+    def __init__(self, env, goal):
+        self._env = env
+        self._dom = getattr(env, "env", env)        # OffScreenRenderEnv keeps the BDDL domain env in .env
+        names = {n for pred in goal for n in pred[1:]}
+        self._goal = list(goal) if names <= set(self._dom.object_states_dict) else None
+
+    def goal_holds(self):
+        if self._goal is None:
+            return None
+        return all(bool(self._dom._eval_predicate(pred)) for pred in self._goal)
+
+    def step(self, action):
+        obs, rew, done, info = self._env.step(action)
+        info = dict(info or {})
+        info["follow"] = self.goal_holds()
+        return obs, rew, done, info
+
+    def __getattr__(self, name):
+        if name.startswith("__") or name in ("_env", "_dom", "_goal"):
+            raise AttributeError(name)
+        return getattr(self._env, name)
+
+
+def _make_libero_env(env_args, follow_goal=None):
+    from libero.libero.envs import OffScreenRenderEnv
+    env = OffScreenRenderEnv(**env_args)
+    return env if follow_goal is None else GoalProbeEnv(env, follow_goal)
+
+
+class LiberoVecEnv:
+    """Slot API over libero.libero.envs.SubprocVectorEnv (one worker process per slot). With follow_goal, every
+    env is a GoalProbeEnv and step() infos carry "follow"."""
+
+    def __init__(self, env_args: dict, n: int, follow_goal=None):
+        from libero.libero.envs import DummyVectorEnv, SubprocVectorEnv
         cls = SubprocVectorEnv if n > 1 else DummyVectorEnv
-        self.venv = cls([lambda: OffScreenRenderEnv(**env_args) for _ in range(n)])
+        self.venv = cls([lambda: _make_libero_env(env_args, follow_goal) for _ in range(n)])
         self.n = n
 
     def start(self, i, init_state, seed):
@@ -130,8 +171,8 @@ class LiberoVecEnv:
         return self.venv.set_init_state(init_state[None], id=[i])[0]
 
     def step(self, actions, ids):
-        obs, _, done, _ = self.venv.step(np.asarray(actions), id=list(ids))
-        return list(obs), [bool(d) for d in done]
+        obs, _, done, info = self.venv.step(np.asarray(actions), id=list(ids))
+        return list(obs), [bool(d) for d in done], [dict(x) if x else {} for x in info]
 
     def close(self):
         self.venv.close()
@@ -174,8 +215,15 @@ class LiberoBackend:
         return {"bddl_file_name": os.path.join(get_libero_path("bddl_files"), t.problem_folder, t.bddl_file),
                 "camera_heights": self.resolution, "camera_widths": self.resolution}
 
-    def make_vec_env(self, suite, task_id, n):
-        return LiberoVecEnv(self.env_args(suite, task_id), n)
+    def goal_state(self, suite, task_id):
+        """The task's BDDL goal predicates, as LIBERO's env parses them (parsed_problem["goal_state"])."""
+        from libero.libero.envs import bddl_utils
+        return bddl_utils.robosuite_parse_problem(self.env_args(suite, task_id)["bddl_file_name"])["goal_state"]
+
+    def make_vec_env(self, suite, task_id, n, follow_task=None):
+        """follow_task: another task of the suite whose goal is checked in this task's envs (info["follow"])."""
+        goal = None if follow_task is None else self.goal_state(suite, follow_task)
+        return LiberoVecEnv(self.env_args(suite, task_id), n, goal)
 
 
 # ----------------------------------------------------------------------------------------------- action chunks
@@ -255,6 +303,7 @@ class _Slot:
     keys: list = field(default_factory=list)
     started: bool = False
     frames: list | None = None
+    follow: bool | None = None     # counterfactual: the context task's goal held at some policy step
 
 
 def _act_batch(policies, feats, proprio):
@@ -268,7 +317,8 @@ def _act_batch(policies, feats, proprio):
 def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task, k, seed, out_jsonl,
              video_dir=None, n_envs=8, *, replan=CHUNK, ensemble=None, encode_fn=None, backend=None,
              num_steps_wait=NUM_STEPS_WAIT, max_steps=None, videos_per_task=2, policy_name=None,
-             retriever_name=None, verbose=True, init_start=0, arm=None, condition="matched", train_seed=None):
+             retriever_name=None, verbose=True, init_start=0, arm=None, condition="matched", train_seed=None,
+             context_tasks=None):
     """Run episodes_per_task closed-loop episodes on each task, appending one JSONL row per episode.
 
     policy_factory() -> a fresh policy (schema interface). One instance per env slot, so per-episode state in
@@ -281,6 +331,11 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
     arm: analysis name of the policy (bc, knn, blend, xattn_adh, ...); default from the policy's `arm`
       attribute or its name (analysis.policy_label). The retriever's analysis name comes from its `label`
       attribute or analysis.retriever_label(its name). condition and train_seed are logged as given.
+    context_tasks: {task_id A: task_id B} for the counterfactual test. On task A the retriever (it must take
+      task_name, i.e. the oracle) is given B's task name, so the context holds B's demos, while the env is A's.
+      The backend's make_vec_env(suite, A, n, follow_task=B) must return envs whose step info carries "follow"
+      (B's goal holds now, or None if B's goal names objects not in A's scene). Rows get context_task(_id) and
+      follow = True if B's goal held at any policy step, False if never, None if it cannot be checked.
     Returns the list of rows written in this call. Episodes already in out_jsonl are skipped.
     """
     backend = backend or LiberoBackend()
@@ -313,15 +368,24 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
 
     rows, timing = [], {"env": 0.0, "encode": 0.0, "policy": 0.0, "retrieve": 0.0}
     t_start = time.time()
+    if context_tasks is not None:
+        assert ret_kw_task and k > 0, "context_tasks needs a retriever that takes task_name (oracle) and k > 0"
     for task_id in task_ids:
         task_name, language = backend.task(suite, task_id)
         ret_kw = {"task_name": task_name} if ret_kw_task else {}
+        ctx_id = ctx_name = None
+        if context_tasks is not None:
+            ctx_id = context_tasks[task_id]
+            ctx_name = backend.task(suite, ctx_id)[0]
+            ret_kw = {"task_name": ctx_name}
         inits = backend.init_states(suite, task_id)
         todo = [e for e in range(episodes_per_task)
                 if (suite, task_id, e, seed, k, pname, rname, condition) not in done_keys]
         if not todo:
             continue
-        venv = backend.make_vec_env(suite, task_id, min(n_envs, len(todo)))
+        n_slots = min(n_envs, len(todo))
+        venv = (backend.make_vec_env(suite, task_id, n_slots) if ctx_id is None
+                else backend.make_vec_env(suite, task_id, n_slots, follow_task=ctx_id))
         queue, slots, n_videos = deque(todo), [None] * venv.n, 0
 
         def start(i):
@@ -378,15 +442,19 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
                     actions[i] = slots[i].ex.next_action()
             ids = sorted(actions)
             t = time.time()
-            obs, dones = venv.step(np.stack([actions[i] for i in ids]), ids)
+            out = venv.step(np.stack([actions[i] for i in ids]), ids)
+            obs, dones = out[0], out[1]
+            infos = out[2] if len(out) > 2 else [{}] * len(ids)
             timing["env"] += time.time() - t
-            for i, o, d in zip(ids, obs, dones):
+            for i, o, d, info in zip(ids, obs, dones, infos):
                 s = slots[i]
                 s.obs = o
                 if s.frames is not None:
                     s.frames.append(np.ascontiguousarray(o[IMAGE_KEYS[0]][::-1, ::-1]))   # upright for viewing
                 in_policy = s.started and s.settle >= num_steps_wait
                 success = bool(d) and in_policy
+                if in_policy and ctx_id is not None and info.get("follow") is not None:
+                    s.follow = bool(s.follow) or bool(info["follow"])
                 if in_policy and (success or s.ex.t >= max_steps):
                     row = {"suite": suite, "task": task_name, "task_id": task_id, "episode": s.episode,
                            "init": s.init_index, "init_index": s.init_index, "seed": seed, "env_seed": s.env_seed,
@@ -394,6 +462,8 @@ def evaluate(policy_factory, retriever, pool, suite, task_ids, episodes_per_task
                            "wall_s": round(time.time() - s.t0, 3), "arm": arm, "retriever": rlabel,
                            "condition": condition, "policy": pname, "retriever_id": rname, "train_seed": train_seed,
                            "replan": replan, "ensemble": ensemble, "n_envs": venv.n}
+                    if ctx_id is not None:
+                        row.update(context_task=ctx_name, context_task_id=ctx_id, follow=s.follow)
                     rows.append(row)
                     if out_jsonl:
                         with open(out_jsonl, "a") as f:
@@ -546,6 +616,9 @@ def main(argv=None, backend=None, encode_fn=None):
     p.add_argument("--episodes", type=int, default=25, help="episodes per task (LIBERO has 50 init states per task)")
     p.add_argument("--init-start", type=int, default=0, help="episode e uses init state init_start + e (test: 10)")
     p.add_argument("--seed", type=int, default=7)
+    p.add_argument("--condition", choices=["matched", "counterfactual"], default="matched",
+                   help="counterfactual: on test task A, show 3 demos of its scene-mate training task B "
+                        "(schema.COUNTERFACTUAL_TASKS) with --retriever oracle, and log whether B's goal is reached")
     p.add_argument("--out", help="JSONL output (appended; existing episodes are skipped)")
     p.add_argument("--video-dir")
     p.add_argument("--n-envs", type=int, default=8)
@@ -600,9 +673,18 @@ def main(argv=None, backend=None, encode_fn=None):
             name, size = _store_meta(a.pool) if a.pool else ("dinov2_vits14", 224)
             encode_fn = make_encode_fn(FrozenEncoder(name, device=a.device, image_size=size))
     replan = a.replan or (1 if a.ensemble is not None else CHUNK)
+    context_tasks = None
+    if a.condition == "counterfactual":
+        from vla_icl.schema import COUNTERFACTUAL_TASKS
+        assert a.suite == SPLIT_SUITE and a.retriever == "oracle" and a.k > 0, \
+            "--condition counterfactual runs libero_90 test tasks with --retriever oracle and --k > 0"
+        missing = [t for t in task_ids if t not in COUNTERFACTUAL_TASKS]
+        assert not missing, f"no counterfactual task registered for {missing} (schema.COUNTERFACTUAL_TASKS)"
+        context_tasks = {t: COUNTERFACTUAL_TASKS[t] for t in task_ids}
     return evaluate(factory, retriever, pool, a.suite, task_ids, a.episodes, a.k, a.seed, a.out,
                     video_dir=a.video_dir, n_envs=a.n_envs, replan=replan, ensemble=a.ensemble, encode_fn=encode_fn,
-                    backend=backend, init_start=a.init_start, policy_name=pname, arm=arm, train_seed=train_seed)
+                    backend=backend, init_start=a.init_start, policy_name=pname, arm=arm, train_seed=train_seed,
+                    condition=a.condition, context_tasks=context_tasks)
 
 
 if __name__ == "__main__":

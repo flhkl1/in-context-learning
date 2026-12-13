@@ -31,6 +31,15 @@ SPLIT_SUITE = "libero_90"
 TEST_TASKS = (3, 10, 14, 21, 25, 30, 34, 36, 38, 44, 46, 51, 56, 62, 67, 70, 74, 79, 85, 87)   # one per scene
 VAL_TASKS = (2, 7, 13, 22, 31, 45, 50, 57, 60, 81)                                              # K10 K1 K2 K4 K5 K9 LR2 LR3 LR4 S3
 TRAIN_TASKS = tuple(i for i in range(90) if i not in TEST_TASKS and i not in VAL_TASKS)       # the other 60
+# Counterfactual-demo test (plan section of that name): test task A -> scene-mate training task B whose demos are
+# shown instead of A's. Derived by data.derive_counterfactual_map(): one numpy.random.default_rng(0), test tasks in
+# increasing order, B drawn uniformly from the training tasks of A's scene (sorted).
+COUNTERFACTUAL_TASKS = {3: 5, 10: 8, 14: 15, 21: 18, 25: 24, 30: 28, 34: 33, 36: 35, 38: 39, 44: 40,
+                        46: 47, 51: 54, 56: 58, 62: 64, 67: 66, 70: 71, 74: 76, 79: 80, 85: 83, 87: 88}
+# Seen-task sanity check (Amendment 1): one training task in the scene of each validation task (10 distinct scenes).
+# Derived by data.derive_seen_tasks(): one default_rng(0), validation tasks in increasing order, a training task
+# drawn uniformly from that scene's training tasks (sorted). Same draw rule as above, so most coincide with B tasks.
+SEEN_TASKS = (5, 8, 15, 24, 28, 40, 52, 55, 61, 84)
 POOL_DEMOS = range(20)        # test/val tasks: demos that may be retrieved
 OFFLINE_DEMOS = range(20, 50) # test/val tasks: never shown to the policy; queries for the offline-loss check only
 

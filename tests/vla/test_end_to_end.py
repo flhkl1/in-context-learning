@@ -31,6 +31,19 @@ def test_split_is_disjoint_and_covers_libero90():
     assert set(TRAIN_IDS) <= tr and TEST_ID in te
 
 
+def test_counterfactual_and_seen_tasks_match_their_rules():
+    from vla_icl.schema import COUNTERFACTUAL_TASKS, SEEN_TASKS
+    names = LIBERO_TASK_MAP[SPLIT_SUITE]
+    assert data.derive_counterfactual_map() == COUNTERFACTUAL_TASKS
+    assert set(COUNTERFACTUAL_TASKS) == set(TEST_TASKS)
+    for a, b in COUNTERFACTUAL_TASKS.items():               # B: a different, training task of A's scene
+        assert b in TRAIN_TASKS and b != a and data.scene_of(names[a]) == data.scene_of(names[b])
+    assert data.derive_seen_tasks() == SEEN_TASKS
+    assert len(SEEN_TASKS) == 10 and set(SEEN_TASKS) <= set(TRAIN_TASKS)
+    assert sorted(data.scene_of(names[t]) for t in SEEN_TASKS) == sorted(data.scene_of(names[v]) for v in VAL_TASKS)
+    assert len({data.scene_of(names[t]) for t in SEEN_TASKS}) == 10
+
+
 class NamedBackend(FakeBackend):
     """Fake env, real libero_90 task names (so the oracle can match pool demos)."""
 

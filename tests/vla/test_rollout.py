@@ -328,3 +328,124 @@ def test_blend_weight_in_between_and_set_step():
     assert 0 < w < 1 and inner.steps == [4]
     _, a_nn = b.index.nearest(q[0])
     assert np.allclose(out, w * a_nn)                        # the policy's chunk is 0 here
+
+
+# ----------------------------------------------------------------------------------------------- counterfactual
+class FollowEnv(FakeEnv):
+    """FakeEnv whose step info carries "follow" like GoalProbeEnv: the other task's goal holds from policy step
+    `follow_at` on (None = it cannot be checked)."""
+
+    def __init__(self, follow_at):
+        super().__init__()
+        self.follow_at = follow_at
+
+    def step(self, a):
+        obs, r, done, info = super().step(a)
+        f = None if self.follow_at is None else self.n_steps >= NUM_STEPS_WAIT + self.follow_at
+        return obs, r, done, {"follow": f}
+
+
+class FollowBackend(FakeBackend):
+    def __init__(self, init_states, follow_at):
+        super().__init__(init_states)
+        self.follow_at, self.follow_tasks = follow_at, []
+
+    def make_vec_env(self, suite, task_id, n, follow_task=None):
+        self.follow_tasks.append((task_id, follow_task))
+        v = SerialVecEnv([FollowEnv(self.follow_at) for _ in range(n)])
+        self.venvs.append(v)
+        return v
+
+
+def run_cf(tmp_path, follow_at, inits=(-1, 5), out="cf.jsonl", condition="counterfactual", context_tasks={0: 1}):
+    log, backend, ret = [], FollowBackend(inits, follow_at), FakeOracle()
+    rows = evaluate(lambda: ChunkPolicy(log), ret, ["d0"], "libero_90", [0], 2, 3, 7, str(tmp_path / out), n_envs=2,
+                    encode_fn=encode, backend=backend, verbose=False, max_steps=30, condition=condition,
+                    context_tasks=context_tasks)
+    return rows, backend, ret, log
+
+
+def test_counterfactual_uses_the_other_tasks_demos_and_logs_follow(tmp_path):
+    rows, backend, ret, log = run_cf(tmp_path, follow_at=3)
+    assert backend.follow_tasks == [(0, 1)]                 # A's env, B's goal checked in it
+    assert ret.calls == ["task1", "task1"]                  # the oracle is asked for B's demos
+    assert all(e[2] == "do task 0" for e in log if e[0] == "reset")
+    rows = sorted(rows, key=lambda r: r["episode"])
+    assert [(r["success"], r["follow"]) for r in rows] == [(False, True), (True, True)]
+    assert all(r["condition"] == "counterfactual" and r["context_task"] == "task1" and r["context_task_id"] == 1
+               and r["retrieved"] == ["task1"] and r["task"] == "task0" for r in rows)
+
+
+def test_follow_is_sticky_false_or_null(tmp_path):
+    rows, *_ = run_cf(tmp_path, follow_at=25, inits=(-1, 5))
+    rows = sorted(rows, key=lambda r: r["episode"])
+    assert [r["follow"] for r in rows] == [True, False]     # reached at step 25 (of 30); A succeeded at 5 first
+    rows, *_ = run_cf(tmp_path, follow_at=None, out="n.jsonl")
+    assert all(r["follow"] is None for r in rows)
+
+
+def test_counterfactual_rows_resume_apart_from_matched(tmp_path):
+    rows, *_ = run_cf(tmp_path, follow_at=3)
+    assert len(rows) == 2
+    rows, *_ = run_cf(tmp_path, follow_at=3)
+    assert rows == []
+    rows, *_ = run_cf(tmp_path, follow_at=3, condition="matched", context_tasks=None)   # same file, other condition
+    assert len(rows) == 2 and all("follow" not in r for r in rows)
+
+
+def test_counterfactual_needs_a_task_aware_retriever(tmp_path):
+    with pytest.raises(AssertionError):
+        evaluate(lambda: ChunkPolicy([]), FakeRetriever(), ["d0"], "libero_90", [0], 1, 3, 7, None,
+                 encode_fn=encode, backend=FollowBackend((5,), 3), verbose=False, condition="counterfactual",
+                 context_tasks={0: 1})
+
+
+class FakeDomain:
+    def __init__(self, names, true):
+        self.object_states_dict = dict.fromkeys(names)
+        self.true = set(true)
+
+    def _eval_predicate(self, pred):
+        return tuple(pred) in self.true
+
+
+class FakeControlEnv(FakeEnv):
+    def __init__(self, dom):
+        super().__init__()
+        self.env = dom
+
+
+def test_goal_probe_env_checks_the_other_goal():
+    goal = [["on", "bowl_1", "plate_1"], ["open", "drawer_1"]]
+    dom = FakeDomain(["bowl_1", "plate_1", "drawer_1"], true=[("on", "bowl_1", "plate_1")])
+    env = rollout.GoalProbeEnv(FakeControlEnv(dom), goal)
+    env.reset()
+    env.set_init_state(-1)                                   # passed through to the wrapped env
+    assert env.step(np.zeros(ACTION_DIM))[3]["follow"] is False
+    dom.true.add(("open", "drawer_1"))
+    assert env.step(np.zeros(ACTION_DIM))[3]["follow"] is True
+    missing = rollout.GoalProbeEnv(FakeControlEnv(FakeDomain(["bowl_1"], [])), goal)
+    missing.reset()
+    missing.set_init_state(-1)
+    assert missing.step(np.zeros(ACTION_DIM))[3]["follow"] is None
+
+
+def test_counterfactual_cli(tmp_path):
+    """--condition counterfactual through the CLI: the registered A -> B map, oracle only."""
+    from vla_icl.schema import COUNTERFACTUAL_TASKS, TEST_TASKS
+    a_task = TEST_TASKS[0]
+
+    class B(FollowBackend):
+        def task(self, suite, task_id):
+            return f"task{task_id}", f"do task {task_id}"
+
+    backend = B((5,), 2)
+    rows = rollout.main(["--policy", "none", "--retriever", "oracle", "--k", "3", "--condition", "counterfactual",
+                         "--task-ids", str(a_task), "--episodes", "1", "--n-envs", "1", "--device", "cpu",
+                         "--out", str(tmp_path / "c.jsonl")], backend=backend, encode_fn=encode)
+    assert backend.follow_tasks == [(a_task, COUNTERFACTUAL_TASKS[a_task])]
+    assert rows[0]["condition"] == "counterfactual" and rows[0]["retriever"] == "oracle" and rows[0]["follow"]
+    with pytest.raises(AssertionError):
+        rollout.main(["--policy", "none", "--retriever", "similarity", "--k", "3", "--condition", "counterfactual",
+                      "--task-ids", str(a_task), "--episodes", "1", "--device", "cpu"], backend=backend,
+                     encode_fn=encode)

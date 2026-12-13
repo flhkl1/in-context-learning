@@ -168,3 +168,73 @@ def test_legacy_pilot_rows_join_new_rows(tmp_path):
     assert A.cell_table([legacy, new]) == cells                     # arm_of also reads raw rows
     res = A.analyze([legacy, new], mechanism="xattn", n_boot=50)
     assert res["table"][0]["arm"] == "knn/oracle/k=3" and res["table"][0]["n_episodes"] == 2
+
+
+# ---------------------------------------------------------------- pilot summary (stage 1)
+def pilot_rows(rates, tasks=10, inits=10, k=3):
+    """Matched pilot rows; rates = {(arm, retriever): success rate}, spread evenly over tasks and inits."""
+    rows = []
+    for (arm, ret), p in rates.items():
+        kk = 0 if ret == "none" else k
+        n_succ = int(round(p * tasks * inits))
+        for i in range(tasks * inits):
+            rows.append(dict(suite="libero_90", task=f"t{i % tasks}", init=i // tasks, seed=0, k=kk, policy=arm,
+                             arm=arm, retriever=ret, success=i < n_succ))
+    return rows
+
+
+def offline_rows(losses, k=3):
+    return [dict(arm=a, retriever=r, k=0 if r == "none" else k, task_id=t, demo=d, loss=v)
+            for (a, r), v in losses.items() for t in range(3) for d in range(2)]
+
+
+BASE = {("bc", "none"): 0.05, ("knn", "dino"): 0.21, ("knn", "oracle"): 0.55,
+        ("blend", "dino"): 0.10, ("blend", "oracle"): 0.20}
+
+
+def test_pilot_selection_tie_break_and_carry():
+    rates = dict(BASE)
+    rates.update({("interleaved", "dino"): 0.30, ("interleaved_adh", "dino"): 0.29, ("xattn", "dino"): 0.22,
+                  ("xattn_adh", "dino"): 0.21, ("perceiver", "dino"): 0.19, ("perceiver_adh", "dino"): 0.05,
+                  ("interleaved", "oracle"): 0.40})
+    seen = pilot_rows({("interleaved", "oracle"): 0.6}, tasks=10, inits=5)
+    loss = offline_rows({("interleaved", "dino"): 0.40, ("interleaved_adh", "dino"): 0.35,
+                         ("xattn", "dino"): 0.30, ("interleaved", "none"): 0.1})
+    s = A.pilot_summary(pilot_rows(rates), seen, loss)
+    # 30 vs 29 is a tie (within 2 points): the lower offline loss with dino context wins
+    assert s["selection"]["tied"] == ["interleaved", "interleaved_adh"]
+    assert s["selection"]["selected"] == "interleaved_adh"
+    # twin first, then arms within 10 points of 29 (>= 19), at most 4 trained
+    assert s["carry"]["trained"] == ["interleaved_adh", "interleaved", "xattn", "xattn_adh"]
+    assert s["carry"]["always"] == ["bc", "knn"]
+    f = s["floor_gate"]
+    assert f["best_oracle_arm"] == "knn" and np.isclose(f["best_oracle_rate"], 0.55)
+    assert f["seen_ok"] and f["seen_counts"] == [30, 50] and f["passed"]
+    row = next(r for r in s["table"] if r["arm"] == "knn" and r["retriever"] == "oracle")
+    assert (row["successes"], row["episodes"], row["tasks"]) == (55, 100, 10)
+    assert np.isclose(s["offline_loss"]["interleaved/dino"], 0.40)
+
+
+def test_pilot_gates_fail_and_no_tie():
+    rates = {("bc", "none"): 0.0, ("knn", "oracle"): 0.10, ("interleaved", "dino"): 0.12,
+             ("interleaved", "oracle"): 0.14, ("xattn", "dino"): 0.05}
+    s = A.pilot_summary(pilot_rows(rates), pilot_rows({("interleaved", "oracle"): 0.4}, inits=5))
+    f = s["floor_gate"]
+    assert not f["oracle_ok"] and f["best_oracle_arm"] == "interleaved" and not f["seen_ok"] and not f["passed"]
+    assert s["selection"]["selected"] == "interleaved" and s["selection"]["tied"] == ["interleaved"]
+    assert s["carry"]["trained"] == ["interleaved", "xattn"] and s["carry"]["twin_missing"]   # 5 >= 12 - 10
+    # no seen rows at all: the seen gate fails
+    s = A.pilot_summary(pilot_rows({("knn", "oracle"): 0.5}))
+    assert s["floor_gate"]["oracle_ok"] and not s["floor_gate"]["seen_ok"] and s["selection"]["selected"] is None
+
+
+def test_pilot_reads_legacy_rows_and_cli(tmp_path, capsys):
+    legacy = [dict(suite="libero_90", task=f"t{t}", init_index=i, seed=7, k=3, policy="KNNCopy",
+                   retriever="OracleRetriever", success=(t + i) % 2 == 0) for t in range(10) for i in range(10)]
+    rows = legacy + pilot_rows({("interleaved", "dino"): 0.2})
+    p = tmp_path / "val.jsonl"
+    p.write_text("\n".join(json.dumps(r) for r in rows) + "\n")
+    s = A.main(["pilot", "--val", str(p), "--out", str(tmp_path / "s.json")])
+    assert s["floor_gate"]["best_oracle_arm"] == "knn" and np.isclose(s["floor_gate"]["best_oracle_rate"], 0.5)
+    assert json.load(open(tmp_path / "s.json"))["selection"]["selected"] == "interleaved"
+    assert "floor gate: FAIL" in capsys.readouterr().out          # no seen-task rows

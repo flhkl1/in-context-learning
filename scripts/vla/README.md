@@ -56,4 +56,23 @@ $PY -m vla_icl.rollout --policy blend --ckpt $ROOT/runs/interleaved_s0/best.pt -
 #    LIBERO-10 readout: --suite libero_10 --pool $ROOT/features/libero_10.h5 --pool-all-demos (all 10 tasks)
 ```
 
+Stage scripts (docs/vla_analysis_plan.md, "Staged plan"), each resumable, run from the repository root:
+- `bash scripts/vla/colab_stage0.sh`: simulator, feature store, seed-0 training of BC and the six context checkpoints.
+- `bash scripts/vla/colab_stage1.sh`: seen-task check (interleaved_s0, oracle demos, schema.SEEN_TASKS x 5; stops
+  below 50% unless FORCE=1), offline validation losses, the pilot on the 10 validation tasks x init states 0-9
+  (appended to `$ROOT/results/pilot_val.jsonl`), then `python -m vla_icl.analysis pilot ...`, which prints success
+  per arm x retriever, the floor and seen-task gates, the selected arm and the carried arms. About 3 h on one L4.
+  N_ENVS (default 10) sets the parallel env processes per task; SEED defaults to the existing pilot rows' env seed.
+
+```bash
+# Offline action loss on demos 20-49 (never retrievable) with each retriever's k=3 context; one row per demo
+$PY -m vla_icl.offline --ckpt $ROOT/runs/none_s0/best.pt $ROOT/runs/interleaved_s0/best.pt \
+    --retriever none dino oracle --data-root /content/vla_data --tasks val --out $ROOT/results/offline_val.jsonl
+# Counterfactual test (stage 4): test task A's env, 3 demos of its scene-mate training task B
+# (schema.COUNTERFACTUAL_TASKS, drawn with default_rng(0)); rows get condition=counterfactual and follow =
+# whether B's goal predicates held at some step (null if they name objects not in A's scene)
+$PY -m vla_icl.rollout --policy ckpt --ckpt $CKPT --retriever oracle --k 3 --condition counterfactual \
+    --pool $POOL --episodes 10 --init-start 10 --out $ROOT/results/rollouts.jsonl
+```
+
 Smoke check of the whole chain on CPU without data: `python -m pytest -q tests/vla/test_end_to_end.py`.
