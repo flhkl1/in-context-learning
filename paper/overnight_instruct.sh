@@ -9,6 +9,8 @@
 set -x
 PY=${PY:-.venv/bin/python}; D=data/visible_final; BS=${BS:-16}; MOD=Qwen/Qwen2.5-1.5B-Instruct
 R=runs/local/instruct15; B=runs/local/base05_final; mkdir -p $R $B
+# Same generator and seed as data/visible_steps without --steps; rewrites the exact files we used.
+[ -f $D/test.jsonl ] || $PY scripts/make_data.py --out $D --mode named --skills visible --seed 0
 ev() { local out=$1; shift; [ -f "$out/summary.json" ] || $PY scripts/evaluate.py --data_dir $D --seed 0 --batch_size $BS --out "$out" "$@"; }
 
 ev $B/gate_val --run $B --adapter none --split val --retrievers none oracle --k n 5

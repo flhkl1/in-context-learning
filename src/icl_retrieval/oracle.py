@@ -3,7 +3,7 @@
 The loss is the one behind the utility labels: the mean per-token NLL of the target continuation,
 `learner.batch_loss(build_prompt(q, S), target_text(q))`. Inside the prompt the memories of a set
 appear in ascending pool-index order, so the loss depends only on the set. The oracle reads the
-answer. It is a reference for the retrievers, not a method (docs/oracle_spec.md).
+answer. It is a reference for the retrievers, not a method (docs/oracle_spec.md on the research-log branch).
 
 Decomposed search. Let C be the memories labeled `needed`.
   k <= |C|  every k-subset of C is evaluated, and the lowest loss wins.

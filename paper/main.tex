@@ -692,7 +692,7 @@ On the test set at $k{=}|\need|$, the utility retriever answers 79.5, 78.1 and 8
 learners 1, 2 and 3, and the relevance-trained one 53.9, 55.0 and 61.4\%.
 
 \paragraph{A SmolLM2-1.7B learner.} To test a second model family we ran the same pipeline with
-SmolLM2-1.7B as the base model (\texttt{MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2\_1.7b bash paper/colab\_seed.sh 0 ROOT}):
+SmolLM2-1.7B as the base model (\texttt{MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2\_1.7b bash paper/colab\_seed.sh 0}):
 the same data, LoRA settings, 2{,}500 training steps and learner seed 0, on one L4 GPU. It passed the
 sanity check: on validation it answers 15.3\% without memories (uniform guessing: 18.1\%) and 93.3\%
 with the needed memories. The registered rule set the label temperatures to 0.0119 (utility) and 0.0245
@@ -973,9 +973,11 @@ They read the per-query test outputs, labels and training curves archived in
 checkpoints are attached to GitHub releases (learner 3: release \texttt{learner3-weights}, with its
 adapter and a run-directory layout; learners 1 and 2: release \texttt{learner1-2-weights}), as are the
 oracle's full loss tables (release \texttt{oracle-loss-tables}). To rerun a learner end to end:
-\texttt{bash paper/colab\_seed.sh SEED ROOT} (data, learner, sanity check, labels, retrievers, test).
-\texttt{pytest -q tests} runs the test suite (41 tests, on a tiny random Qwen2 model, in about
+\texttt{bash paper/colab\_seed.sh SEED} (data, learner, sanity check, labels, retrievers, test; an optional
+second argument sets the output folder, by default the repository).
+\texttt{pytest -q} runs the test suite (41 tests, on a tiny random Qwen2 model, in about
 10 seconds on a CPU). The repository's \texttt{README.md} lists one command per table and figure.
+The paper builds with \texttt{cd paper \&\& pdflatex main \&\& bibtex main \&\& pdflatex main \&\& pdflatex main}.
 
 \section{Use of generative AI}
 \label{app:ai}
@@ -987,7 +989,7 @@ how much of each it wrote.
 The agent did five kinds of work. It wrote and debugged the experiment and analysis code. It ran and
 monitored experiments on a laptop and on Google Colab, including the controlled-pool runs, the
 duplicate-aware needed baseline and the SmolLM2-1.7B learner. It read and summarised the peer reviews
-and drafted the revision plan (\texttt{plan.md}). It drafted and edited paper text and figures. And it
+and drafted the revision plan (\texttt{plan.md} on the repository's \texttt{research-log} branch). It drafted and edited paper text and figures. And it
 ran independent review passes that checked every number in the paper against the results files; one
 such pass found two factual errors and several overclaims in a draft, which we fixed.
 
@@ -998,7 +1000,8 @@ results and the text. Each author checked the sections they own.
 Every number in the paper is printed by a script in the repository
 (Appendix~\ref{app:repro}). The per-query results, labels and training curves are committed. When the agent ran experiments without check-ins, it
 logged each decision we would normally have been asked about, with its reason and how to undo it, in
-\texttt{docs/autonomous\_decisions.md} (66 entries, including two git mistakes it made).
+\texttt{docs/autonomous\_decisions.md} on the repository's \texttt{research-log} branch (66 entries,
+including two git mistakes it made).
 
 \section{Paper checklist}
 \label{app:checklist}

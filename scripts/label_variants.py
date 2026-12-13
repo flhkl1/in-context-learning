@@ -1,4 +1,5 @@
-"""Utility labels under three losses, on the same learner, memories and subsets (docs/loss_variants_spec.md).
+"""Utility labels under three losses, on the same learner, memories and subsets (docs/loss_variants_spec.md
+on the research-log branch).
 
   A  full NLL:    mean token NLL over the whole step trace y (the current label, recomputed)
   B  answer NLL:  mean token NLL over the final-answer tokens only, earlier steps teacher-forced

@@ -1,6 +1,7 @@
 # Best-subset oracle: report
 
-Yuan, Dec 4. This report answers `docs/oracle_spec.md` for all three learners (seeds 0, 2 and 3).
+Yuan, Dec 4. This report answers the oracle specification (`docs/oracle_spec.md` on the `research-log` branch) for all
+three learners (seeds 0, 2 and 3).
 Every table below is printed by `python paper/oracle_report.py` from the files in
 `experiments/2026-12-03_matched/learner*/oracle/`.
 
@@ -13,7 +14,7 @@ Every table below is printed by `python paper/oracle_report.py` from the files i
   median loss gap of a miss is about 5e-4, and the two searches give the same accuracy within 0.5 points.
 - **The oracle below uses brute force instead.** We scored every subset of 0 to 5 memories for every test
   query and every learner, which is 6,885 sets per query. The decomposed sets are kept for comparison.
-  The spec leaves this decision to Jack, so please confirm it.
+  The paper uses the brute-force sets.
 - **Best-subset oracle accuracy, pooled:** 97.9% at k=|N|, 65.7% at k=1, 94.1% at k=2 and about 98.1% at
   k=3 to 5. The gold-needed rule gives 97.6%, 50.8%, 86.8% and about 97.4%.
 - **The oracle is close to the hindsight bound.** The share of queries where some set of the budget gives

@@ -1,13 +1,15 @@
 #!/bin/bash
-# One learner seed of the visible-skill pipeline, end to end, on one Colab GPU (docs/analysis_plan_v2.md).
+# One learner seed of the visible-skill pipeline, end to end, on one GPU (docs/analysis_plan_v2.md).
 # Same data and settings as learner seed 0 (runs/local/visible); only the learner seed changes.
 # Every step skips if its output exists, so rerunning resumes after a disconnect.
-#   bash paper/colab_seed.sh 1 /content/drive/MyDrive/icl-retrieval-draft
-# Another base model: MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2_1.7b bash paper/colab_seed.sh 0 ...
+#   bash paper/colab_seed.sh 1                 # outputs under the repository (data/, runs/)
+#   bash paper/colab_seed.sh 1 /content/drive/MyDrive/somewhere   # outputs elsewhere, e.g. on Colab's Drive
+# Another base model: MODEL=HuggingFaceTB/SmolLM2-1.7B NAME=smollm2_1.7b bash paper/colab_seed.sh 0
 set -x
+cd "$(dirname "$0")/.."   # the repository root: the scripts/ paths below are relative to it
 SEED=${1:?learner seed}
-ROOT=${2:-/content/drive/MyDrive/icl-retrieval-draft}
-DATA=${DATA:-$ROOT/data_visible_steps}
+ROOT=${2:-$(pwd)}
+DATA=${DATA:-$ROOT/data/visible_steps}
 MODEL=${MODEL:-Qwen/Qwen2.5-0.5B}
 NAME=${NAME:-learner$SEED}
 RUN=${RUN:-$ROOT/runs/visible_$NAME}
@@ -16,7 +18,8 @@ BS=${BS:-16}   # T4 (15 GB); 16 avoided the OOM seen on Nov 24
 mkdir -p "$OUT"
 step() { echo "=== $(date '+%H:%M:%S') $*"; }
 
-pip uninstall -y -q torchao 2>/dev/null || true   # Colab's torchao breaks the peft import; nothing here uses it
+# Colab's preinstalled torchao breaks the peft import; nothing here uses it, so remove it only in that case.
+python -c "import peft" 2>/dev/null || pip uninstall -y -q torchao 2>/dev/null || true
 python -c "import peft" || { echo "peft import failed"; exit 1; }
 
 step data
@@ -76,7 +79,7 @@ for KS in "n" "3 5" "1 2 4"; do
         --ckpt relevant=$OUT/retriever_relevant_s$RS.pt --ckpt needed=$OUT/retriever_needed_s$RS.pt \
         --retrievers utility single relevant needed --out "$OUT/results_k${TAG}_s$RS"
   done
-  tar czf "$ROOT/results_${NAME}_k${TAG}.tgz" -C "$RUN" learner/curve.json tau.txt results_val_sanity \
+  tar czf "$RUN/../results_${NAME}_k${TAG}.tgz" -C "$RUN" learner/curve.json tau.txt results_val_sanity \
       $(cd "$RUN" && ls -d matched/results_k${TAG}_* matched/*_curve.json)
 done
 

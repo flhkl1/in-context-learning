@@ -1,12 +1,15 @@
 """SmolLM2-1.7B learner: test accuracy per retriever and the registered contrasts, as for learners 1-3.
 
 Reads experiments/2026-12-11_smollm2/matched/results_*/per_query.jsonl.gz (unpacked with
-compact_results.py). Accuracy per query is averaged over retriever seeds; intervals are 95% cluster
+compact_results.py). These per-query files are not in git; without them the script stops and leaves the
+committed paper/results/smollm2.json as it is (smollm2_colab_eval.py computes the same table on the
+machine that ran the SmolLM2 pipeline). Accuracy per query is averaged over retriever seeds; intervals are 95% cluster
 bootstraps over the 40 test skill combinations (matched_table.boot). Writes paper/results/smollm2.json.
 
   PYTHONPATH=src:paper python paper/smollm2_table.py
 """
 import json
+import sys
 
 from matched_table import boot, has_free
 from pooled import ROOT, load_learner
@@ -17,6 +20,9 @@ CONTRASTS = [("utility", "relevant"), ("utility", "needed"), ("utility", "single
 
 
 def main():
+    if not any(FOLDER.glob("results_*/per_query.jsonl.gz")):
+        sys.exit(f"No SmolLM2 per-query results in {FOLDER} (they are not in git). Unpack them there with "
+                 "paper/compact_results.py first; paper/results/smollm2.json was left unchanged.")
     acc = load_learner(FOLDER)
     out = {"accuracy": {}, "contrasts": []}
     for k in sorted(acc, key=lambda x: (x != "n", x)):

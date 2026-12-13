@@ -9,7 +9,7 @@ Reads experiments/2026-12-11_controlled_pools/c{c}_s{S}/per_query.jsonl.gz if ar
 runs/local/visible/controlled/c{c}_s{S}/per_query.jsonl.
 
   PYTHONPATH=src:paper python paper/plot_controlled_pools.py
-  # writes paper/v2/figures/controlled_pools.{png,pdf} and paper/results/controlled_pools.json
+  # writes paper/figures/controlled_pools.{png,pdf} and paper/results/controlled_pools.json
 """
 import collections
 import json
@@ -172,7 +172,7 @@ def plot(res, levels):
     b.spines[["top", "right"]].set_visible(False)
     b.legend(loc="upper left", frameon=False, bbox_to_anchor=(0.02, -0.22), handlelength=1.6, handletextpad=0.4)
 
-    out = ROOT / "paper/v2/figures/controlled_pools"
+    out = ROOT / "paper/figures/controlled_pools"
     out.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(f"{out}.pdf", bbox_inches="tight")
     fig.savefig(f"{out}.png", dpi=200, bbox_inches="tight")

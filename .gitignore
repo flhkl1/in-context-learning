@@ -8,9 +8,19 @@ runs/
 drive-download-*.zip
 .venv/
 
-# Beads / Dolt files (added by bd init)
-.dolt/
-*.db
-.beads-credential-key
-.beads/proxieddb/
-*.gate.lock*
+.DS_Store
+
+# LaTeX build outputs
+paper/*.aux
+paper/*.log
+paper/*.out
+paper/*.blg
+paper/*.bbl
+paper/*.synctex.gz
+paper/*.fdb_latexmk
+paper/*.fls
+paper/main.pdf
+
+# Local issue tracker for the VLA study (lives on the vla-study branch)
+.beads/
+.beads*.lock

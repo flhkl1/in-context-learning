@@ -1,4 +1,5 @@
-"""Self-contained version of paper/smollm2_table.py for a Colab runtime that has an older clone of the repo.
+"""Self-contained version of paper/smollm2_table.py, to run on the machine that ran the SmolLM2 pipeline
+(paper/colab_seed.sh), where the per-query results are; it imports nothing from the repository.
 
 Reads RUN/matched/results_*/per_query.jsonl (uncompressed, as evaluate.py writes them) and DATA/test.jsonl,
 averages accuracy per query over retriever seeds, and prints accuracy per retriever and the registered

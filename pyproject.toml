@@ -7,7 +7,9 @@ name = "icl-retrieval"
 version = "0.1.0"
 description = "Relevant ≠ Useful: Loss-Trained Retrievers Spend Context Wisely"
 requires-python = ">=3.10"
-dependencies = ["torch", "transformers>=4.56", "peft>=0.13", "numpy"]
+# transformers: the oracle's KV-cache path needs the DynamicCache layer API (4.56+); tests pass on 4.56.2 and 5.x.
+# matplotlib draws the paper's figures (paper/plot_*.py, paper/analysis.py).
+dependencies = ["torch", "transformers>=4.56", "peft>=0.13", "numpy", "matplotlib"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

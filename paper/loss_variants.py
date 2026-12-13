@@ -1,4 +1,5 @@
-"""Do utility labels depend on the loss? Compares the labels of scripts/label_variants.py (docs/loss_variants_spec.md).
+"""Do utility labels depend on the loss? Compares the labels of scripts/label_variants.py
+(docs/loss_variants_spec.md on the research-log branch).
 
   A  full NLL    B  answer-only NLL    C  0/1 failure (greedy generation)
 

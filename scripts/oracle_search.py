@@ -1,4 +1,5 @@
-"""Best-subset oracle: the lowest-loss k-memory set for each query (docs/oracle_spec.md).
+"""Best-subset oracle: the lowest-loss k-memory set for each query (docs/oracle_spec.md on the
+research-log branch).
 
 For each query and each budget in --ks, a decomposed exact search finds the k memories whose
 prompt gives the learner the lowest loss on the target (src/icl_retrieval/oracle.py). The oracle

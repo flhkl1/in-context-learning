@@ -1,7 +1,7 @@
 #!/bin/bash
-# Optional step of docs/loss_variants_spec.md: does a retriever trained on answer-only-NLL utility (B)
-# test as well as one trained on full-NLL utility (A)? Both label sets come from the same forward
-# passes (scripts/label_variants.py, ascending memory order), so A vs B isolates the loss.
+# Optional step of docs/loss_variants_spec.md (on the research-log branch): does a retriever trained on
+# answer-only-NLL utility (B) test as well as one trained on full-NLL utility (A)? Both label sets come
+# from the same forward passes (scripts/label_variants.py, ascending memory order), so A vs B isolates the loss.
 # Learner 1 (models/visible_learner_seed0), 600 retriever + 300 val queries, tau by the registered
 # rule, 5 retriever seeds, all 1,000 test queries at k=|N|. Every step skips if its output exists.
 #   bash paper/loss_variant_retriever.sh
