@@ -154,7 +154,7 @@ interval over tasks. This tells us whether cheap offline screens can stand in fo
 | Stage | What | Episodes | L4 hours |
 |---|---|---|---|
 | 0 | Cache DINOv2 features (all of LIBERO-90 + LIBERO-10); train BC + 8 trained arms, seed 0; offline val-task losses (none / DINOv2 / oracle context) | 0 | ~2 + ~11 |
-| 1 | **Pilot on the 10 validation tasks**, init states 0-9, seed 0: all 10 arms with DINOv2 k = 3, the 9 context arms also with oracle. Plus a seen-task sanity check (BC on 10 training tasks × 5). | ~1,950 | ~7 |
+| 1 | **Pilot on the 10 validation tasks**, init states 0-9, seed 0: all 10 arms with DINOv2 k = 3, the 9 context arms also with oracle. Plus a seen-task sanity check (the interleaved arm with oracle demos on 10 training tasks × 5; see Amendment 1). | ~1,950 | ~7 |
 | 2 | Full mechanism runs on test tasks for the carried arms, 2 seeds (seed-1 training for those arms) | ≤5,500 | ~19 + ~6 training |
 | 3 | Retriever runs: selected mechanism × random / single / Banzhaf / oracle × 2 seeds; labels + retriever training per seed; k = 1, 5 for DINOv2 and Banzhaf (seed 0) | ~6,000 | ~21 + ~3 |
 | 4 | Counterfactual test | ~1,000 | ~3.5 |
@@ -162,7 +162,7 @@ interval over tasks. This tells us whether cheap offline screens can stand in fo
 
 **Pilot gates (registered):**
 - *Floor gate:* go on only if the best context arm with oracle demos reaches **≥ 15%** on the
-  validation tasks, and BC reaches ≥ 50% on seen tasks. Otherwise use the fallbacks below.
+  validation tasks, and the interleaved arm with oracle demos reaches ≥ 50% on seen tasks (Amendment 1). Otherwise use the fallbacks below.
 - *Selection:* the primary mechanism is the trained arm (either adherence setting) with the highest
   pilot success under DINOv2 k = 3. Ties within 2 points go to the lower offline validation loss.
 - *Carry rule:* stages 2-3 run BC, kNN, the selected arm, its adherence twin, and any other trained
@@ -183,8 +183,7 @@ the plan does not count on it.
 
 ## What counts as a failed run
 - **Training run:** crashes, NaN loss, or a seen-task validation loss above 1.5× BC's (taken as a bug).
-  Rerun once with the next seed number; both runs are reported. If BC itself fails the seen-task
-  sanity check, everything stops until the pipeline is fixed.
+  Rerun once with the next seed number; both runs are reported. If the seen-task sanity check fails, everything stops until the pipeline is fixed.
 - **Episode:** a simulator or rendering exception is retried on the same cell up to twice. If it
   still fails, it is logged as missing, not as failure, and the count is reported. Running out of steps
   (`MAX_STEPS`) is a normal failure. If more than 2% of an arm's cells are missing, we investigate
@@ -221,3 +220,13 @@ Read in the arXiv HTML full text through a summarizing web fetch. Spot-check the
 - ContextFlow 2609.06852 and RoboSSM 2509.19658: full text, numbers in the floor table above.
 - Abstract-only, not verified: nothing used above. The related-work map's "(abs)" entries for
   ICI-VLA, VICTR and RoboKata are still unchecked.
+
+## Amendment 1 (Dec 12, before any training run): no language input
+Every policy gets the scene (images, proprio) and the demos, but **no language instruction**
+(`--language off`, the default; the data loader does not pass instruction embeddings). The demos are
+then the only thing that says which of a scene's 2-7 tasks to do, which is what in-context learning
+is meant to test, and a held-out task cannot be solved from a nearby training instruction instead.
+Consequence: BC cannot tell tasks of the same scene apart, so it is reported as the scene-prior
+floor, not as the pipeline check. The seen-task sanity check (≥ 50%) moves to the interleaved arm
+with oracle (same-task) demos on 10 training tasks. The counterfactual test runs A's environment
+with B's demos and no instruction. Nothing else changes.
